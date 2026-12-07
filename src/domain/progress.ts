@@ -46,9 +46,15 @@ export function financeCurrent(goal: Goal, contributions: Contribution[]): numbe
   return base;
 }
 
-/** Total investi (versements - retraits), indépendamment de la valorisation. */
+/**
+ * Total investi (versements − retraits), indépendamment de la valorisation.
+ * Si le suivi commence par un relevé de valeur (compte existant avant l'app), ce premier relevé
+ * est compté comme capital de départ : sinon il apparaîtrait à tort comme une plus-value.
+ */
 export function financeInvested(goalId: ID, contributions: Contribution[]): number {
-  return sum(contributions.filter((c) => c.goalId === goalId), (c) => (c.kind === 'deposit' ? c.amount : c.kind === 'withdrawal' ? -c.amount : 0));
+  const list = contributions.filter((c) => c.goalId === goalId).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  const start = list[0]?.kind === 'valuation' ? list[0].amount : 0;
+  return start + sum(list, (c) => (c.kind === 'deposit' ? c.amount : c.kind === 'withdrawal' ? -c.amount : 0));
 }
 
 /** Minutes chronométrées sur le sous-arbre d'un objectif, éventuellement sur une période. */

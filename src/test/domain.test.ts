@@ -215,3 +215,46 @@ describe('finances', () => {
     expect(requiredMonthly({ current: 0, target: 1200, months: 12, annualRate: 0 })).toBeCloseTo(100);
   });
 });
+
+import { habitStats } from '@/domain/habits';
+import { activeDays } from '@/domain/gamification';
+import { projectProgress } from '@/domain/projects';
+import type { Habit, HabitLog, Project } from '@/db/types';
+
+describe('habitudes', () => {
+  const h: Habit = { id: 'h1', title: 'Lire', frequency: 'daily', targetCount: 1, identityIds: [], essential: false, archived: false, order: 0, createdAt: '2026-03-01T08:00:00' };
+  const log = (date: string): HabitLog => ({ id: date, habitId: 'h1', date, count: 1, createdAt: date });
+  const now = new Date('2026-03-10T20:00:00');
+  it('série quotidienne : la journée en cours ne casse pas la série', () => {
+    const logs = ['2026-03-07', '2026-03-08', '2026-03-09'].map(log);
+    const st = habitStats(h, logs, new Set(), now);
+    expect(st.current).toBe(3);
+    expect(st.doneNow).toBe(false);
+  });
+  it('un jour de repos déclaré est neutre', () => {
+    const logs = ['2026-03-07', '2026-03-09', '2026-03-10'].map(log);
+    expect(habitStats(h, logs, new Set(['2026-03-08']), now).current).toBe(3);
+    expect(habitStats(h, logs, new Set(), now).current).toBe(2);
+  });
+  it('habitude hebdomadaire en minutes', () => {
+    const w: Habit = { ...h, frequency: 'weekly', targetMinutes: 120 };
+    const logs: HabitLog[] = [{ ...log('2026-03-09'), minutes: 60 }, { ...log('2026-03-10'), minutes: 70 }];
+    const st = habitStats(w, logs, new Set(), now);
+    expect(st.amountNow).toBe(130);
+    expect(st.doneNow).toBe(true);
+  });
+});
+
+describe('jours actifs & projets', () => {
+  it('le temps chronométré, sans XP, compte comme jour actif', () => {
+    const a = activeDays({ xp: [], dayMarks: [], sessions: [session({ start: '2026-03-05T10:00:00', min: 30 })] });
+    expect(a.has('2026-03-05')).toBe(true);
+  });
+  it('progression de projet = tâches + jalons, plafonnée par construction', () => {
+    const p: Project = { id: 'p', title: 'Vinted', status: 'active', resources: [], milestones: [{ id: 'm', title: 'Boutique ouverte', done: true }], createdAt: '', updatedAt: '' };
+    const ts = [task({ projectIds: ['p'], status: 'done' }), task({ projectIds: ['p'] }), task({ projectIds: ['p'], status: 'dropped' })];
+    const r = projectProgress(p, ts);
+    expect(r.total).toBe(3);
+    expect(r.ratio).toBeCloseTo(2 / 3);
+  });
+});

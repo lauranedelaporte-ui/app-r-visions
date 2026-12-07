@@ -31,7 +31,7 @@ const Shortcut = lazy(() => import('@/pages/Shortcut'));
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('unlocked') === '1');
   useEffect(() => {
     ensureDefaults().then(() => setReady(true));
   }, []);
@@ -62,7 +62,7 @@ export default function App() {
       </div>
     );
   }
-  if (value.d.settings.lock.enabled && !unlocked) return <LockScreen settings={value.d.settings} onUnlock={() => setUnlocked(true)} />;
+  if (value.d.settings.lock.enabled && !unlocked) return <LockScreen settings={value.d.settings} onUnlock={() => { sessionStorage.setItem('unlocked', '1'); setUnlocked(true); }} />;
   if (!value.d.settings.onboarded) return <Onboarding />;
 
   return (

@@ -52,7 +52,7 @@ export async function awardXp(amount: number, reason: string, refType?: string, 
   // Bonus de reprise : première action du jour après ≥ 3 jours sans activité
   if (amount > 0 && !all.some((x) => x.date === today)) {
     const marks = await db.dayMarks.toArray();
-    const days = [...activeDays({ xp: all, dayMarks: marks })].filter((k) => k < today).sort();
+    const days = [...activeDays({ xp: all, dayMarks: marks, sessions: await db.sessions.toArray(), habitLogs: await db.habitLogs.toArray() })].filter((k) => k < today).sort();
     const last = days.at(-1);
     if (last && differenceInCalendarDays(new Date(), parseDay(last)) >= 3) {
       await db.xp.add({ id: uid(), at: nowIso(), date: today, amount: XP.comeback, reason: 'Bon retour ! Reprendre, c’est déjà avancer.', refType: 'comeback' });
@@ -595,11 +595,15 @@ export async function deleteProject(id: ID) {
 // ─────────────────────────── Badges & instantanés ───────────────────────────
 
 export async function unlockBadges(ids: { id: string; title: string; emoji: string; desc: string }[]) {
+  const fresh: typeof ids = [];
   for (const b of ids) {
     if (await db.badges.get(b.id)) continue;
     await db.badges.add({ id: b.id, unlockedAt: nowIso() });
-    emit({ type: 'badge', title: b.title, emoji: b.emoji, desc: b.desc });
+    fresh.push(b);
   }
+  // Plusieurs badges d'un coup (ex. import d'une sauvegarde) : une seule célébration groupée
+  if (fresh.length > 2) emit({ type: 'badge', title: `${fresh.length} badges débloqués`, emoji: '🏅', desc: fresh.map((b) => `${b.emoji} ${b.title}`).join(' · ') });
+  else for (const b of fresh) emit({ type: 'badge', title: b.title, emoji: b.emoji, desc: b.desc });
 }
 
 export async function saveSnapshots(values: { goalId: ID; value: number }[]) {

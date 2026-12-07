@@ -5,7 +5,7 @@ import { ArrowLeft, Pencil, Plus, Trash2, ExternalLink, Play } from 'lucide-reac
 import clsx from 'clsx';
 import { useLife } from '@/db/hooks';
 import type { Task, TaskStatus } from '@/db/types';
-import { Card, Checkbox, Empty, ProgressBar, ProgressRing, Section, Segmented, Chip } from '@/ui/kit';
+import { Card, Checkbox, Empty, ProgressRing, Section, Segmented, Chip } from '@/ui/kit';
 import TaskRow from '@/components/TaskRow';
 import { useUI } from '@/components/UIProvider';
 import { completeTask, deleteProject, reopenTask, saveProject, updateTask } from '@/db/actions';

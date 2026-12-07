@@ -55,6 +55,11 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Un élément de grille ne doit jamais s'élargir à cause d'un texte tronqué (sinon débordement horizontal sur mobile) */
+.grid > * {
+  min-width: 0;
+}
+
 @layer components {
   .card {
     @apply bg-card rounded-3xl border border-line shadow-[0_2px_0_0_var(--line),0_8px_24px_-12px_rgba(60,40,120,0.18)];
@@ -62,12 +67,17 @@ body {
   .card-pad {
     @apply p-4 sm:p-5;
   }
-  .btn {
+  .btn,
+  .btn-primary,
+  .btn-good,
+  .btn-soft,
+  .btn-ghost,
+  .btn-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 font-extrabold text-sm select-none
       transition-[transform,box-shadow,filter] duration-100 active:translate-y-[3px] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
   }
   .btn-primary {
-    @apply btn text-white;
+    @apply text-white;
     background: var(--accent);
     box-shadow: 0 4px 0 0 color-mix(in oklab, var(--accent) 70%, black);
   }
@@ -75,16 +85,16 @@ body {
     box-shadow: 0 1px 0 0 color-mix(in oklab, var(--accent) 70%, black);
   }
   .btn-good {
-    @apply btn text-white bg-good shadow-[0_4px_0_0_#16a34a] active:shadow-[0_1px_0_0_#16a34a];
+    @apply text-white bg-good shadow-[0_4px_0_0_#16a34a] active:shadow-[0_1px_0_0_#16a34a];
   }
   .btn-soft {
-    @apply btn bg-card border-2 border-line text-ink shadow-[0_3px_0_0_var(--line)] active:shadow-none hover:bg-soft;
+    @apply bg-card border-2 border-line text-ink shadow-[0_3px_0_0_var(--line)] active:shadow-none hover:bg-soft;
   }
   .btn-ghost {
-    @apply btn bg-transparent text-muted hover:bg-soft hover:text-ink active:translate-y-0;
+    @apply bg-transparent text-muted hover:bg-soft hover:text-ink active:translate-y-0;
   }
   .btn-danger {
-    @apply btn text-white bg-bad shadow-[0_4px_0_0_#b91c1c] active:shadow-none;
+    @apply text-white bg-bad shadow-[0_4px_0_0_#b91c1c] active:shadow-none;
   }
   .btn-sm {
     @apply px-3 py-1.5 text-xs rounded-xl;

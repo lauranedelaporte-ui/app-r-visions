@@ -95,13 +95,13 @@ export default function Agenda() {
   const [cursor, setCursor] = useState(new Date());
   const [blockDraft, setBlockDraft] = useState<BlockDraft | null>(null);
   const [sessionDraft, setSessionDraft] = useState<SessionDraft | null>(null);
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(params.get('plan') === '1');
   const [disrupted, setDisrupted] = useState(params.get('mode') === 'reprise');
   const [dragTask, setDragTask] = useState<Task | null>(null);
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    if (params.get('mode')) setParams({}, { replace: true });
+    if (params.get('mode') || params.get('plan')) setParams({}, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));

@@ -62,11 +62,18 @@ export function wallet(d: Pick<LifeData, 'xp' | 'rewards'>) {
   return totalXp(d) - spent;
 }
 
-/** Jours actifs = au moins un événement XP, ou jour de repos déclaré. */
-export function activeDays(d: Pick<LifeData, 'xp' | 'dayMarks'>): Set<string> {
+/**
+ * Jours actifs = au moins une activité réelle enregistrée (XP, temps chronométré, tâche terminée,
+ * habitude validée, entrée de journal) ou un jour de repos déclaré.
+ */
+export function activeDays(d: Pick<LifeData, 'xp' | 'dayMarks'> & Partial<Pick<LifeData, 'sessions' | 'tasks' | 'habitLogs' | 'journal'>>): Set<string> {
   const s = new Set<string>();
   for (const x of d.xp) if (x.amount > 0) s.add(x.date);
   for (const m of d.dayMarks) if (m.rest) s.add(m.id);
+  for (const x of d.sessions ?? []) s.add(dayKey(new Date(x.start)));
+  for (const t of d.tasks ?? []) if (t.completedAt) s.add(dayKey(new Date(t.completedAt)));
+  for (const l of d.habitLogs ?? []) s.add(l.date);
+  for (const j of d.journal ?? []) s.add(j.date);
   return s;
 }
 

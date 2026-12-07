@@ -34,7 +34,7 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
   if (query && !matches && !childMatches(goal.id)) return null;
 
   return (
-    <div className={clsx(depth > 0 && 'ml-3 border-l-2 border-line pl-3 sm:ml-5 sm:pl-4')}>
+    <div className={clsx(depth > 0 && 'ml-2 border-l-2 border-line pl-1.5 sm:ml-5 sm:pl-4')}>
       <div
         draggable
         onDragStart={(e) => { e.stopPropagation(); setDragging(goal.id); }}
@@ -49,35 +49,35 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
           toast('Objectif déplacé — toute sa branche a suivi.', 'good');
         }}
         className={clsx(
-          'group my-1.5 flex items-center gap-2 rounded-2xl border-2 bg-card px-2 py-2 transition sm:gap-3 sm:px-3',
+          'group my-1 flex items-center gap-1.5 rounded-2xl border-2 bg-card px-1 py-1.5 transition sm:my-1.5 sm:gap-3 sm:px-3 sm:py-2',
           over ? 'border-accent bg-accent/5' : 'border-transparent hover:border-line',
           goal.suggested && 'border-dashed border-accent/50 bg-accent/5',
           (goal.status === 'abandoned' || goal.status === 'evolved') && 'opacity-60',
         )}
       >
-        <button className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted transition', !hasChildren && 'invisible')} onClick={() => toggle(goal.id)} aria-label="Déplier">
+        <button className={clsx('grid h-7 w-6 shrink-0 sm:w-7 place-items-center rounded-lg text-muted transition', !hasChildren && 'invisible')} onClick={() => toggle(goal.id)} aria-label="Déplier">
           <ChevronRight size={18} className={clsx('transition', isOpen && 'rotate-90')} />
         </button>
-        <span className="text-xl">{goal.emoji ?? LEVEL_EMOJI[goal.level]}</span>
+        <span className="shrink-0 text-lg sm:text-xl">{goal.emoji ?? LEVEL_EMOJI[goal.level]}</span>
         <Link to={`/objectifs/${goal.id}`} className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2">
-            <span className="truncate font-extrabold">{goal.title}</span>
+            <span className="line-clamp-2 break-words font-extrabold leading-snug">{goal.title}</span>
             <Chip>{LEVEL_SHORT[goal.level]}</Chip>
             {goal.status !== 'active' && <Chip color={STATUS_COLOR[goal.status]}>{STATUS_LABEL[goal.status]}</Chip>}
             {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <ProgressBar value={p.periodic ? p.ratio : p.capped} color={goal.color} height={8} className="max-w-56" />
-            <span className="text-xs font-black text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
+            <ProgressBar value={p.periodic ? p.ratio : p.capped} color={goal.color} height={8} className="max-w-56 flex-1" />
+            <span className="shrink-0 whitespace-nowrap text-xs font-black text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
           </div>
         </Link>
         <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
           {childLevel(goal.level) && (
-            <button className="btn-ghost btn-sm px-2" title="Ajouter un sous-objectif" onClick={() => { ui.editGoal({ parentId: goal.id, level: childLevel(goal.level)!, categoryId: goal.categoryId, color: goal.color }); }}>
+            <button className="btn-ghost btn-sm px-1.5 sm:px-2" title="Ajouter un sous-objectif" onClick={() => { ui.editGoal({ parentId: goal.id, level: childLevel(goal.level)!, categoryId: goal.categoryId, color: goal.color }); }}>
               <Plus size={16} />
             </button>
           )}
-          <button className="btn-ghost btn-sm px-2" title="Ajouter une tâche" onClick={() => ui.editTask({ goalId: goal.id, categoryId: goal.categoryId })}>
+          <button className="btn-ghost btn-sm hidden px-2 sm:inline-flex" title="Ajouter une tâche" onClick={() => ui.editTask({ goalId: goal.id, categoryId: goal.categoryId })}>
             <ListPlus size={16} />
           </button>
           <button className="btn-ghost btn-sm hidden px-2 sm:inline-flex" title="Chronométrer" onClick={() => ui.start({ goalId: goal.id })}>

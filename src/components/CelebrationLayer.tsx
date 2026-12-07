@@ -17,7 +17,10 @@ interface Floating {
  */
 export default function CelebrationLayer() {
   const [floats, setFloats] = useState<Floating[]>([]);
-  const [big, setBig] = useState<Celebration | null>(null);
+  const [queue, setQueue] = useState<Celebration[]>([]);
+  const big = queue[0] ?? null;
+  // Les grandes célébrations s'enchaînent au lieu de s'écraser (niveau + badge + objectif…)
+  const setBig = (c: Celebration | null) => setQueue((q) => (c ? [...q, c].slice(0, 5) : q.slice(1)));
   const nav = useNavigate();
   const { d } = useLife();
 
