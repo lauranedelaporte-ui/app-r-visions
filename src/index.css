@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --accent: #7c5cff;
+  --accent-ink: #ffffff;
+  --bg: #fff8f0;
+  --bg2: #fff1e3;
+  --card: #ffffff;
+  --ink: #1f1b2e;
+  --muted: #6e6a85;
+  --line: #efe6da;
+  --soft: #f6f1ff;
+  --good: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  color-scheme: light;
+}
+.dark {
+  --bg: #13111c;
+  --bg2: #191626;
+  --card: #1e1b2c;
+  --ink: #f4f1ff;
+  --muted: #a7a3bf;
+  --line: #2e2a42;
+  --soft: #262140;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+@layer components {
+  .card {
+    @apply bg-card rounded-3xl border border-line shadow-[0_2px_0_0_var(--line),0_8px_24px_-12px_rgba(60,40,120,0.18)];
+  }
+  .card-pad {
+    @apply p-4 sm:p-5;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 font-extrabold text-sm select-none
+      transition-[transform,box-shadow,filter] duration-100 active:translate-y-[3px] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+  }
+  .btn-primary {
+    @apply btn text-white;
+    background: var(--accent);
+    box-shadow: 0 4px 0 0 color-mix(in oklab, var(--accent) 70%, black);
+  }
+  .btn-primary:active {
+    box-shadow: 0 1px 0 0 color-mix(in oklab, var(--accent) 70%, black);
+  }
+  .btn-good {
+    @apply btn text-white bg-good shadow-[0_4px_0_0_#16a34a] active:shadow-[0_1px_0_0_#16a34a];
+  }
+  .btn-soft {
+    @apply btn bg-card border-2 border-line text-ink shadow-[0_3px_0_0_var(--line)] active:shadow-none hover:bg-soft;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-muted hover:bg-soft hover:text-ink active:translate-y-0;
+  }
+  .btn-danger {
+    @apply btn text-white bg-bad shadow-[0_4px_0_0_#b91c1c] active:shadow-none;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs rounded-xl;
+  }
+  .input {
+    @apply w-full rounded-2xl border-2 border-line bg-card px-3.5 py-2.5 text-[15px] text-ink outline-none transition
+      placeholder:text-muted/70 focus:border-accent;
+  }
+  .label {
+    @apply text-xs font-extrabold uppercase tracking-wide text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold;
+  }
+  .h-page {
+    @apply text-2xl sm:text-3xl font-black tracking-tight;
+  }
+  .h-section {
+    @apply text-lg font-black tracking-tight;
+  }
+  .tab {
+    @apply px-3 py-1.5 rounded-xl text-sm font-extrabold text-muted transition cursor-pointer whitespace-nowrap;
+  }
+  .tab-active {
+    @apply bg-card text-ink shadow-sm;
+  }
+}
+
+/* Animations */
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes float-up {
+  0% { transform: translateY(8px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-24px); opacity: 0; }
+}
+@keyframes slide-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(0.6); }
+  50% { transform: scale(1); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+.anim-pop { animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.anim-slide-up { animation: slide-up 0.3s ease-out both; }
+.anim-float { animation: float-up 1.8s ease-out both; }
+.anim-wiggle { animation: wiggle 0.5s ease-in-out 2; }
+
+.check-pop { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
+
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+.masonry { column-gap: 0.75rem; }
+.masonry > * { break-inside: avoid; margin-bottom: 0.75rem; }

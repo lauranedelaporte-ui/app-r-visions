@@ -1,0 +1,217 @@
+import { describe, it, expect } from 'vitest';
+import { goal, task, session, block } from './factories';
+import { buildGraph, ancestors, canMoveGoal, wouldCreateDepCycle } from '@/domain/tree';
+import { computeProgress, financeCurrent } from '@/domain/progress';
+import { comparePlanReal } from '@/domain/time';
+import * as T from '@/domain/timer';
+import { schedule, planDisruptedWeek, orderTasks } from '@/domain/scheduler';
+import { distributeTowardsDeadline, proposeChildren } from '@/domain/breakdown';
+import { levelInfo, streak } from '@/domain/gamification';
+import { project, requiredMonthly } from '@/domain/finance';
+import { DEFAULT_SETTINGS } from '@/domain/settings';
+
+const ctxOf = (goals: any[], tasks: any[], sessions: any[] = [], extra: any = {}) => ({
+  graph: buildGraph(goals, tasks), sessions, habitLogs: [], contributions: [], ...extra,
+});
+
+describe('arborescence (poupées russes)', () => {
+  const bts = goal({ title: 'BTS', level: '5y' });
+  const gestion = goal({ title: 'Gestion', parentId: bts.id, level: 'year' });
+  const copro = goal({ title: 'Copropriété', parentId: gestion.id, level: 'month' });
+  const g = buildGraph([bts, gestion, copro], []);
+  it('remonte les ancêtres jusqu’à la racine', () => {
+    expect(ancestors(g, copro.id).map((x) => x.title)).toEqual(['Copropriété', 'Gestion', 'BTS']);
+  });
+  it('interdit de déplacer un objectif sous son propre descendant', () => {
+    expect(canMoveGoal(g, bts.id, copro.id)).toBe(false);
+    expect(canMoveGoal(g, copro.id, bts.id)).toBe(true);
+  });
+  it('détecte les cycles de dépendances', () => {
+    const a = task(); const b = task({ dependsOn: [a.id] });
+    const gg = buildGraph([], [a, b]);
+    expect(wouldCreateDepCycle(gg, a.id, b.id)).toBe(true);
+    expect(wouldCreateDepCycle(gg, b.id, a.id)).toBe(false);
+  });
+});
+
+describe('méthodes de progression', () => {
+  it('A. par étapes : 4 / 10 = 40 %', () => {
+    const g = goal({ method: 'steps' });
+    const tasks = Array.from({ length: 10 }, (_, i) => task({ goalId: g.id, status: i < 4 ? 'done' : 'todo' }));
+    const p = computeProgress(g, ctxOf([g], tasks));
+    expect(p.ratio).toBeCloseTo(0.4);
+  });
+  it('B. quantitative : 4 000 / 20 000 € = 20 %', () => {
+    const g = goal({ method: 'quantity', currentValue: 4000, targetValue: 20000, unit: '€' });
+    expect(computeProgress(g, ctxOf([g], [])).ratio).toBeCloseTo(0.2);
+  });
+  it('C. par durée : 3 h faites / 2 h prévues = 150 %, plafonné à 100 % vers le résultat', () => {
+    const g = goal({ method: 'duration', targetMinutes: 120, periodType: 'week' });
+    const now = new Date('2026-03-04T12:00:00');
+    const s = [session({ goalId: g.id, start: '2026-03-03T09:00:00', min: 180 })];
+    const p = computeProgress(g, { ...ctxOf([g], [], s), now });
+    expect(p.ratio).toBeCloseTo(1.5);
+    expect(p.capped).toBe(1);
+  });
+  it('D. par habitude : 7 / 8 séances = 87,5 %', () => {
+    const g = goal({ method: 'habit', habitId: 'h1', targetCount: 8, periodType: 'month' });
+    const now = new Date('2026-03-20T12:00:00');
+    const logs = Array.from({ length: 7 }, (_, i) => ({ id: 'l' + i, habitId: 'h1', date: `2026-03-0${i + 1}`, count: 1, createdAt: '' }));
+    const p = computeProgress(g, { ...ctxOf([g], []), habitLogs: logs, now });
+    expect(p.ratio).toBeCloseTo(0.875);
+  });
+  it('E. par jalons pondérés', () => {
+    const g = goal({ method: 'milestones', milestones: [{ id: 'a', title: 'a', done: true, weight: 3 }, { id: 'b', title: 'b', done: false, weight: 1 }] });
+    expect(computeProgress(g, ctxOf([g], [])).ratio).toBeCloseTo(0.75);
+  });
+  it('auto : moyenne des sous-objectifs, ignore les objectifs abandonnés et les propositions', () => {
+    const root = goal();
+    const a = goal({ parentId: root.id, status: 'done' });
+    const b = goal({ parentId: root.id });
+    const c = goal({ parentId: root.id, status: 'abandoned' });
+    const d = goal({ parentId: root.id, suggested: true });
+    const p = computeProgress(root, ctxOf([root, a, b, c, d], []));
+    expect(p.ratio).toBeCloseTo(0.5);
+  });
+  it('le temps d’une tâche remonte jusqu’à l’objectif final', () => {
+    const bts = goal({ method: 'duration', targetMinutes: 600, periodType: 'total' });
+    const ch = goal({ parentId: bts.id });
+    const t = task({ goalId: ch.id });
+    const p = computeProgress(bts, ctxOf([bts, ch], [t], [session({ taskId: t.id, start: '2026-03-03T09:00:00', min: 45 })]));
+    expect(p.done).toBe(45);
+  });
+  it('finances : valorisation + versements postérieurs', () => {
+    const g = goal({ id: 'f', isFinance: true, method: 'quantity', targetValue: 20000 });
+    const c = [
+      { id: '1', goalId: 'f', date: '2026-01-01', kind: 'deposit' as const, amount: 1000, createdAt: '1' },
+      { id: '2', goalId: 'f', date: '2026-02-01', kind: 'valuation' as const, amount: 4000, createdAt: '2' },
+      { id: '3', goalId: 'f', date: '2026-03-01', kind: 'deposit' as const, amount: 500, createdAt: '3' },
+    ];
+    expect(financeCurrent(g, c)).toBe(4500);
+  });
+});
+
+describe('prévu vs réel', () => {
+  it('ne remplace jamais une tâche prévue par une autre activité', () => {
+    const vinted = task({ title: 'Vinted' });
+    const sport = task({ title: 'Sport' });
+    const g = buildGraph([], [vinted, sport]);
+    const blocks = [
+      block({ taskId: sport.id, title: 'Sport', start: '2026-03-02T08:00:00', min: 120 }),
+      block({ taskId: vinted.id, title: 'Vinted', start: '2026-03-02T14:00:00', min: 60 }),
+    ];
+    const sessions = [
+      session({ taskId: sport.id, start: '2026-03-02T08:00:00', min: 180 }),
+      session({ label: 'Cuisine', start: '2026-03-02T14:00:00', min: 60 }),
+    ];
+    const rows = comparePlanReal(blocks, sessions, g, new Date('2026-03-03'));
+    const r = (l: string) => rows.find((x) => x.label === l)!;
+    expect(r('Sport').ratio).toBeCloseTo(1.5);
+    expect(r('Sport').status).toBe('exceeded');
+    expect(r('Vinted').status).toBe('missed');
+    expect(r('Cuisine').status).toBe('unplanned');
+  });
+});
+
+describe('chronomètre à horodatages', () => {
+  it('survit à la fermeture : le temps est recalculé à partir des horodatages', () => {
+    const t0 = new Date('2026-03-02T10:00:00');
+    let s = T.start({ label: 'Révisions' }, t0);
+    s = T.pause(s, new Date('2026-03-02T10:20:00'));
+    s = T.resume(s, new Date('2026-03-02T10:30:00'));
+    // "application fermée" puis rouverte 25 min plus tard
+    const st = T.stop(s, new Date('2026-03-02T10:55:00'));
+    expect(st.durationSec).toBe(45 * 60);
+  });
+  it('pomodoro : la phase de travail est plafonnée et passe en pause', () => {
+    const cfg = { workMin: 25, breakMin: 5, longBreakMin: 15, cyclesBeforeLong: 4, autoStartBreak: true };
+    const t0 = new Date('2026-03-02T10:00:00');
+    const s = T.start({ mode: 'pomodoro' }, t0);
+    const { state, event } = T.advancePomodoro(s, cfg, new Date('2026-03-02T10:40:00'));
+    expect(event).toBe('work-done');
+    expect(T.workMs(state, new Date('2026-03-02T10:40:00'))).toBe(25 * 60000);
+    expect(state.phase).toBe('break');
+  });
+});
+
+describe('planification', () => {
+  const settings = { availability: DEFAULT_SETTINGS.availability, loadFactor: 0.7, maxChunkMin: 90, bufferMin: 15 };
+  const now = new Date('2026-03-02T07:00:00'); // lundi
+  it('ne dépasse jamais le taux de remplissage', () => {
+    const tasks = Array.from({ length: 30 }, () => task({ estimateMin: 120 }));
+    const r = schedule({ tasks, blocks: [], settings, now, horizonDays: 7 });
+    for (const d of r.dayLoad) expect(d.plannedMin).toBeLessThanOrEqual(d.capacityMin + 1);
+    expect(r.unplaceable.length).toBeGreaterThan(0);
+  });
+  it('prépare un contrôle AVANT le jour J et respecte les événements fixes', () => {
+    const exam = task({ title: 'Réviser', estimateMin: 240, dueDate: '2026-03-06', dueKind: 'event' });
+    const fixed = block({ fixed: true, title: 'Cours', start: '2026-03-02T09:00:00', min: 480 });
+    const r = schedule({ tasks: [exam], blocks: [fixed], settings, now, horizonDays: 10 });
+    expect(r.proposals.length).toBeGreaterThan(1);
+    for (const p of r.proposals) {
+      expect(p.start < '2026-03-06').toBe(true);
+      const overlap = new Date(p.start) < new Date(fixed.end) && new Date(p.end) > new Date(fixed.start);
+      expect(overlap).toBe(false);
+    }
+  });
+  it('respecte les dépendances', () => {
+    const a = task({ title: 'A', estimateMin: 60, importance: 1 });
+    const b = task({ title: 'B', estimateMin: 60, importance: 3, dependsOn: [a.id] });
+    expect(orderTasks([b, a], now).map((t) => t.title)).toEqual(['A', 'B']);
+  });
+  it('semaine imprévue : garde l’indispensable, réduit, reporte', () => {
+    const ws = new Date('2026-03-02T00:00:00');
+    const tasks = [
+      task({ title: 'Amende', plannedDate: '2026-03-03', dueDate: '2026-03-05', dueKind: 'deadline' }),
+      task({ title: 'Sport', plannedDate: '2026-03-03', minimalVersion: '15 min de marche' }),
+      task({ title: 'Vinted', plannedDate: '2026-03-04' }),
+    ];
+    const p = planDisruptedWeek(tasks, [], ws, now);
+    const act = (t: string) => p.items.find((i) => i.task.title === t)!.action;
+    expect(act('Amende')).toBe('keep');
+    expect(act('Sport')).toBe('reduce');
+    expect(act('Vinted')).toBe('postpone');
+  });
+});
+
+describe('découpage', () => {
+  it('8 chapitres en 10 jours avec révision globale finale', () => {
+    const r = distributeTowardsDeadline({ items: Array.from({ length: 8 }, (_, i) => `Chapitre ${i + 1}`), from: new Date('2026-03-02'), deadline: new Date('2026-03-12'), reviewDays: 1 });
+    const work = r.plan.filter((p) => p.kind === 'work');
+    expect(work).toHaveLength(8);
+    expect(r.plan.at(-1)!.kind).toBe('review');
+    expect(new Set(work.map((w) => w.date)).size).toBe(8); // un chapitre par jour
+  });
+  it('objectif quantitatif annuel → paliers trimestriels cumulés', () => {
+    const g = goal({ level: 'year', method: 'quantity', currentValue: 4000, targetValue: 20000, startDate: '2026-01-01', targetDate: '2026-12-31' });
+    const ps = proposeChildren(g, new Date('2026-01-01T08:00:00'));
+    expect(ps).toHaveLength(4);
+    expect(ps.at(-1)!.targetValue).toBe(20000);
+    expect(ps[0].level).toBe('quarter');
+  });
+});
+
+describe('gamification', () => {
+  it('niveaux progressifs', () => {
+    expect(levelInfo(0).level).toBe(1);
+    expect(levelInfo(100).level).toBe(2);
+    expect(levelInfo(249).level).toBe(2);
+    expect(levelInfo(250).level).toBe(3);
+  });
+  it('un jour manqué est protégé par un joker, pas deux d’affilée', () => {
+    const today = new Date('2026-03-10T12:00:00');
+    const a = new Set(['2026-03-10', '2026-03-09', '2026-03-07', '2026-03-06']);
+    expect(streak(a, today).current).toBe(4);
+    const b = new Set(['2026-03-10', '2026-03-07']);
+    expect(streak(b, today).current).toBe(1);
+  });
+});
+
+describe('finances', () => {
+  it('distingue sommes investies et valorisation', () => {
+    const p = project({ initial: 1000, monthly: 100, annualRate: 0, years: 1 });
+    expect(p.at(-1)!.invested).toBe(2200);
+    expect(p.at(-1)!.gains).toBe(0);
+    expect(requiredMonthly({ current: 0, target: 1200, months: 12, annualRate: 0 })).toBeCloseTo(100);
+  });
+});

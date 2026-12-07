@@ -1,0 +1,169 @@
+import type { Category, ID, PlanBlock, TimeSession } from '@/db/types';
+import { ancestors, type Graph, sessionGoalId } from './tree';
+import { dayKey } from '@/lib/util';
+
+export const minutesOf = (b: { start: string; end: string }) => Math.max(0, (new Date(b.end).getTime() - new Date(b.start).getTime()) / 60000);
+
+/** Catégorie effective d'une session : explicite, sinon tâche, sinon objectif (ou ancêtre). */
+export function sessionCategory(s: TimeSession, graph: Graph): ID | undefined {
+  if (s.categoryId) return s.categoryId;
+  const t = s.taskId ? graph.taskById.get(s.taskId) : undefined;
+  if (t?.categoryId) return t.categoryId;
+  const gid = sessionGoalId(s, graph);
+  for (const g of ancestors(graph, gid)) if (g.categoryId) return g.categoryId;
+  return undefined;
+}
+
+export function blockCategory(b: PlanBlock, graph: Graph): ID | undefined {
+  if (b.categoryId) return b.categoryId;
+  const t = b.taskId ? graph.taskById.get(b.taskId) : undefined;
+  if (t?.categoryId) return t.categoryId;
+  const gid = b.goalId ?? t?.goalId ?? undefined;
+  for (const g of ancestors(graph, gid)) if (g.categoryId) return g.categoryId;
+  return undefined;
+}
+
+export function sessionLabel(s: TimeSession, graph: Graph): string {
+  if (s.taskId) return graph.taskById.get(s.taskId)?.title ?? s.label ?? 'Tâche supprimée';
+  const gid = sessionGoalId(s, graph);
+  if (gid) return graph.goalById.get(gid)?.title ?? s.label ?? 'Objectif';
+  return s.label || 'Activité libre';
+}
+
+export type CompareStatus = 'done' | 'partial' | 'exceeded' | 'missed' | 'unplanned' | 'upcoming';
+
+export interface CompareRow {
+  key: string;
+  label: string;
+  categoryId?: ID;
+  plannedMin: number;
+  realMin: number;
+  /** réel / prévu ; null si rien n'était prévu */
+  ratio: number | null;
+  status: CompareStatus;
+  taskId?: ID;
+  goalId?: ID;
+}
+
+function blockKeys(b: PlanBlock): string[] {
+  const k: string[] = [];
+  if (b.taskId) k.push('t:' + b.taskId);
+  else if (b.goalId) k.push('g:' + b.goalId);
+  else if (b.habitId) k.push('h:' + b.habitId);
+  else if (b.categoryId) k.push('c:' + b.categoryId);
+  k.push('l:' + b.title.trim().toLowerCase());
+  return k;
+}
+
+function sessionKeys(s: TimeSession, graph: Graph): string[] {
+  const k: string[] = [];
+  if (s.taskId) k.push('t:' + s.taskId);
+  const gid = sessionGoalId(s, graph);
+  if (gid) for (const g of ancestors(graph, gid)) k.push('g:' + g.id);
+  if (s.habitId) k.push('h:' + s.habitId);
+  const cat = sessionCategory(s, graph);
+  if (cat) k.push('c:' + cat);
+  k.push('l:' + sessionLabel(s, graph).trim().toLowerCase());
+  return k;
+}
+
+/**
+ * Compare le prévu (blocs de l'agenda idéal) et le réel (sessions) sur une période.
+ * Règle d'or : une activité réelle différente ne "remplace" jamais une tâche prévue.
+ * Elle apparaît comme "non planifiée" et la tâche prévue reste "non réalisée".
+ */
+export function comparePlanReal(blocks: PlanBlock[], sessions: TimeSession[], graph: Graph, now = new Date()): CompareRow[] {
+  const rows = new Map<string, CompareRow>();
+  const keyIndex = new Map<string, string>(); // n'importe quelle clé de bloc → clé principale
+  let lastEnd = 0;
+  for (const b of blocks) {
+    const keys = blockKeys(b);
+    const main = keys[0];
+    const t = b.taskId ? graph.taskById.get(b.taskId) : undefined;
+    const row = rows.get(main) ?? {
+      key: main, label: t?.title ?? b.title, categoryId: blockCategory(b, graph), plannedMin: 0, realMin: 0, ratio: null,
+      status: 'missed' as CompareStatus, taskId: b.taskId, goalId: b.goalId ?? t?.goalId ?? undefined,
+    };
+    row.plannedMin += minutesOf(b);
+    rows.set(main, row);
+    for (const k of keys) if (!keyIndex.has(k)) keyIndex.set(k, main);
+    lastEnd = Math.max(lastEnd, new Date(b.end).getTime());
+  }
+  for (const s of sessions) {
+    const keys = sessionKeys(s, graph);
+    const matched = keys.map((k) => keyIndex.get(k)).find(Boolean);
+    if (matched) {
+      rows.get(matched)!.realMin += s.durationSec / 60;
+    } else {
+      const k = 'u:' + keys[0];
+      const row = rows.get(k) ?? {
+        key: k, label: sessionLabel(s, graph), categoryId: sessionCategory(s, graph), plannedMin: 0, realMin: 0, ratio: null,
+        status: 'unplanned' as CompareStatus, taskId: s.taskId, goalId: sessionGoalId(s, graph),
+      };
+      row.realMin += s.durationSec / 60;
+      rows.set(k, row);
+    }
+  }
+  const nowT = now.getTime();
+  for (const r of rows.values()) {
+    if (r.plannedMin > 0) {
+      r.ratio = r.realMin / r.plannedMin;
+      const blocksOfRow = blocks.filter((b) => blockKeys(b)[0] === r.key);
+      const allFuture = blocksOfRow.every((b) => new Date(b.start).getTime() > nowT);
+      if (r.realMin === 0) r.status = allFuture ? 'upcoming' : 'missed';
+      else if (r.ratio > 1.1) r.status = 'exceeded';
+      else if (r.ratio >= 0.9) r.status = 'done';
+      else r.status = 'partial';
+    }
+  }
+  void lastEnd;
+  return [...rows.values()].sort((a, b) => b.plannedMin + b.realMin - (a.plannedMin + a.realMin));
+}
+
+export function minutesByDay(sessions: TimeSession[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const s of sessions) {
+    const k = dayKey(new Date(s.start));
+    m.set(k, (m.get(k) ?? 0) + s.durationSec / 60);
+  }
+  return m;
+}
+
+export function minutesByCategory(sessions: TimeSession[], graph: Graph, categories: Category[]) {
+  const m = new Map<string, number>();
+  for (const s of sessions) {
+    const c = sessionCategory(s, graph) ?? 'none';
+    m.set(c, (m.get(c) ?? 0) + s.durationSec / 60);
+  }
+  return [...m.entries()]
+    .map(([id, min]) => {
+      const c = categories.find((x) => x.id === id);
+      return { id, name: c?.name ?? 'Non attribué', color: c?.color ?? '#94a3b8', kind: c?.kind, min };
+    })
+    .sort((a, b) => b.min - a.min);
+}
+
+/** Minutes par objectif racine (le grand objectif auquel chaque minute contribue). */
+export function minutesByRootGoal(sessions: TimeSession[], graph: Graph) {
+  const m = new Map<string, number>();
+  for (const s of sessions) {
+    const a = ancestors(graph, sessionGoalId(s, graph));
+    const root = a[a.length - 1];
+    const k = root?.id ?? 'none';
+    m.set(k, (m.get(k) ?? 0) + s.durationSec / 60);
+  }
+  return [...m.entries()]
+    .map(([id, min]) => {
+      const g = graph.goalById.get(id);
+      return { id, name: g?.title ?? 'Sans objectif', color: g?.color ?? '#94a3b8', min };
+    })
+    .sort((a, b) => b.min - a.min);
+}
+
+/** Sessions qui chevauchent une journée donnée. */
+export function sessionsOfDay(sessions: TimeSession[], day: string) {
+  return sessions.filter((s) => dayKey(new Date(s.start)) === day);
+}
+export function blocksOfDay(blocks: PlanBlock[], day: string) {
+  return blocks.filter((b) => dayKey(new Date(b.start)) === day);
+}
