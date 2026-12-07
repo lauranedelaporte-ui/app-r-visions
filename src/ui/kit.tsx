@@ -158,7 +158,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function Checkbox({ checked, onChange, color, size = 26 }: { checked: boolean; onChange: () => void; color?: string; size?: number }) {
+export function Checkbox({ checked, onChange, color, size = 26, label }: { checked: boolean; onChange: () => void; color?: string; size?: number; label?: string }) {
   return (
     <button
       type="button"
@@ -167,6 +167,7 @@ export function Checkbox({ checked, onChange, color, size = 26 }: { checked: boo
         onChange();
       }}
       aria-pressed={checked}
+      aria-label={label ?? (checked ? 'Décocher' : 'Cocher')}
       className={clsx('grid shrink-0 place-items-center rounded-full border-[3px] transition active:scale-90')}
       style={{ width: size, height: size, borderColor: checked ? color ?? 'var(--good)' : 'var(--line)', background: checked ? color ?? 'var(--good)' : 'transparent' }}
     >
