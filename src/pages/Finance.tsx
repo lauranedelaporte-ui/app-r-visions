@@ -11,6 +11,7 @@ import { addContribution, deleteContribution } from '@/db/actions';
 import { financeCurrent, financeInvested } from '@/domain/progress';
 import { monthsToTarget, project, requiredMonthly, SCENARIOS } from '@/domain/finance';
 import { dayKey, euros, fmt, parseDay, pct, sum } from '@/lib/util';
+import { ask } from '@/lib/dialog';
 
 const tooltipStyle = { background: 'var(--card)', border: '2px solid var(--line)', borderRadius: 16, fontWeight: 700, color: 'var(--ink)' };
 const KIND_LABEL: Record<Contribution['kind'], string> = { deposit: 'Versement', withdrawal: 'Retrait', valuation: 'Valorisation (relevé)' };
@@ -141,7 +142,7 @@ export default function Finance() {
                       <span className="w-20 shrink-0 text-xs font-bold text-muted">{fmt(c.date, 'd MMM yy')}</span>
                       <span className="flex-1 truncate">{KIND_LABEL[c.kind]}{c.note ? ` · ${c.note}` : ''}</span>
                       <span className={c.kind === 'withdrawal' ? 'font-black text-bad' : c.kind === 'deposit' ? 'font-black text-good' : 'font-black'}>{c.kind === 'withdrawal' ? '−' : c.kind === 'deposit' ? '+' : '='}{euros(c.amount)}</span>
-                      <button className="btn-ghost btn-sm px-1" onClick={() => confirm('Supprimer ce mouvement ?') && deleteContribution(c.id)}><Trash2 size={13} /></button>
+                      <button className="btn-ghost btn-sm px-1" onClick={async () => { if (await ask('Supprimer ce mouvement ?', { danger: true })) await deleteContribution(c.id); }}><Trash2 size={13} /></button>
                     </div>
                   ))}
                 </div>

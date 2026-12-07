@@ -94,8 +94,31 @@ export function pick<T>(arr: T[], rnd: () => number): T {
   return arr[Math.floor(rnd() * arr.length)];
 }
 
-export function downloadFile(name: string, content: string | Blob, mime = 'text/plain') {
+/**
+ * Enregistre un fichier généré. Dans un artefact claude.ai, le cadre bloque les téléchargements
+ * directs : on passe par la capacité `downloads` (la personne confirme l'enregistrement).
+ */
+export async function downloadFile(name: string, content: string | Blob, mime = 'text/plain'): Promise<boolean> {
   const blob = typeof content === 'string' ? new Blob([content], { type: mime }) : content;
+  const { capability, embedded } = await import('./host');
+  const dl = await capability<import('./host').Downloads>('downloads');
+  if (dl) {
+    try {
+      await dl.save({ filename: name, data: blob });
+      return true;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === 'declined') return false;
+      const { toast } = await import('./events');
+      toast(code === 'rate_limited' ? 'Un enregistrement est déjà en attente de confirmation.' : `Enregistrement impossible ici (${code ?? 'erreur'}). Utilise « Copier » à la place.`, 'warn');
+      return false;
+    }
+  }
+  if (embedded) {
+    const { toast } = await import('./events');
+    toast('Le téléchargement n’est pas disponible dans cet affichage. Ouvre l’artefact dans claude.ai.', 'warn');
+    return false;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -104,4 +127,55 @@ export function downloadFile(name: string, content: string | Blob, mime = 'text/
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
 }
+
+/**
+ * Accès sûr à localStorage / sessionStorage : dans un cadre isolé (artefact), y toucher peut lever
+ * une exception. On retombe alors sur une simple mémoire de session.
+ */
+function safeStore(kind: 'localStorage' | 'sessionStorage') {
+  const mem = new Map<string, string>();
+  const real = (): Storage | null => {
+    try {
+      return window[kind];
+    } catch {
+      return null;
+    }
+  };
+  return {
+    get(k: string): string | null {
+      try {
+        return real()?.getItem(k) ?? mem.get(k) ?? null;
+      } catch {
+        return mem.get(k) ?? null;
+      }
+    },
+    set(k: string, v: string) {
+      mem.set(k, v);
+      try {
+        real()?.setItem(k, v);
+      } catch {
+        /* mémoire seulement */
+      }
+    },
+    remove(k: string) {
+      mem.delete(k);
+      try {
+        real()?.removeItem(k);
+      } catch {
+        /* ignoré */
+      }
+    },
+    clear() {
+      mem.clear();
+      try {
+        real()?.clear();
+      } catch {
+        /* ignoré */
+      }
+    },
+  };
+}
+export const local = safeStore('localStorage');
+export const session = safeStore('sessionStorage');

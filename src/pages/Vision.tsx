@@ -9,6 +9,7 @@ import { addVisionItem, copyVisionYear, deleteVisionItem, saveVisionStatement, u
 import { VISION_CATEGORIES } from '@/domain/constants';
 import { markManualMission } from './Inner';
 import { toast } from '@/lib/events';
+import { ask } from '@/lib/dialog';
 
 const catOf = (id: VisionCategory) => VISION_CATEGORIES.find((c) => c.id === id) ?? VISION_CATEGORIES[0];
 
@@ -28,7 +29,7 @@ function ItemEditor({ item, year, onClose }: { item: Partial<VisionItem>; year: 
   return (
     <Modal open onClose={onClose} title={v.id ? 'Modifier' : 'Ajouter à mon tableau'} footer={
       <>
-        {v.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Retirer cet élément ?')) { await deleteVisionItem(v.id!); onClose(); } }}><Trash2 size={16} /></button>}
+        {v.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Retirer cet élément ?', { danger: true, ok: 'Retirer' })) { await deleteVisionItem(v.id!); onClose(); } }}><Trash2 size={16} /></button>}
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={save}>Enregistrer</button>
       </>
@@ -139,7 +140,7 @@ export default function Vision() {
         <select className="input w-auto font-black" value={year} onChange={(e) => setYear(+e.target.value)}>
           {[...new Set([...years, thisYear + 1])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <button className="btn-ghost btn-sm" onClick={async () => { const to = year + 1; if (d.vision.some((v) => v.year === to) && !confirm(`Le tableau ${to} contient déjà des éléments. Ajouter quand même une copie ?`)) return; await copyVisionYear(year, to); setYear(to); toast(`Tableau copié vers ${to}. L’ancien est conservé.`, 'good'); }}><Copy size={14} /> Faire évoluer vers {year + 1}</button>
+        <button className="btn-ghost btn-sm" onClick={async () => { const to = year + 1; if (d.vision.some((v) => v.year === to) && !(await ask(`Le tableau ${to} contient déjà des éléments. Ajouter quand même une copie ?`, { ok: 'Ajouter la copie' }))) return; await copyVisionYear(year, to); setYear(to); toast(`Tableau copié vers ${to}. L’ancien est conservé.`, 'good'); }}><Copy size={14} /> Faire évoluer vers {year + 1}</button>
         {years.length > 1 && <button className="btn-ghost btn-sm" onClick={() => setCompare(years.find((y) => y !== year) ?? null)}><Columns2 size={14} /> Comparer les années</button>}
       </div>
 

@@ -14,6 +14,7 @@ import { sessionLabel, sessionCategory } from '@/domain/time';
 import { breadcrumb, sessionGoalId } from '@/domain/tree';
 import { exportSessionsCSV, exportSessionsJSON } from '@/lib/export';
 import { weekRange, inRange } from '@/domain/periods';
+import { ask } from '@/lib/dialog';
 
 export default function TimerPage() {
   const life = useLife();
@@ -77,7 +78,7 @@ export default function TimerPage() {
               <button className="btn-danger px-6 py-3.5" onClick={() => ui.stopAndAssign()}><Square size={18} className="fill-white" /> TERMINER</button>
             )}
           </div>
-          {running && <button className="btn-ghost btn-sm" onClick={() => confirm('Annuler cette session sans l’enregistrer ?') && discardTimer()}><X size={14} /> Annuler sans enregistrer</button>}
+          {running && <button className="btn-ghost btn-sm" onClick={async () => { if (await ask('Annuler cette session sans l’enregistrer ?', { ok: 'Annuler la session', cancel: 'Continuer', danger: true })) await discardTimer(); }}><X size={14} /> Annuler sans enregistrer</button>}
           <p className="max-w-sm text-xs text-muted">Le chronomètre repose sur des horodatages enregistrés : tu peux fermer l’app ou verrouiller ton iPhone, le temps sera juste à la réouverture.</p>
         </Card>
 

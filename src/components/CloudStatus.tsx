@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react';
+import { syncNow, getCloudStatus, onCloudStatus, type CloudStatus } from '@/lib/cloud';
+import { fmt } from '@/lib/util';
+
+export function useCloudStatus(): CloudStatus {
+  const [s, setS] = useState(getCloudStatus());
+  useEffect(() => onCloudStatus(setS), []);
+  return s;
+}
+
+/** Bandeau affiché seulement si les données risquent d'être perdues. */
+export function MemoryWarning() {
+  const s = useCloudStatus();
+  if (!s.memoryOnly || s.mode === 'on' || s.mode === 'connecting') return null;
+  return (
+    <div className="mb-4 rounded-2xl bg-warn/15 p-3 text-sm font-semibold">
+      ⚠️ Ce navigateur bloque le stockage local ici et la sauvegarde en ligne n’est pas active : tes saisies seront perdues à la fermeture.
+      {s.error ? ` (${s.error})` : ''} Fais une sauvegarde dans Réglages › Mes données.
+    </div>
+  );
+}
+
+export function CloudPanel() {
+  const s = useCloudStatus();
+  const label: Record<CloudStatus['mode'], string> = {
+    off: 'Non active (version hors claude.ai : données uniquement sur cet appareil)',
+    connecting: 'Connexion…',
+    on: s.saving ? 'Enregistrement…' : 'Active ✓',
+    unavailable: 'Indisponible',
+    error: 'Problème',
+  };
+  return (
+    <div className="space-y-2 rounded-2xl bg-soft p-3 text-sm">
+      <div className="font-bold">☁️ Sauvegarde en ligne (claude.ai) : {label[s.mode]}</div>
+      {s.mode === 'on' && (
+        <p className="text-muted">
+          Tes données sont copiées dans ton espace privé de l’artefact : tu les retrouves sur tous tes appareils connectés à ton compte claude.ai. Personne d’autre n’y a accès, même si tu partages le lien.
+          {s.lastSync && ` Dernière synchronisation : ${fmt(s.lastSync, 'd MMM HH:mm')}.`}
+        </p>
+      )}
+      {s.error && <p className="font-semibold text-bad">{s.error}</p>}
+      {s.memoryOnly && <p className="text-muted">Stockage local du navigateur indisponible dans ce cadre : la sauvegarde en ligne est la seule copie.</p>}
+      {(s.mode === 'on' || s.mode === 'error') && (
+        <button className="btn-soft btn-sm" onClick={() => void syncNow()} disabled={s.saving}>
+          Synchroniser maintenant
+        </button>
+      )}
+    </div>
+  );
+}

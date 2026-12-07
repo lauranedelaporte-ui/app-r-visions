@@ -10,6 +10,7 @@ import { deleteLetter, openLetter, saveLetter } from '@/db/actions';
 import { LEVEL_SHORT, STATUS_COLOR, STATUS_LABEL } from '@/domain/constants';
 import { dayKey, fmt } from '@/lib/util';
 import { confettiBurst } from '@/lib/feedback';
+import { ask } from '@/lib/dialog';
 
 type Tab = 'timeline' | 'archives' | 'letters';
 const TYPE_EMOJI: Record<HistoryEvent['type'], string> = { created: '🌱', updated: '✏️', status: '🔄', progress: '📈', deleted: '🗑️', evolved: '🦋', note: '📝' };
@@ -49,7 +50,7 @@ function LetterCard({ l }: { l: Letter }) {
           <div className="font-black">{l.title}</div>
           <div className="text-xs font-semibold text-muted">Écrite le {fmt(l.writtenAt, 'd MMMM yyyy')} · {locked ? `s’ouvre le ${fmt(l.openAt, 'd MMMM yyyy')}` : l.openedAt ? `ouverte le ${fmt(l.openedAt, 'd MMMM yyyy')}` : 'prête à être ouverte !'}</div>
         </div>
-        <button className="btn-ghost btn-sm px-2 text-muted" onClick={async () => { if (confirm('Supprimer cette lettre définitivement ?')) await deleteLetter(l.id); }}><Trash2 size={14} /></button>
+        <button className="btn-ghost btn-sm px-2 text-muted" onClick={async () => { if (await ask('Supprimer cette lettre définitivement ?', { danger: true })) await deleteLetter(l.id); }}><Trash2 size={14} /></button>
       </div>
       {locked ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-muted"><Lock size={14} /> Encore un peu de patience…</div>

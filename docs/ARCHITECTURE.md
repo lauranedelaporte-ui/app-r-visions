@@ -13,7 +13,12 @@
 | IA | SDK officiel `@anthropic-ai/sdk`, chargé à la demande | Optionnel, n’alourdit pas le démarrage |
 | Tests | Vitest + fake-indexeddb | Le moteur métier est testé indépendamment de l’interface |
 
-### Pourquoi pas de serveur (pour l’instant) ?
+### Deux modes d’exécution
+
+- **Artefact claude.ai** (`npm run build:artifact`) : une page autonome dans un cadre isolé. `src/lib/host.ts` détecte `window.claude` et donne accès aux capacités de claude.ai (`sample`, `db`, `user`, `mcp`, `downloads`). `src/lib/cloud.ts` recopie la base Dexie dans le stockage privé `data/users/<id>` (tables découpées en morceaux, empreintes, fusion par élément), récupère les données au démarrage *avant* l’affichage et écoute les autres appareils. Si IndexedDB est refusé par le cadre, `db.ts` bascule sur une base en mémoire et la copie en ligne fait foi. Routeur en mémoire (l’adresse de l’artefact n’accepte pas `#/chemin`).
+- **Site hébergé / PWA** (`npm run build`) : local-first pur, service worker, clé API et OAuth Google optionnels.
+
+### Pourquoi pas de serveur à soi ?
 
 Une application de vie contient des données très personnelles (journal, finances, humeur). Le local-first garantit que **rien ne quitte l’appareil sans action explicite**. La contrepartie — pas de synchronisation entre appareils, pas de notifications garanties app fermée — est documentée dans la feuille de route avec la solution envisagée (synchronisation chiffrée optionnelle).
 

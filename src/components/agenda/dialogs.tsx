@@ -9,6 +9,7 @@ import { useUI } from '../UIProvider';
 import { toast } from '@/lib/events';
 import { format } from 'date-fns';
 import { pushBlockToGoogle, deleteGoogleEvent, googleReady } from '@/lib/google';
+import { ask } from '@/lib/dialog';
 
 const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
 const fromLocalInput = (v: string) => new Date(v).toISOString();
@@ -95,7 +96,7 @@ export function SessionDialog({ draft, onClose }: { draft: SessionDraft | null; 
   return (
     <Modal open onClose={onClose} title={s.id ? 'Activité réelle' : 'Ajouter une activité réelle'} footer={
       <>
-        {s.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Supprimer cette session ?')) { await deleteSession(s.id!); onClose(); } }}><Trash2 size={16} /> Supprimer</button>}
+        {s.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Supprimer cette session ?', { danger: true })) { await deleteSession(s.id!); onClose(); } }}><Trash2 size={16} /> Supprimer</button>}
         <button className="btn-primary" onClick={save}>Enregistrer</button>
       </>
     }>

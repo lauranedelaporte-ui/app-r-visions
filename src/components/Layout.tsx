@@ -9,6 +9,7 @@ import TimerPill from './TimerPill';
 import CelebrationLayer from './CelebrationLayer';
 import BackgroundJobs from './BackgroundJobs';
 import { ProgressBar } from '@/ui/kit';
+import { MemoryWarning } from './CloudStatus';
 
 function TopStats() {
   const { d } = useLife();
@@ -80,7 +81,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <TopStats />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-36 pt-5 lg:pb-16">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 pb-36 pt-5 lg:pb-16"><MemoryWarning />{children}</main>
       </div>
 
       <TimerPill />

@@ -12,13 +12,14 @@ import { activeDays, BADGES, levelInfo, levelTitle, missions, streak, totalXp, w
 import { deleteReward, getKV, redeemReward, saveReward, setKV } from '@/db/actions';
 import { dayKey, fmt, sum } from '@/lib/util';
 import { Heatmap } from '@/components/charts';
+import { ask } from '@/lib/dialog';
 
 function RewardEditor({ r, onClose }: { r: Partial<Reward>; onClose: () => void }) {
   const [x, setX] = useState(r);
   return (
     <Modal open onClose={onClose} title={x.id ? 'Modifier la récompense' : 'Nouvelle récompense'} footer={
       <>
-        {x.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Supprimer ?')) { await deleteReward(x.id!); onClose(); } }}><Trash2 size={16} /></button>}
+        {x.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Supprimer cette récompense ?', { danger: true })) { await deleteReward(x.id!); onClose(); } }}><Trash2 size={16} /></button>}
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={async () => { if (!x.title?.trim() || !x.cost) return; await saveReward(x as Reward); onClose(); }}>Enregistrer</button>
       </>

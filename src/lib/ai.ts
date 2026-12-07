@@ -5,6 +5,8 @@
  * - Repli côté serveur activé (« fallbacks: default ») : si le modèle demandé décline une requête,
  *   l'API peut la réessayer automatiquement sur un modèle de secours défini par Anthropic.
  */
+import type { SampleError, SampleFn } from './host';
+
 export interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
@@ -57,5 +59,59 @@ export async function askClaude(opts: {
     if (e instanceof Anthropic.APIUserAbortError) return { text: '' };
     if (e instanceof Anthropic.APIError) throw new Error(`Erreur de l’API (${e.status ?? '?'}) : ${e.message}`);
     throw e;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Claude via claude.ai (artefact) : aucune clé, la demande utilise le compte Claude de la personne.
+// ---------------------------------------------------------------------------
+
+/** Erreur signalant que Claude n'est pas utilisable dans cet affichage (refus, compte, déclaration). */
+export class HostUnavailableError extends Error {}
+
+export async function askClaudeHosted(opts: {
+  sample: SampleFn;
+  report: string;
+  messages: ChatMsg[];
+  onFull: (text: string) => void;
+  signal?: AbortSignal;
+}): Promise<AiResult> {
+  const intro = `${SYSTEM_PROMPT}\n\n<donnees_life_os>\n${opts.report}\n</donnees_life_os>\n\nRéponds au dernier message ci-dessous en respectant ces règles.`;
+  // Garde la conversation sous la limite de taille : on retire les plus anciens échanges si besoin.
+  let msgs = opts.messages;
+  const size = () => new Blob([intro, ...msgs.map((m) => m.content)]).size;
+  while (msgs.length > 1 && size() > 220_000) msgs = msgs.slice(2);
+  try {
+    const r = await opts.sample([{ role: 'user', content: intro }, ...msgs], {
+      onText: ({ text }) => opts.onFull(text),
+      signal: opts.signal,
+      cache: false,
+    });
+    return { text: r.text + (r.truncated ? '\n\n_(réponse tronquée : longueur maximale atteinte)_' : '') };
+  } catch (err) {
+    const e = err as SampleError;
+    switch (e?.code) {
+      case 'cancelled':
+        return { text: e.text ?? '' };
+      case 'refused':
+        return { text: 'La demande a été déclinée. Essaie de la reformuler.', refused: true };
+      case 'not_granted':
+      case 'sampling_disabled':
+      case 'not_declared':
+      case 'capability_disabled':
+      case 'capability_removed':
+        throw new HostUnavailableError(e.code === 'not_granted' ? 'Tu n’as pas autorisé Life OS à utiliser Claude. Recharge la page pour qu’on te le redemande.' : 'Claude n’est pas disponible pour ce compte ou dans cet affichage.');
+      case 'rate_limited':
+        throw new Error(e.reason === 'usage_limit' ? 'Tu as atteint ta limite d’utilisation de Claude. Réessaie plus tard.' : 'Trop de demandes d’un coup. Patiente un instant puis réessaie.');
+      case 'session_expired':
+        throw new Error('Ta session claude.ai a expiré : reconnecte-toi puis réessaie.');
+      case 'prompt_too_large':
+        throw new Error('Trop de données envoyées : décoche le journal ou efface la conversation.');
+      case 'empty_completion':
+        throw new Error('Claude n’a rien répondu. Reformule ou demande quelque chose de plus court.');
+      default:
+        if (e?.text) return { text: e.text + '\n\n_(réponse interrompue — tu peux redemander)_' };
+        throw new Error('Claude n’a pas pu répondre (coupure momentanée). Réessaie.');
+    }
   }
 }

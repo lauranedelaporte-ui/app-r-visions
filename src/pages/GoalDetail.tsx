@@ -21,6 +21,7 @@ import { ImageUpload, StoredAudio, StoredImage, VoiceRecorder, DeleteFileButton 
 import { HBar } from '@/components/charts';
 import { toast } from '@/lib/events';
 import { sessionLabel } from '@/domain/time';
+import { ask } from '@/lib/dialog';
 
 type Tab = 'contenu' | 'pourquoi' | 'planifier' | 'temps' | 'historique';
 
@@ -429,7 +430,7 @@ export default function GoalDetail() {
               </div>
             ) : <p className="text-sm text-muted">Aucun événement.</p>}
             <button className="btn-ghost btn-sm text-bad" onClick={async () => {
-              if (!confirm('Supprimer définitivement cet objectif ? Ses sous-objectifs et tâches seront rattachés au niveau supérieur. (Astuce : « Abandonné volontairement » ou « Évolué » conserve tout dans tes archives.)')) return;
+              if (!(await ask('Supprimer définitivement cet objectif ? Ses sous-objectifs et tâches seront rattachés au niveau supérieur.\n\nAstuce : « Abandonné volontairement » ou « Évolué » conserve tout dans tes archives.', { danger: true }))) return;
               await deleteGoal(goal.id);
               nav('/objectifs');
             }}><Trash2 size={14} /> Supprimer définitivement</button>

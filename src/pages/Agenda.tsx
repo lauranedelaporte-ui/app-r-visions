@@ -15,6 +15,7 @@ import { Heatmap } from '@/components/charts';
 import { addSession, createBlock, updateBlock } from '@/db/actions';
 import { dayKey, fmt, minutesLabel, parseDay, sum, pct } from '@/lib/util';
 import { googleReady, syncFromGoogle, connectGoogle } from '@/lib/google';
+import { useCapability } from '@/lib/host';
 import { toast } from '@/lib/events';
 import { findConflicts } from '@/domain/scheduler';
 import { WEEK_OPTS } from '@/domain/periods';
@@ -162,6 +163,7 @@ export default function Agenda() {
     }
   };
 
+  const hasConnector = !!useCapability('mcp');
   const sync = async () => {
     setSyncing(true);
     try {
@@ -186,7 +188,7 @@ export default function Agenda() {
         subtitle="Agenda idéal (ce que je prévois) et agenda réel (ce que je fais vraiment), côte à côte."
         actions={
           <>
-            {d.settings.google.clientId && <button className="btn-soft" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
+            {(d.settings.google.clientId || hasConnector) && <button className="btn-soft" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
             <button className="btn-soft" onClick={() => setDisrupted(true)}><CloudRain size={16} /> Semaine imprévue</button>
             <button className="btn-primary" onClick={() => setAuto(true)}><Wand2 size={16} /> Planifier pour moi</button>
           </>

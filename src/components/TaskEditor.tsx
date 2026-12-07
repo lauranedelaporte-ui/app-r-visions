@@ -8,6 +8,7 @@ import { DATE_KIND_LABEL, FLEX_LABEL } from '@/domain/constants';
 import { wouldCreateDepCycle } from '@/domain/tree';
 import { toast } from '@/lib/events';
 import { Trash2 } from 'lucide-react';
+import { ask } from '@/lib/dialog';
 
 export type TaskDraft = Partial<Task>;
 
@@ -40,7 +41,7 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
       footer={
         <>
           {t.id && (
-            <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Supprimer définitivement cette tâche ?')) { await deleteTask(t.id!); onClose(); } }}>
+            <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Supprimer définitivement cette tâche ?', { danger: true })) { await deleteTask(t.id!); onClose(); } }}>
               <Trash2 size={16} /> Supprimer
             </button>
           )}

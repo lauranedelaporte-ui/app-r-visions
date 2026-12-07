@@ -1,19 +1,31 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter } from 'react-router-dom';
+import { HashRouter, MemoryRouter } from 'react-router-dom';
+import { memoryOnly } from '@/db/db';
 import './index.css';
-import App from './App';
-import { registerSW } from 'virtual:pwa-register';
+import { embedded } from '@/lib/host';
+import { setMemoryOnly } from '@/lib/cloud';
 
-registerSW({ immediate: true });
+async function boot() {
+  if (memoryOnly) setMemoryOnly(true);
+  // Demande au navigateur de ne pas effacer la base locale en cas de manque d'espace
+  else navigator.storage?.persist?.().catch(() => {});
+  if (!embedded) {
+    // Service worker (hors ligne, installation) : impossible et inutile dans un artefact
+    const { registerSW } = await import('virtual:pwa-register');
+    registerSW({ immediate: true });
+  }
+  const [{ default: App }, { default: DialogLayer }] = await Promise.all([import('./App'), import('@/components/DialogLayer')]);
+  // Dans un artefact, l'adresse de la page n'accepte pas les chemins « #/… » : routeur en mémoire.
+  const Router = ({ children }: { children: ReactNode }) => (embedded ? <MemoryRouter>{children}</MemoryRouter> : <HashRouter>{children}</HashRouter>);
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Router>
+        <App />
+        <DialogLayer />
+      </Router>
+    </StrictMode>,
+  );
+}
 
-// Demande au navigateur de ne pas effacer la base locale en cas de manque d'espace
-navigator.storage?.persist?.().catch(() => {});
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
-  </StrictMode>,
-);
+void boot();

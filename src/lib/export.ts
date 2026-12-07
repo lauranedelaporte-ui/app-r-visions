@@ -3,7 +3,8 @@ import type { LifeData } from '@/domain/model';
 import type { Graph } from '@/domain/tree';
 import { ancestors, sessionGoalId } from '@/domain/tree';
 import { sessionCategory, sessionLabel } from '@/domain/time';
-import { downloadFile, dayKey, minutesLabel, sum, fmt } from './util';
+import { dataUrlToBlob, wipeCloud } from './cloud';
+import { local, session, downloadFile, dayKey, minutesLabel, sum, fmt } from './util';
 import { computeProgress } from '@/domain/progress';
 import { LEVEL_LABEL, STATUS_LABEL } from '@/domain/constants';
 import { analyze } from '@/domain/insights';
@@ -84,7 +85,7 @@ export async function importAll(file: File, mode: 'replace' | 'merge') {
     for (const t of DATA_TABLES) if (Array.isArray(data[t])) await db.table(t).bulkPut(data[t]);
     if (Array.isArray(data.files)) {
       for (const f of data.files) {
-        const blob = await (await fetch(f.dataUrl)).blob();
+        const blob = dataUrlToBlob(f.dataUrl);
         await db.files.put({ ...f, dataUrl: undefined, blob });
       }
     }
@@ -92,9 +93,10 @@ export async function importAll(file: File, mode: 'replace' | 'merge') {
 }
 
 export async function wipeAll() {
+  await wipeCloud();
   await db.delete();
-  localStorage.clear();
-  sessionStorage.clear();
+  local.clear();
+  session.clear();
   location.reload();
 }
 

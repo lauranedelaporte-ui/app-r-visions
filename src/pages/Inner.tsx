@@ -10,6 +10,7 @@ import { INTROSPECTION_QUESTIONS, JOURNAL_KIND_LABEL } from '@/domain/constants'
 import { dayKey, durationClock, fmt, pick, seeded, uid } from '@/lib/util';
 import { chime, buzz } from '@/lib/feedback';
 import { toast } from '@/lib/events';
+import { ask } from '@/lib/dialog';
 
 type Tab = 'journal' | 'checkin' | 'breathe' | 'meditate' | 'routines';
 const WRITE_KINDS: JournalKind[] = ['journal', 'gratitude', 'dream', 'reflection', 'intention', 'intention-month'];
@@ -32,7 +33,7 @@ function EntryEditor({ entry, onClose }: { entry: Partial<JournalEntry>; onClose
   return (
     <Modal open onClose={onClose} title={`${KIND_EMOJI[e.kind ?? 'journal']} ${JOURNAL_KIND_LABEL[e.kind ?? 'journal']}`} footer={
       <>
-        {e.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Supprimer cette entrée ?')) { await deleteJournal(e.id!); onClose(); } }}><Trash2 size={16} /></button>}
+        {e.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Supprimer cette entrée ?', { danger: true })) { await deleteJournal(e.id!); onClose(); } }}><Trash2 size={16} /></button>}
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={async () => { if (!e.content?.trim()) return; await saveJournal(e as JournalEntry); toast('Enregistré 💛', 'good'); onClose(); }}>Enregistrer</button>
       </>

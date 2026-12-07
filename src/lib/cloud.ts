@@ -1,0 +1,380 @@
+/**
+ * Synchronisation en ligne quand Life OS tourne comme artefact claude.ai.
+ *
+ * Principe :
+ *  - IndexedDB (Dexie) reste la base de travail : rapide, réactive, hors ligne.
+ *  - Chaque table est recopiée dans le stockage `db` de l'artefact, sous le sous-arbre PRIVÉ de la
+ *    personne (`data/users/<id>/…`) : personne d'autre ne peut le lire, même si l'artefact est partagé.
+ *  - Une table = son JSON découpé en morceaux (`c-<table>-<n>`) + une fiche `meta` (empreinte, nombre de
+ *    morceaux). Seuls les morceaux modifiés sont réécrits.
+ *  - Au démarrage, chaque table est comparée (empreintes locale / distante / dernière synchro connue) :
+ *    on télécharge ce qui a changé ailleurs, on envoie ce qui a changé ici, et si les deux ont changé
+ *    on fusionne élément par élément (la version de cet appareil l'emporte en cas d'égalité d'identifiant).
+ *  - Les changements d'un autre appareil arrivent en direct (abonnement à `meta`).
+ *
+ * La clé API Anthropic n'est jamais envoyée (champ vidé avant l'écriture).
+ */
+import Dexie from 'dexie';
+import { db, DATA_TABLES } from '@/db/db';
+import { local } from './util';
+import { capability, type DocRef, type HostDB, type HostUser } from './host';
+
+const CHUNK = 40_000; // caractères par morceau : < 256 Kio même dans le pire cas d'échappement
+const TABLES: string[] = [...DATA_TABLES, 'files'];
+const DEBOUNCE = 2000;
+
+export type CloudMode = 'off' | 'connecting' | 'on' | 'unavailable' | 'error';
+export interface CloudStatus {
+  mode: CloudMode;
+  /** Base locale en mémoire (IndexedDB indisponible dans ce cadre). */
+  memoryOnly: boolean;
+  saving: boolean;
+  lastSync?: string;
+  error?: string;
+}
+
+let status: CloudStatus = { mode: 'off', memoryOnly: false, saving: false };
+const subs = new Set<(s: CloudStatus) => void>();
+function setStatus(p: Partial<CloudStatus>) {
+  status = { ...status, ...p };
+  for (const f of subs) f(status);
+}
+export const getCloudStatus = () => status;
+export function onCloudStatus(f: (s: CloudStatus) => void) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
+export function setMemoryOnly(v: boolean) {
+  setStatus({ memoryOnly: v });
+}
+
+interface Known {
+  h: string;
+  n: number;
+  at: number;
+  ch?: string[];
+}
+interface Meta {
+  v: number;
+  updatedAt: string;
+  device: string;
+  tables: Record<string, Known>;
+}
+
+const device = (() => {
+  let d = local.get('lifeos-device');
+  if (!d) local.set('lifeos-device', (d = Math.random().toString(36).slice(2, 10)));
+  return d;
+})();
+
+let hdb: HostDB | null = null;
+let base = '';
+let known: Record<string, Known> = {};
+const dirty = new Set<string>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+let chain: Promise<unknown> = Promise.resolve();
+let started = false;
+
+const stateKey = (uid: string) => `lifeos-cloud-${uid}`;
+function loadState(uid: string): Record<string, Known> {
+  try {
+    return JSON.parse(local.get(stateKey(uid)) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+function saveState() {
+  local.set(stateKey(base), JSON.stringify(known));
+}
+
+function hash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + '.' + s.length.toString(36);
+}
+
+async function blobToDataUrl(b: Blob): Promise<string> {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result as string);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(b);
+  });
+}
+export function dataUrlToBlob(url: string): Blob {
+  const [head, data] = url.split(',', 2);
+  const mime = /data:([^;,]+)/.exec(head)?.[1] ?? 'application/octet-stream';
+  if (!head.includes(';base64')) return new Blob([decodeURIComponent(data)], { type: mime });
+  const bin = atob(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+type Row = Record<string, unknown>;
+
+async function readRows(t: string): Promise<Row[]> {
+  const rows = (await db.table(t).toArray()) as Row[];
+  if (t === 'kv') {
+    return rows.map((r) => (r.key === 'settings' ? { ...r, value: { ...(r.value as Row), ai: { ...((r.value as Row).ai as Row), apiKey: '' } } } : r));
+  }
+  if (t === 'files') return Promise.all(rows.map(async (f) => ({ ...f, blob: undefined, dataUrl: await blobToDataUrl(f.blob as Blob) })));
+  return rows;
+}
+
+async function serialize(t: string) {
+  const json = JSON.stringify(await readRows(t));
+  return { json, h: hash(json) };
+}
+
+async function writeRows(t: string, rows: Row[]) {
+  if (t === 'files') rows = rows.map((f) => ({ ...f, dataUrl: undefined, blob: dataUrlToBlob(f.dataUrl as string) }));
+  if (t === 'kv') {
+    // la clé API reste propre à cet appareil
+    const local = (await db.kv.get('settings')) as Row | undefined;
+    const key = ((local?.value as Row | undefined)?.ai as Row | undefined)?.apiKey;
+    if (key) rows = rows.map((r) => (r.key === 'settings' ? { ...r, value: { ...(r.value as Row), ai: { ...((r.value as Row).ai as Row), apiKey: key } } } : r));
+  }
+  const table = db.table(t);
+  await db.transaction('rw', table, async () => {
+    await table.clear();
+    await table.bulkPut(rows);
+  });
+}
+
+const keyOf = (t: string) => (t === 'kv' ? 'key' : 'id');
+
+function merge(t: string, local: Row[], remote: Row[]): Row[] {
+  const k = keyOf(t);
+  const m = new Map<unknown, Row>();
+  for (const r of remote) m.set(r[k], r);
+  for (const r of local) m.set(r[k], r);
+  return [...m.values()];
+}
+
+const chunkDoc = (t: string, i: number): DocRef => hdb!.doc(`${base}/c-${t}-${i}`);
+const metaDoc = (): DocRef => hdb!.doc(`${base}/meta`);
+
+async function fetchRemote(t: string, k: Known): Promise<Row[] | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const snaps = await Promise.all(Array.from({ length: k.n }, (_, i) => chunkDoc(t, i).get()));
+    const parts = snaps.map((s) => s.data() as { s?: string } | undefined);
+    if (parts.every((p) => p && typeof p.s === 'string')) {
+      const json = parts.map((p) => p!.s).join('');
+      if (hash(json) === k.h) return JSON.parse(json);
+    }
+    await new Promise((r) => setTimeout(r, 1500)); // écriture en cours sur un autre appareil
+  }
+  return null;
+}
+
+async function push(t: string) {
+  const { json, h } = await serialize(t);
+  const prev = known[t];
+  if (prev && prev.h === h) return false;
+  const parts: string[] = [];
+  for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+  if (!parts.length) parts.push('');
+  const ch = parts.map(hash);
+  for (let i = 0; i < parts.length; i++) {
+    // seuls les morceaux dont le contenu a changé sont réécrits
+    if (prev?.ch?.[i] === ch[i] && prev.n >= parts.length) continue;
+    await chunkDoc(t, i).set({ t, i, s: parts[i] });
+  }
+  for (let i = parts.length; i < (prev?.n ?? 0); i++) await chunkDoc(t, i).delete();
+  known[t] = { h, n: parts.length, at: Date.now(), ch };
+  return true;
+}
+
+async function writeMeta(changed: string[]) {
+  if (!changed.length) return;
+  const tables: Record<string, Known> = {};
+  for (const t of TABLES) if (known[t]) tables[t] = { h: known[t].h, n: known[t].n, at: known[t].at };
+  const meta: Meta = { v: 1, updatedAt: new Date().toISOString(), device, tables };
+  await metaDoc().set(meta as unknown as Record<string, unknown>);
+  saveState();
+}
+
+/** Compare une table locale avec sa version distante et agit (télécharger / envoyer / fusionner). */
+async function reconcile(t: string, remote: Known | undefined, last: Known | undefined): Promise<'push' | 'none'> {
+  const local = await serialize(t);
+  if (!remote) return local.json === '[]' ? 'none' : 'push';
+  if (remote.h === local.h) {
+    known[t] = { ...remote };
+    return 'none';
+  }
+  const localChanged = last?.h !== local.h;
+  const remoteChanged = last?.h !== remote.h;
+  const rows = await fetchRemote(t, remote);
+  if (!rows) return localChanged ? 'push' : 'none';
+  if (remoteChanged && (!localChanged || local.json === '[]')) {
+    await writeRows(t, rows);
+    known[t] = { ...remote };
+    return 'none';
+  }
+  if (localChanged && !remoteChanged) return 'push';
+  // modifiés des deux côtés : fusion élément par élément
+  await writeRows(t, merge(t, JSON.parse(local.json), rows));
+  known[t] = { ...remote };
+  return 'push';
+}
+
+function schedule() {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void flush(), DEBOUNCE);
+}
+
+/** Envoie immédiatement les tables modifiées. */
+export function flush(): Promise<unknown> {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  if (!hdb || !dirty.size) return chain;
+  const tables = [...dirty];
+  dirty.clear();
+  chain = chain.then(async () => {
+    setStatus({ saving: true });
+    try {
+      const changed: string[] = [];
+      for (const t of tables) if (await push(t)) changed.push(t);
+      await writeMeta(changed);
+      setStatus({ saving: false, mode: 'on', lastSync: new Date().toISOString(), error: undefined });
+    } catch (e) {
+      for (const t of tables) dirty.add(t);
+      setStatus({ saving: false, mode: 'error', error: errText(e) });
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void flush(), 30000);
+    }
+  });
+  return chain;
+}
+
+function errText(e: unknown) {
+  const code = (e as { code?: string })?.code;
+  if (code === 'quota_exceeded') return 'Espace de stockage en ligne plein : retire des photos ou d’anciennes données.';
+  if (code === 'resource_exhausted') return 'Trop d’écritures d’un coup : nouvel essai automatique.';
+  if (code === 'revoked' || code === 'not_granted') return 'Accès au stockage en ligne perdu : recharge la page.';
+  return (e as { message?: string })?.message ?? String(e);
+}
+
+/**
+ * À appeler une fois au démarrage, AVANT de lire la base : récupère les données en ligne
+ * (nouvel appareil, changements faits ailleurs), puis active l'envoi automatique.
+ */
+export async function initCloud(): Promise<void> {
+  if (started) return;
+  started = true;
+  const [store, user] = await Promise.all([capability<HostDB>('db'), capability<HostUser>('user')]);
+  if (!store || !user) return setStatus({ mode: status.memoryOnly ? 'unavailable' : 'off' });
+  setStatus({ mode: 'connecting' });
+  try {
+    const uid = await user.id();
+    if (!uid) return setStatus({ mode: 'unavailable', error: 'Connecte-toi à claude.ai pour sauvegarder tes données en ligne.' });
+    hdb = store;
+    base = `data/users/${uid}`;
+    const last = loadState(base);
+    const metaSnap = await Promise.race([metaDoc().get(), new Promise<null>((r) => setTimeout(() => r(null), 10000))]);
+    if (!metaSnap) throw new Error('Le stockage en ligne ne répond pas.');
+    const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
+    known = {};
+    for (const t of TABLES) {
+      if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+    }
+    saveState();
+    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: undefined });
+    await flush();
+  } catch (e) {
+    setStatus({ mode: 'error', error: errText(e) });
+  }
+  if (!hdb) return;
+  watchLocal();
+  watchRemote();
+}
+
+function watchLocal() {
+  // Toute écriture Dexie (ce cadre ou un autre onglet) marque sa table à envoyer.
+  Dexie.on('storagemutated', (parts: Record<string, unknown>) => {
+    for (const key of Object.keys(parts)) {
+      const m = /^idb:\/\/[^/]+\/([^/]+)\//.exec(key);
+      if (m && TABLES.includes(m[1])) dirty.add(m[1]);
+    }
+    if (dirty.size) schedule();
+  });
+  const now = () => void flush();
+  window.addEventListener('pagehide', now);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && now());
+}
+
+function watchRemote() {
+  metaDoc().onSnapshot(
+    (snap) => {
+      if (!snap.exists || snap.metadata.hasPendingWrites) return;
+      const meta = snap.data() as unknown as Meta;
+      if (meta.device === device) return;
+      const changed = TABLES.filter((t) => meta.tables?.[t] && meta.tables[t].h !== known[t]?.h);
+      if (!changed.length) return;
+      chain = chain.then(async () => {
+        try {
+          let again = false;
+          for (const t of changed) if ((await reconcile(t, meta.tables[t], known[t])) === 'push') { dirty.add(t); again = true; }
+          saveState();
+          setStatus({ lastSync: new Date().toISOString() });
+          if (again) schedule();
+        } catch (e) {
+          setStatus({ mode: 'error', error: errText(e) });
+        }
+      });
+    },
+    () => setStatus({ error: 'Mises à jour en direct interrompues : recharge la page pour voir les changements des autres appareils.' }),
+  );
+}
+
+/** Efface toutes les données en ligne (utilisé par « Tout effacer »). */
+export async function wipeCloud() {
+  if (!hdb) return;
+  await chain;
+  for (const t of TABLES) {
+    const k = known[t];
+    for (let i = 0; i < (k?.n ?? 0); i++) await chunkDoc(t, i).delete();
+  }
+  await metaDoc().delete();
+  known = {};
+  local.remove(stateKey(base));
+}
+
+/** Document lisible par Claude dans les conversations (rapport Markdown choisi par la personne). */
+export async function shareReportWithClaude(markdown: string): Promise<'ok' | 'unavailable'> {
+  const store = hdb ?? (await capability<HostDB>('db'));
+  if (!store) return 'unavailable';
+  const max = 200_000;
+  const text = markdown.length > max ? markdown.slice(0, max) + '\n\n_(rapport tronqué)_' : markdown;
+  await store.doc('lifeos/claude-report').set({ markdown: text, updatedAt: new Date().toISOString() });
+  return 'ok';
+}
+export async function unshareReportWithClaude() {
+  const store = hdb ?? (await capability<HostDB>('db'));
+  await store?.doc('lifeos/claude-report').delete();
+}
+export async function readSharedReportDate(): Promise<string | null> {
+  const store = hdb ?? (await capability<HostDB>('db'));
+  if (!store) return null;
+  try {
+    const s = await store.doc('lifeos/claude-report').get();
+    return s.exists ? String(s.data()?.updatedAt ?? '') : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Vérifie toutes les tables et envoie celles qui diffèrent de la dernière version en ligne. */
+export function syncNow() {
+  if (!hdb) return Promise.resolve();
+  for (const t of TABLES) dirty.add(t);
+  return flush();
+}

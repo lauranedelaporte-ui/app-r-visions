@@ -5,6 +5,8 @@ import { resizeImage, saveFile } from '@/db/actions';
 import { db } from '@/db/db';
 import type { ID } from '@/db/types';
 import { toast } from '@/lib/events';
+import { ask } from '@/lib/dialog';
+import { embedded } from '@/lib/host';
 
 export function StoredImage({ id, className }: { id: ID; className?: string }) {
   const url = useFileUrl(id);
@@ -22,6 +24,8 @@ export function StoredAudio({ id }: { id: ID }) {
 export function VoiceRecorder({ ownerType, ownerId, onSaved }: { ownerType: 'goal' | 'journal'; ownerId?: ID; onSaved: (fileId: ID) => void }) {
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  // Le micro est bloqué dans un artefact claude.ai : pas de bouton qui ne marcherait pas.
+  if (embedded) return null;
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -69,7 +73,7 @@ export function ImageUpload({ ownerType, ownerId, onSaved, label = 'Ajouter une 
 
 export function DeleteFileButton({ id, onDeleted }: { id: ID; onDeleted: () => void }) {
   return (
-    <button className="btn-ghost btn-sm text-bad" onClick={async () => { if (confirm('Supprimer ce fichier ?')) { await db.files.delete(id); onDeleted(); } }}>
+    <button className="btn-ghost btn-sm text-bad" onClick={async () => { if (await ask('Supprimer ce fichier ?', { danger: true })) { await db.files.delete(id); onDeleted(); } }}>
       <Trash2 size={14} />
     </button>
   );

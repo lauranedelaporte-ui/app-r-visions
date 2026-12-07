@@ -1,14 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays } from 'date-fns';
 import clsx from 'clsx';
-import { Copy, Download, Send, Square, Sparkles, Trash2, CalendarPlus } from 'lucide-react';
+import { Copy, Download, Send, Square, Sparkles, Trash2, CalendarPlus, Share2 } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import { Card, Empty, PageHeader, Section, Segmented, Toggle, Chip } from '@/ui/kit';
 import { GoalSelect } from '@/components/pickers';
 import { analyze, analyzeSubtree, subtreeReportText, type Insight } from '@/domain/insights';
 import { claudeReport } from '@/lib/export';
-import { askClaude, type ChatMsg } from '@/lib/ai';
+import { askClaude, askClaudeHosted, HostUnavailableError, type ChatMsg } from '@/lib/ai';
+import { embedded, useCapability, type SampleFn } from '@/lib/host';
+import { readSharedReportDate, shareReportWithClaude, unshareReportWithClaude } from '@/lib/cloud';
 import { addSuggestedTasks } from '@/db/actions';
 import { dayKey, downloadFile, fmt, minutesLabel } from '@/lib/util';
 import { toast } from '@/lib/events';
@@ -35,10 +37,16 @@ function Chat() {
   const [withJournal, setWithJournal] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const key = d.settings.ai.apiKey;
-  if (!key) {
+  const sample = useCapability<SampleFn>('sample');
+  const [hostOff, setHostOff] = useState(false);
+  const engine: 'claude.ai' | 'api' | null = sample && !hostOff ? 'claude.ai' : key ? 'api' : null;
+  if (sample === undefined && embedded) return <div className="py-6 text-center text-sm text-muted">Connexion à Claude…</div>;
+  if (!engine) {
     return (
-      <Empty emoji="🔑" title="Assistant IA non configuré" action={<Link to="/reglages#ia" className="btn-primary">Ajouter ma clé API</Link>}>
-        Les analyses ci-dessus fonctionnent sans IA. Pour discuter avec Claude à partir de tes données, ajoute une clé API Anthropic (console.anthropic.com) dans les réglages. Elle reste sur ton appareil.
+      <Empty emoji="🔑" title="Assistant IA non configuré" action={!embedded && <Link to="/reglages" className="btn-primary">Ajouter ma clé API</Link>}>
+        {embedded
+          ? 'Claude n’est pas disponible dans cet affichage (autorisation refusée ou compte non connecté). Les analyses ci-dessus fonctionnent sans IA, et tu peux copier le rapport pour le coller dans une conversation.'
+          : 'Les analyses ci-dessus fonctionnent sans IA. Pour discuter avec Claude à partir de tes données : ouvre Life OS comme artefact dans claude.ai (aucune clé nécessaire), ou ajoute une clé API Anthropic (console.anthropic.com) dans les réglages — elle reste sur ton appareil.'}
       </Empty>
     );
   }
@@ -50,18 +58,26 @@ function Chat() {
     setInput('');
     setBusy(true);
     abort.current = new AbortController();
+    const show = (full: string) => setMsgs((m) => [...m.slice(0, -1), { role: 'assistant', content: full }]);
     try {
       const report = claudeReport(d, graph, { days: 30, includeJournal: withJournal });
-      const res = await askClaude({
-        apiKey: key,
-        model: d.settings.ai.model,
-        report,
-        messages: next,
-        signal: abort.current.signal,
-        onText: (t) => setMsgs((m) => [...m.slice(0, -1), { role: 'assistant', content: m[m.length - 1].content + t }]),
-      });
+      let res;
+      if (engine === 'claude.ai') {
+        res = await askClaudeHosted({ sample: sample!, report, messages: next, signal: abort.current.signal, onFull: show });
+      } else {
+        let full = '';
+        res = await askClaude({
+          apiKey: key,
+          model: d.settings.ai.model,
+          report,
+          messages: next,
+          signal: abort.current.signal,
+          onText: (t) => show((full += t)),
+        });
+      }
       setMsgs((m) => [...m.slice(0, -1), { role: 'assistant', content: res.text || m[m.length - 1].content }]);
     } catch (e) {
+      if (e instanceof HostUnavailableError) setHostOff(true);
       setErr((e as Error).message);
       setMsgs((m) => (m[m.length - 1]?.content ? m : m.slice(0, -1)));
     } finally {
@@ -88,7 +104,11 @@ function Chat() {
         <textarea className="input min-h-12 flex-1" rows={1} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }} placeholder="Pose ta question…" />
         {busy ? <button className="btn-soft" onClick={() => abort.current?.abort()}><Square size={16} /></button> : <button className="btn-primary" onClick={() => send(input)}><Send size={16} /></button>}
       </div>
-      <p className="text-[11px] text-muted">Modèle : {d.settings.ai.model}. Le repli automatique côté serveur est activé : si ce modèle décline une demande, l’API peut la confier à un modèle de secours.</p>
+      <p className="text-[11px] text-muted">
+        {engine === 'claude.ai'
+          ? 'Claude répond via ton compte claude.ai (aucune clé API). La première question te demande d’autoriser Life OS à utiliser Claude.'
+          : `Modèle : ${d.settings.ai.model}. Le repli automatique côté serveur est activé : si ce modèle décline une demande, l’API peut la confier à un modèle de secours.`}
+      </p>
     </div>
   );
 }
@@ -103,6 +123,12 @@ export default function Assistant() {
   const [expDays, setExpDays] = useState('30');
   const [withJournal, setWithJournal] = useState(false);
   const md = useMemo(() => claudeReport(d, graph, { days: +expDays, includeJournal: withJournal }), [d, graph, expDays, withJournal]);
+  const hostDb = !!useCapability('db');
+  const [shared, setShared] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  useEffect(() => {
+    if (hostDb) readSharedReportDate().then((x) => setShared(x || null));
+  }, [hostDb]);
 
   const planRecommendations = async () => {
     if (!report) return;
@@ -179,10 +205,25 @@ export default function Assistant() {
             <Toggle checked={withJournal} onChange={setWithJournal} label="Inclure le journal" />
           </div>
           <pre className="mt-3 max-h-64 overflow-auto rounded-2xl bg-soft p-3 text-xs">{md}</pre>
-          <div className="mt-3 flex gap-2">
-            <button className="btn-primary btn-sm" onClick={async () => { await navigator.clipboard.writeText(md); toast('Rapport copié — colle-le dans Claude', 'good'); }}><Copy size={14} /> Copier</button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className="btn-primary btn-sm" onClick={async () => { try { await navigator.clipboard.writeText(md); toast('Rapport copié — colle-le dans Claude', 'good'); } catch { toast('Copie refusée par le navigateur : sélectionne le texte ci-dessus.', 'warn'); } }}><Copy size={14} /> Copier</button>
             <button className="btn-soft btn-sm" onClick={() => downloadFile(`life-os-rapport-${dayKey()}.md`, md, 'text/markdown')}><Download size={14} /> Télécharger</button>
           </div>
+          {hostDb && (
+            <div className="mt-4 rounded-2xl border-2 border-accent/30 p-3 text-sm">
+              <div className="font-black">🔗 Relier à mes conversations Claude</div>
+              <p className="mt-1 text-muted">
+                Enregistre ce rapport dans l’artefact pour que Claude puisse le lire quand tu lui demandes, dans n’importe quelle conversation (« lis mon rapport Life OS »). Il est privé : seul ton compte y a accès. Il n’est mis à jour que quand tu cliques.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button className="btn-primary btn-sm" disabled={sharing} onClick={async () => { setSharing(true); try { await shareReportWithClaude(md); setShared(new Date().toISOString()); toast('Rapport enregistré pour Claude ✓', 'good'); } catch (e) { toast(`Enregistrement impossible : ${(e as { message?: string }).message ?? e}`, 'warn'); } finally { setSharing(false); } }}>
+                  <Share2 size={14} /> {shared ? 'Mettre à jour le rapport' : 'Enregistrer le rapport pour Claude'}
+                </button>
+                {shared && <button className="btn-ghost btn-sm" onClick={async () => { await unshareReportWithClaude(); setShared(null); toast('Rapport retiré'); }}>Retirer</button>}
+                {shared && <span className="text-xs text-muted">Dernière mise à jour : {fmt(shared, 'd MMM HH:mm')}</span>}
+              </div>
+            </div>
+          )}
         </Section>
       </Card>
 

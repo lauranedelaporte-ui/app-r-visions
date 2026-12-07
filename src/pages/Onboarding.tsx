@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { saveSettings } from '@/db/actions';
 import { seedExample } from '@/db/seed';
 import { Field } from '@/ui/kit';
+import { embedded } from '@/lib/host';
 
 export default function Onboarding() {
   const [step, setStep] = useState(0);
@@ -27,7 +28,7 @@ export default function Onboarding() {
               <li>🗓️ Agenda idéal et agenda réel, côte à côte</li>
               <li>⏱️ Un chronomètre relié à tes objectifs</li>
               <li>🏆 XP, niveaux, badges… et le droit au repos</li>
-              <li>🔒 Tes données restent sur ton appareil</li>
+              <li>🔒 {embedded ? 'Tes données restent dans ton espace privé claude.ai' : 'Tes données restent sur ton appareil'}</li>
             </ul>
             <button className="btn-primary w-full py-3.5 text-base" onClick={() => setStep(1)}>Commencer</button>
           </div>

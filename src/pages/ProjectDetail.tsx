@@ -14,6 +14,7 @@ import { ProjectEditor, PROJECT_STATUS } from './Projects';
 import { breadcrumb } from '@/domain/tree';
 import { dayKey, fmt, minutesLabel, parseDay, pct, uid } from '@/lib/util';
 import { differenceInCalendarDays, addDays } from 'date-fns';
+import { ask } from '@/lib/dialog';
 
 type View = 'liste' | 'kanban' | 'arbre' | 'timeline';
 const COLUMNS: { status: TaskStatus; label: string; color: string }[] = [
@@ -195,7 +196,7 @@ export default function ProjectDetail() {
           </Card>
           <div className="flex gap-2">
             <button className="btn-soft flex-1" onClick={() => ui.start({ goalId: project.goalId, label: project.title })}><Play size={16} /> Chronométrer</button>
-            <button className="btn-ghost text-bad" onClick={async () => { if (confirm('Supprimer ce projet ? (Les tâches sont conservées.)')) { await deleteProject(project.id); nav('/projets'); } }}><Trash2 size={16} /></button>
+            <button className="btn-ghost text-bad" onClick={async () => { if (await ask('Supprimer ce projet ? Les tâches sont conservées.', { danger: true })) { await deleteProject(project.id); nav('/projets'); } }}><Trash2 size={16} /></button>
           </div>
         </div>
       </div>

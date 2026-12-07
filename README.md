@@ -4,7 +4,8 @@ Application personnelle de pilotage de vie : **vision → objectifs → projets 
 
 > « Chaque petite action contribue à construire la personne que je souhaite devenir. »
 
-- **100 % local** : toutes les données restent dans le navigateur (IndexedDB). Aucun compte, aucun serveur.
+- **Dans claude.ai (artefact)** : Claude intégré sans clé API, sauvegarde en ligne privée synchronisée entre tes appareils, Google Agenda via ton connecteur claude.ai. Voir [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md#0-utiliser-life-os-dans-claudeai-recommandé).
+- **Ou 100 % local** (site hébergé) : toutes les données restent dans le navigateur (IndexedDB). Aucun compte, aucun serveur.
 - **Installable sur iPhone** (PWA) : Safari › Partager › *Sur l’écran d’accueil*. Fonctionne hors ligne.
 - **Rien n’est inventé** : statistiques, analyses et rapports sont calculés uniquement à partir de ce que tu as saisi ou chronométré.
 
@@ -16,6 +17,7 @@ npm run dev        # http://localhost:5173
 npm test           # tests du moteur métier (Vitest)
 npm run build      # vérification TypeScript + build de production dans dist/
 npm run preview    # sert le build de production
+npm run build:artifact  # version artefact claude.ai : un seul fichier dist-artifact/index.html
 ```
 
 Au premier lancement, choisis « exemple complet » (arborescence BTS immobilier, patrimoine, habitudes, 10 jours d’historique — supprimable en un clic dans Réglages › Données) ou « partir de zéro ».

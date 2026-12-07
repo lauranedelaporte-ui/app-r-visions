@@ -5,9 +5,11 @@ import { ensureDefaults } from '@/db/actions';
 import Layout from '@/components/Layout';
 import { UIProvider } from '@/components/UIProvider';
 import { configureFeedback } from '@/lib/feedback';
+import { initCloud } from '@/lib/cloud';
 import LockScreen from '@/components/LockScreen';
 import Onboarding from '@/pages/Onboarding';
 import Dashboard from '@/pages/Dashboard';
+import { session } from '@/lib/util';
 
 const Goals = lazy(() => import('@/pages/Goals'));
 const GoalDetail = lazy(() => import('@/pages/GoalDetail'));
@@ -31,9 +33,13 @@ const Shortcut = lazy(() => import('@/pages/Shortcut'));
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('unlocked') === '1');
+  const [unlocked, setUnlocked] = useState(() => session.get('unlocked') === '1');
   useEffect(() => {
-    ensureDefaults().then(() => setReady(true));
+    // Dans un artefact claude.ai : récupère d'abord les données en ligne (nouvel appareil, autres changements)
+    initCloud()
+      .catch(() => {})
+      .then(() => ensureDefaults())
+      .then(() => setReady(true));
   }, []);
   const data = useLifeQuery();
   const now = useNow(30000);
@@ -62,7 +68,7 @@ export default function App() {
       </div>
     );
   }
-  if (value.d.settings.lock.enabled && !unlocked) return <LockScreen settings={value.d.settings} onUnlock={() => { sessionStorage.setItem('unlocked', '1'); setUnlocked(true); }} />;
+  if (value.d.settings.lock.enabled && !unlocked) return <LockScreen settings={value.d.settings} onUnlock={() => { session.set('unlocked', '1'); setUnlocked(true); }} />;
   if (!value.d.settings.onboarded) return <Onboarding />;
 
   return (

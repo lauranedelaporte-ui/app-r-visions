@@ -1,4 +1,5 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type DexieOptions, type Table } from 'dexie';
+import { indexedDB as memoryIndexedDB, IDBKeyRange as memoryKeyRange } from 'fake-indexeddb';
 import type {
   BadgeUnlock,
   Category,
@@ -59,8 +60,8 @@ export class LifeDB extends Dexie {
   dayMarks!: Table<DayMark, string>;
   kv!: Table<KV, string>;
 
-  constructor(name = 'life-os') {
-    super(name);
+  constructor(name = 'life-os', options?: DexieOptions) {
+    super(name, options);
     this.version(1).stores({
       goals: 'id, parentId, level, status, order',
       tasks: 'id, goalId, *projectIds, status, plannedDate, dueDate',
@@ -91,7 +92,24 @@ export class LifeDB extends Dexie {
   }
 }
 
-export const db = new LifeDB();
+/**
+ * IndexedDB est refusé dans certains cadres isolés (artefact claude.ai sans origine propre) :
+ * l'ouverture lève alors une exception immédiate. On bascule sur une base en mémoire ;
+ * la synchronisation en ligne (lib/cloud) assure la persistance dans ce cas.
+ */
+function indexedDbUsable(): boolean {
+  try {
+    if (typeof indexedDB === 'undefined' || !indexedDB) return false;
+    const r = indexedDB.open('lifeos-probe');
+    r.onsuccess = () => r.result.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+export const memoryOnly = typeof window !== 'undefined' && !indexedDbUsable();
+
+export const db = new LifeDB('life-os', memoryOnly ? { indexedDB: memoryIndexedDB, IDBKeyRange: memoryKeyRange } : undefined);
 
 /** Tables exportées / importées (toutes sauf les fichiers binaires, traités à part). */
 export const DATA_TABLES = [

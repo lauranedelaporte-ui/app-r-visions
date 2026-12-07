@@ -1,5 +1,24 @@
 # Intégrations : ce qu’il faut exactement
 
+## 0. Utiliser Life OS dans claude.ai (recommandé)
+
+Life OS est publié comme **artefact claude.ai** (build `npm run build:artifact` → un seul fichier `dist-artifact/index.html`). Dans ce mode, l’app s’appuie sur ton compte claude.ai, sans aucune configuration technique :
+
+| Besoin | Dans l’artefact | Hors claude.ai (site hébergé) |
+|---|---|---|
+| Assistant IA | **Claude via ton compte** (capacité `sample`) : aucune clé. claude.ai te demande l’autorisation à la première question ; l’usage compte dans ton forfait claude.ai | Clé API Anthropic |
+| Données | Copie locale **+ sauvegarde en ligne privée** (capacité `db`, sous-arbre `data/users/<ton id>`), synchronisée entre tous tes appareils connectés à ton compte | Uniquement sur l’appareil |
+| Google Agenda | **Ton connecteur Google Calendar de claude.ai** (capacité `mcp`) : aucun Client ID | Client ID OAuth (section 2) |
+| Rappels app fermée | Bouton « Créer ces rappels dans Google Agenda » : 3 événements récurrents avec notification | Idem, ou notifications web (app installée) |
+| Exports | Capacité `downloads` (claude.ai confirme l’enregistrement) et boutons « Copier » | Téléchargement direct |
+| Relier tes conversations | Assistant › « Enregistrer le rapport pour Claude » : document privé `lifeos/claude-report` que Claude peut lire quand tu le lui demandes dans une conversation | Copier/coller le rapport |
+
+Ce qui ne fonctionne pas dans l’artefact (le cadre de claude.ai l’interdit) : notifications web, micro (notes vocales masquées), installation hors ligne (service worker), raccourcis iOS `/go`. Les confirmations utilisent des fenêtres intégrées.
+
+Confidentialité : la sauvegarde en ligne est dans ton sous-arbre personnel, illisible par toute autre personne même si tu partages le lien de l’artefact. Le rapport pour Claude n’est lisible que par le propriétaire de l’artefact. La clé API éventuelle n’est jamais envoyée en ligne.
+
+Synchronisation : chaque table est découpée en morceaux et comparée par empreinte ; seul ce qui a changé est envoyé (2 s après une modification, et à la fermeture). Si la même table a changé sur deux appareils hors ligne, les éléments sont fusionnés par identifiant (la version de l’appareil qui synchronise l’emporte pour un même élément ; un élément supprimé d’un côté peut réapparaître).
+
 ## 1. Héberger l’app (prérequis pour l’iPhone)
 
 L’app est un site statique (`npm run build` → dossier `dist/`). Pour l’installer sur iPhone, utiliser Google Agenda, le micro ou les notifications, elle doit être servie en **HTTPS**.

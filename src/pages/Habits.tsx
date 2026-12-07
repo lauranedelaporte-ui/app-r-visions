@@ -14,6 +14,7 @@ import { dayKey, fmt, minutesLabel, pct, sum } from '@/lib/util';
 import { PALETTE } from '@/domain/constants';
 import { sessionGoalId } from '@/domain/tree';
 import { WEEK_OPTS } from '@/domain/periods';
+import { ask } from '@/lib/dialog';
 
 function HabitEditor({ habit, onClose }: { habit: Partial<Habit>; onClose: () => void }) {
   const { d } = useLife();
@@ -68,7 +69,7 @@ function IdentityEditor({ identity, onClose }: { identity: Partial<Identity>; on
   return (
     <Modal open onClose={onClose} title={i.id ? 'Modifier l’identité' : 'Nouvelle identité'} footer={
       <>
-        {i.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (confirm('Supprimer cette identité ?')) { await deleteIdentity(i.id!); onClose(); } }}><Trash2 size={16} /></button>}
+        {i.id && <button className="btn-ghost mr-auto text-bad" onClick={async () => { if (await ask('Supprimer cette identité ?', { danger: true })) { await deleteIdentity(i.id!); onClose(); } }}><Trash2 size={16} /></button>}
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={async () => { if (!i.statement?.trim()) return; await saveIdentity(i as Identity); onClose(); }}>Enregistrer</button>
       </>

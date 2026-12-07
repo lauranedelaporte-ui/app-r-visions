@@ -40,14 +40,25 @@ Légende : ✅ fait et testé · 🟡 partiel · ⏳ à faire
 - ✅ Versements/retraits/relevés, investi vs valeur, simulateur multi-scénarios avec avertissements
 - ⏳ Import de relevés bancaires (CSV) ; lien éventuel avec un agrégateur
 
+## Phase 10 — Artefact claude.ai ✅
+- ✅ Build un seul fichier (`npm run build:artifact`), publié comme artefact claude.ai
+- ✅ Assistant : Claude via le compte claude.ai, sans clé API
+- ✅ Sauvegarde en ligne privée et synchronisation multi-appareils (fusion par élément en cas de conflit), repli en mémoire si le cadre bloque IndexedDB
+- ✅ Google Agenda via le connecteur claude.ai (import, envoi, suppression) ; rappels récurrents créés dans Google Agenda
+- ✅ Rapport privé lisible par Claude dans les conversations
+- ✅ Fenêtres de confirmation intégrées (remplacent `confirm()` / `prompt()`)
+- ✅ Vérifié dans un cadre isolé simulé (avec et sans stockage local, nouvel appareil, envoi des modifications)
+
 ## Phase 9 — Intégrations 🟡
 - ✅ Google Agenda (import, envoi sur clic) — nécessite un Client ID (voir INTEGRATIONS.md)
 - ✅ Assistant local + export pour Claude + discussion optionnelle via l’API
 - ✅ Liens profonds pour Raccourcis iOS
 - ✅ PWA installable, hors ligne
 - ⏳ Export `.ics` de l’agenda idéal (Apple Calendrier)
-- ⏳ **Notifications garanties app fermée** : serveur Web Push (VAPID) + tâche planifiée
-- ⏳ **Synchronisation multi-appareils** : backend optionnel (ex. Supabase) avec chiffrement de bout en bout des données
+- ✅ Rappels garantis app fermée via des événements récurrents Google Agenda
+- ⏳ Notifications Web Push propres à l’app : serveur (VAPID) + tâche planifiée
+- ✅ Synchronisation multi-appareils dans l’artefact claude.ai
+- ⏳ Synchronisation pour la version hébergée hors claude.ai (backend optionnel, chiffrement de bout en bout)
 - ⏳ Chiffrement local de la base (clé dérivée du code de verrouillage)
 - ⏳ App iOS native (Live Activity pour le chrono sur l’écran verrouillé, widgets, Apple Watch)
 - ⏳ Pass Apple Wallet (niveau/série) — nécessite compte Apple Developer + serveur de signature
@@ -58,6 +69,6 @@ Légende : ✅ fait et testé · 🟡 partiel · ⏳ à faire
 - Parcours vérifiés dans Chromium (émulation iPhone 13 et bureau) : onboarding, toutes les pages, ajout/complétion de tâche, chronomètre, habitude, planification, récompense, export — sans erreur console
 
 ## Limites connues
-- Les données ne se synchronisent pas entre appareils : utiliser export/restauration.
+- Hors claude.ai, les données ne se synchronisent pas entre appareils : utiliser export/restauration (dans l’artefact, c’est automatique).
 - Safari peut effacer les données d’un site non installé et inutilisé pendant longtemps : installer l’app et faire des sauvegardes régulières.
 - Le glisser-déposer de l’arbre d’objectifs utilise le glisser-déposer natif (bureau) ; sur iPhone, déplacer un objectif se fait via « Modifier › Contribue à (objectif parent) ».
