@@ -4,12 +4,15 @@ import type { PlanBlock, TimeSession } from '@/db/types';
 import { Field, Modal, Toggle } from '@/ui/kit';
 import { CategorySelect, GoalSelect, TaskSelect } from '../pickers';
 import { useLife } from '@/db/hooks';
-import { addSession, completeTask, createBlock, deleteBlock, deleteSession, updateBlock, updateSession } from '@/db/actions';
+import { addSession, createBlock, deleteBlock, deleteSession, updateBlock, updateSession } from '@/db/actions';
 import { useUI } from '../UIProvider';
 import { toast } from '@/lib/events';
 import { format } from 'date-fns';
 import { pushBlockToGoogle, deleteGoogleEvent, googleReady } from '@/lib/google';
 import { ask } from '@/lib/dialog';
+import { minutesLabel, sum } from '@/lib/util';
+import { isBlockSession } from '@/domain/time';
+import { DoneDialog } from '../BlockDone';
 
 const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
 const fromLocalInput = (v: string) => new Date(v).toISOString();
@@ -20,7 +23,9 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
   const { graph, d } = useLife();
   const ui = useUI();
   const [b, setB] = useState<BlockDraft | null>(draft);
+  const [done, setDone] = useState(false);
   useEffect(() => setB(draft), [draft]);
+  const doneMin = b?.id ? sum(d.sessions.filter((s) => isBlockSession(s, { id: b.id!, externalId: b.externalId })), (s) => s.durationSec / 60) : 0;
   if (!b) return null;
   const set = (p: Partial<PlanBlock>) => setB((x) => (x ? { ...x, ...p } : x));
   const task = b.taskId ? graph.taskById.get(b.taskId) : undefined;
@@ -68,9 +73,11 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
             {b.externalId ? 'Mettre à jour dans Google Agenda' : 'Copier dans Google Agenda'}
           </button>
         )}
-        {task && task.status !== 'done' && b.id && (
-          <button className="btn-good btn-sm" onClick={async () => { await completeTask(task.id); onClose(); }}><Check size={14} /> Marquer la tâche comme terminée</button>
+        {b.id && !doneMin && (
+          <button className="btn-good btn-sm" onClick={() => setDone(true)}><Check size={14} /> C’est fait (noter le temps)</button>
         )}
+        {b.id && doneMin > 0 && <p className="text-sm font-bold text-good">✓ Fait · {minutesLabel(doneMin)}</p>}
+        {done && <DoneDialog block={b as PlanBlock} onClose={() => { setDone(false); onClose(); }} />}
       </div>
     </Modal>
   );

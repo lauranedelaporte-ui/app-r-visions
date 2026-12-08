@@ -365,6 +365,33 @@ export async function addSession(p: Omit<TimeSession, 'id' | 'createdAt' | 'dura
   await awardSessionXp(s);
   return s;
 }
+/**
+ * Coche un créneau prévu comme fait, avec le temps réellement passé.
+ * La session est posée à l'heure prévue si le créneau est passé, sinon elle se termine maintenant
+ * (fait plus tôt que prévu). Une tâche liée est marquée terminée.
+ */
+export async function markBlockDone(b: PlanBlock, minutes: number) {
+  const ms = Math.round(minutes) * 60000;
+  if (ms <= 0) throw new Error('Indique une durée.');
+  const now = Date.now();
+  const planned = new Date(b.start).getTime();
+  const start = planned + ms <= now ? planned : now - ms;
+  const s = await addSession({
+    start: new Date(start).toISOString(), end: new Date(start + ms).toISOString(),
+    taskId: b.taskId, goalId: b.goalId, habitId: b.habitId, categoryId: b.categoryId,
+    label: b.taskId || b.goalId ? undefined : b.title, blockId: b.id, blockExt: b.externalId,
+  });
+  if (b.taskId) await completeTask(b.taskId);
+  return s;
+}
+
+/** Décoche un créneau : retire le temps noté et rouvre la tâche liée. */
+export async function unmarkBlockDone(b: PlanBlock) {
+  const all = await db.sessions.toArray();
+  for (const s of all) if (s.blockId === b.id || (b.externalId && s.blockExt === b.externalId)) await deleteSession(s.id);
+  if (b.taskId) await reopenTask(b.taskId);
+}
+
 export async function updateSession(id: ID, patch: Partial<TimeSession>) {
   const s = await db.sessions.get(id);
   if (!s) return;

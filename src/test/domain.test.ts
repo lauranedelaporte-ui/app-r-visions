@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { goal, task, session, block } from './factories';
 import { buildGraph, ancestors, canMoveGoal, wouldCreateDepCycle } from '@/domain/tree';
 import { computeProgress, financeCurrent } from '@/domain/progress';
-import { comparePlanReal } from '@/domain/time';
+import { comparePlanReal, isBlockSession } from '@/domain/time';
 import * as T from '@/domain/timer';
 import { schedule, planDisruptedWeek, orderTasks } from '@/domain/scheduler';
 import { distributeTowardsDeadline, proposeChildren } from '@/domain/breakdown';
@@ -285,5 +285,15 @@ describe('jours actifs & projets', () => {
     const r = projectProgress(p, ts);
     expect(r.total).toBe(3);
     expect(r.ratio).toBeCloseTo(2 / 3);
+  });
+});
+
+describe('créneau coché « fait »', () => {
+  it('relie la session au créneau, même après une resynchro Google (nouvel id)', () => {
+    const b = block({ title: 'Ranger ma chambre', externalId: 'g1', start: '2026-12-08T11:00:00Z', min: 30 });
+    const s = session({ blockId: b.id, blockExt: 'g1', start: '2026-12-08T11:00:00Z', min: 20 });
+    expect(isBlockSession(s, b)).toBe(true);
+    expect(isBlockSession(s, { id: 'autre-id', externalId: 'g1' })).toBe(true);
+    expect(isBlockSession(s, { id: 'autre-id' })).toBe(false);
   });
 });

@@ -45,6 +45,11 @@ export interface CompareRow {
   goalId?: ID;
 }
 
+/** La session réalise-t-elle ce créneau (cochée « fait » depuis le planning) ? */
+export function isBlockSession(s: TimeSession, b: Pick<PlanBlock, 'id' | 'externalId'>): boolean {
+  return s.blockId === b.id || (!!b.externalId && s.blockExt === b.externalId);
+}
+
 function blockKeys(b: PlanBlock): string[] {
   const k: string[] = [];
   if (b.taskId) k.push('t:' + b.taskId);
@@ -52,11 +57,15 @@ function blockKeys(b: PlanBlock): string[] {
   else if (b.habitId) k.push('h:' + b.habitId);
   else if (b.categoryId) k.push('c:' + b.categoryId);
   k.push('l:' + b.title.trim().toLowerCase());
+  k.push('b:' + b.id);
+  if (b.externalId) k.push('x:' + b.externalId);
   return k;
 }
 
 function sessionKeys(s: TimeSession, graph: Graph): string[] {
   const k: string[] = [];
+  if (s.blockId) k.push('b:' + s.blockId);
+  if (s.blockExt) k.push('x:' + s.blockExt);
   if (s.taskId) k.push('t:' + s.taskId);
   const gid = sessionGoalId(s, graph);
   if (gid) for (const g of ancestors(graph, gid)) k.push('g:' + g.id);

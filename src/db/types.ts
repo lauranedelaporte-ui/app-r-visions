@@ -154,6 +154,10 @@ export interface TimeSession {
   label?: string;
   note?: string;
   source: 'timer' | 'manual';
+  /** Créneau prévu que cette session réalise (coché « fait » depuis le planning). */
+  blockId?: ID;
+  /** Identifiant Google du créneau : il survit aux resynchronisations, contrairement à blockId. */
+  blockExt?: string;
   pomodoros?: number;
   createdAt: ISO;
 }

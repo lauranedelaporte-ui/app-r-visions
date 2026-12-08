@@ -14,7 +14,8 @@ import { AFFIRMATIONS, LEVEL_EMOJI } from '@/domain/constants';
 import { blocksOfDay, sessionsOfDay, sessionLabel } from '@/domain/time';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
-import type { Task } from '@/db/types';
+import type { PlanBlock, Task } from '@/db/types';
+import { BlockDoneButton, useBlockDoneMinutes } from '@/components/BlockDone';
 import clsx from 'clsx';
 
 function greeting() {
@@ -61,6 +62,19 @@ function Comeback({ days }: { days: number }) {
         </div>
       </div>
     </Card>
+  );
+}
+
+function PlanRow({ block: b, color }: { block: PlanBlock; color?: string }) {
+  const done = useBlockDoneMinutes(b);
+  return (
+    <div className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-sm', done ? 'bg-good/10' : 'bg-soft')}>
+      <span className="font-mono text-xs font-bold text-muted">{fmt(b.start, 'HH:mm')}</span>
+      <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color ?? 'var(--accent)' }} />
+      <span className={clsx('min-w-0 flex-1 truncate font-semibold', done && 'text-muted line-through')}>{b.title}</span>
+      {done > 0 && <span className="shrink-0 text-xs font-bold text-good">{minutesLabel(done)}</span>}
+      <BlockDoneButton block={b} size={24} />
+    </div>
   );
 }
 
@@ -157,13 +171,7 @@ export default function Dashboard() {
                   <div className="label mb-2">Prévu</div>
                   {plan.length ? (
                     <div className="space-y-1.5">
-                      {plan.map((b) => (
-                        <div key={b.id} className="flex items-center gap-2 rounded-xl bg-soft px-3 py-2 text-sm">
-                          <span className="font-mono text-xs font-bold text-muted">{fmt(b.start, 'HH:mm')}</span>
-                          <span className="h-4 w-1 rounded-full" style={{ background: b.color ?? d.categories.find((c) => c.id === b.categoryId)?.color ?? 'var(--accent)' }} />
-                          <span className="truncate font-semibold">{b.title}</span>
-                        </div>
-                      ))}
+                      {plan.map((b) => <PlanRow key={b.id} block={b} color={b.color ?? d.categories.find((c) => c.id === b.categoryId)?.color} />)}
                     </div>
                   ) : (
                     <p className="text-sm text-muted">Aucun bloc prévu. <Link to="/agenda" className="font-bold text-accent">Planifier ma journée</Link></p>
