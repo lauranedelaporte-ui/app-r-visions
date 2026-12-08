@@ -11,7 +11,7 @@ import { format } from 'date-fns';
 import { pushBlockToGoogle, deleteGoogleEvent, googleReady } from '@/lib/google';
 import { ask } from '@/lib/dialog';
 import { minutesLabel, sum } from '@/lib/util';
-import { isBlockSession } from '@/domain/time';
+import { sessionLabel, sessionsForBlock } from '@/domain/time';
 import { DoneDialog } from '../BlockDone';
 
 const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
@@ -25,7 +25,7 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
   const [b, setB] = useState<BlockDraft | null>(draft);
   const [done, setDone] = useState(false);
   useEffect(() => setB(draft), [draft]);
-  const doneMin = b?.id ? sum(d.sessions.filter((s) => isBlockSession(s, { id: b.id!, externalId: b.externalId })), (s) => s.durationSec / 60) : 0;
+  const doneMin = b?.id && b.start && b.end ? sum(sessionsForBlock({ id: b.id, externalId: b.externalId, title: b.title ?? '', start: b.start, end: b.end }, d.sessions, d.blocks, (s) => `${s.label ?? ''} ${sessionLabel(s, graph)}`), (s) => s.durationSec / 60) : 0;
   if (!b) return null;
   const set = (p: Partial<PlanBlock>) => setB((x) => (x ? { ...x, ...p } : x));
   const task = b.taskId ? graph.taskById.get(b.taskId) : undefined;
@@ -123,7 +123,15 @@ export function SessionDialog({ draft, onClose }: { draft: SessionDraft | null; 
       </>
     }>
       <div className="space-y-4">
-        <p className="text-sm text-muted">Une session oubliée ? Ajoute-la ici : elle comptera dans tes statistiques et tes objectifs.</p>
+        <p className="text-sm text-muted">{s.id ? 'Pas la bonne heure ? Décale-la ici, ou glisse-la directement dans la colonne « Réel ».' : 'Une session oubliée ? Ajoute-la ici : elle comptera dans tes statistiques et tes objectifs.'}</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm font-bold text-muted">Décaler :</span>
+          {[-60, -30, -15, 15, 30, 60].map((m) => (
+            <button key={m} type="button" className="btn-soft btn-sm" onClick={() => set({ start: new Date(new Date(s.start).getTime() + m * 60000).toISOString(), end: new Date(new Date(s.end).getTime() + m * 60000).toISOString() })}>
+              {m > 0 ? '+' : '−'}{minutesLabel(Math.abs(m))}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Début"><input type="datetime-local" className="input" value={toLocalInput(s.start)} onChange={(e) => e.target.value && set({ start: fromLocalInput(e.target.value) })} /></Field>
           <Field label="Fin"><input type="datetime-local" className="input" value={toLocalInput(s.end)} onChange={(e) => e.target.value && set({ end: fromLocalInput(e.target.value) })} /></Field>

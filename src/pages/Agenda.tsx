@@ -3,17 +3,17 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, addMonths, addWeeks, startOfMonth, startOfWeek, endOfMonth, endOfWeek } from 'date-fns';
 import { DndContext, PointerSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, Wand2, CloudRain, RefreshCw, GripVertical, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Wand2, CloudRain, RefreshCw, GripVertical, Plus, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { PlanBlock, Task, TimeSession } from '@/db/types';
 import { Card, Chip, PageHeader, Segmented, ProgressBar } from '@/ui/kit';
-import { DayColumn, HourRuler, HOUR_PX, START_H, type Lane } from '@/components/agenda/TimeGrid';
+import { DayColumn, HourRuler, HourPx, START_H, type Lane } from '@/components/agenda/TimeGrid';
 import { BlockDialog, SessionDialog, type BlockDraft, type SessionDraft } from '@/components/agenda/dialogs';
 import { AutoPlanDialog, DisruptedDialog } from '@/components/agenda/PlannerDialogs';
 import { comparePlanReal, minutesByDay, minutesOf, type CompareRow } from '@/domain/time';
 import { Heatmap } from '@/components/charts';
-import { addSession, createBlock, updateBlock } from '@/db/actions';
-import { dayKey, fmt, minutesLabel, parseDay, sum, pct } from '@/lib/util';
+import { addSession, createBlock, updateBlock, updateSession } from '@/db/actions';
+import { dayKey, fmt, minutesLabel, parseDay, sum, pct, local } from '@/lib/util';
 import { googleReady, syncFromGoogle, connectGoogle } from '@/lib/google';
 import { useCapability } from '@/lib/host';
 import { toast } from '@/lib/events';
@@ -21,6 +21,9 @@ import { findConflicts } from '@/domain/scheduler';
 import { WEEK_OPTS } from '@/domain/periods';
 
 type View = 'day' | 'week' | 'month' | 'compare' | 'heat';
+/** Hauteurs d'une heure proposées par le zoom (px). */
+const ZOOMS = [52, 76, 104, 140];
+const ZOOM_KEY = 'lifeos-agenda-zoom';
 type Mode = 'plan' | 'real' | 'both';
 
 function DraggableTask({ task }: { task: Task }) {
@@ -100,6 +103,15 @@ export default function Agenda() {
   const [disrupted, setDisrupted] = useState(params.get('mode') === 'reprise');
   const [dragTask, setDragTask] = useState<Task | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [hourPx, setHourPx] = useState(() => {
+    const saved = Number(local.get(ZOOM_KEY));
+    return ZOOMS.includes(saved) ? saved : window.innerWidth < 640 ? 76 : 52;
+  });
+  const zoom = (dir: 1 | -1) => {
+    const i = Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(hourPx) + dir));
+    setHourPx(ZOOMS[i]);
+    local.set(ZOOM_KEY, String(ZOOMS[i]));
+  };
 
   useEffect(() => {
     if (params.get('mode') || params.get('plan')) setParams({}, { replace: true });
@@ -158,7 +170,15 @@ export default function Agenda() {
     const [lane, day, minStr] = over.split('|');
     const minute = Number(minStr);
     const start = new Date(parseDay(day).getTime() + minute * 60000);
-    const data = e.active.data.current as { kind: 'task'; task: Task } | { kind: 'block'; block: PlanBlock };
+    const data = e.active.data.current as { kind: 'task'; task: Task } | { kind: 'block'; block: PlanBlock } | { kind: 'session'; session: TimeSession };
+    if (data.kind === 'session') {
+      // décaler ce que j'ai fait réellement : même durée, nouvelle heure
+      if (lane !== 'real') return toast('Glisse-la dans la colonne « Réel ».', 'warn');
+      const dur = new Date(data.session.end).getTime() - new Date(data.session.start).getTime();
+      await updateSession(data.session.id, { start: start.toISOString(), end: new Date(start.getTime() + dur).toISOString() });
+      toast(`Déplacé à ${fmt(start, 'HH:mm')} ✓`, 'good');
+      return;
+    }
     if (data.kind === 'task') {
       const dur = data.task.estimateMin ?? 60;
       const end = new Date(start.getTime() + dur * 60000);
@@ -197,12 +217,12 @@ export default function Agenda() {
       <PageHeader
         title="Agenda"
         emoji="🗓️"
-        subtitle="Agenda idéal (ce que je prévois) et agenda réel (ce que je fais vraiment), côte à côte."
+        subtitle={<span className="hidden sm:inline">Agenda idéal (ce que je prévois) et agenda réel (ce que je fais vraiment), côte à côte.</span>}
         actions={
           <>
-            {(d.settings.google.clientId || hasConnector) && <button className="btn-soft" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
-            <button className="btn-soft" onClick={() => setDisrupted(true)}><CloudRain size={16} /> Semaine imprévue</button>
-            <button className="btn-primary" onClick={() => setAuto(true)}><Wand2 size={16} /> Planifier pour moi</button>
+            {(d.settings.google.clientId || hasConnector) && <button className="btn-soft btn-sm" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
+            <button className="btn-soft btn-sm" onClick={() => setDisrupted(true)}><CloudRain size={16} /> Semaine imprévue</button>
+            <button className="btn-primary btn-sm" onClick={() => setAuto(true)}><Wand2 size={16} /> Planifier pour moi</button>
           </>
         }
       />
@@ -210,6 +230,12 @@ export default function Agenda() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Comparaison' }, { value: 'heat', label: 'Carte thermique' }]} />
         {(view === 'day' || view === 'week') && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Idéal' }, { value: 'real', label: 'Réel' }, { value: 'both', label: 'Côte à côte' }]} />}
+        {(view === 'day' || view === 'week') && (
+          <div className="flex items-center gap-1">
+            <button className="btn-soft btn-sm" onClick={() => zoom(-1)} disabled={hourPx === ZOOMS[0]} aria-label="Réduire l’agenda"><ZoomOut size={16} /></button>
+            <button className="btn-soft btn-sm" onClick={() => zoom(1)} disabled={hourPx === ZOOMS[ZOOMS.length - 1]} aria-label="Agrandir l’agenda"><ZoomIn size={16} /></button>
+          </div>
+        )}
       </div>
       {view !== 'heat' && (
         <div className="mb-4 flex items-center gap-2">
@@ -240,15 +266,16 @@ export default function Agenda() {
                           <div className="text-xs font-bold capitalize text-muted">{fmt(day, 'EEE')}</div>
                           <div className="font-black">{fmt(day, 'd')}</div>
                           <div className="text-[10px] font-bold text-muted">{minutesLabel(pm)} → <span className="text-good">{minutesLabel(rm)}</span></div>
-                          {mode === 'both' && <div className="mt-1 grid grid-cols-2 text-[10px] font-black uppercase"><span className="text-accent">Idéal</span><span className="text-good">Réel</span></div>}
+                          {mode === 'both' && <div className={clsx('mt-1 grid text-[10px] font-black uppercase', view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2')}><span className="text-accent">Idéal</span><span className="text-good">Réel</span></div>}
                         </button>
                       );
                     })}
                   </div>
-                  <div className="relative flex max-h-[70vh] overflow-y-auto" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollTop = (8 - START_H) * HOUR_PX; el.dataset.scrolled = '1'; } }}>
+                  <HourPx.Provider value={hourPx}>
+                  <div className="relative flex max-h-[calc(100dvh-9rem)] overflow-y-auto pt-2" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollTop = (Math.max(START_H, new Date().getHours() - 1) - START_H) * hourPx; el.dataset.scrolled = '1'; } }}>
                     <HourRuler />
                     {days.map((day) => (
-                      <div key={day} className={clsx('grid flex-1 border-l border-line', lanes.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+                      <div key={day} className={clsx('grid flex-1 border-l border-line', lanes.length === 2 ? (view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2') : 'grid-cols-1')}>
                         {lanes.map((lane) => (
                           <div key={lane} className={clsx(lane === 'real' && lanes.length === 2 && 'border-l border-dashed border-line')}>
                             <DayColumn
@@ -265,6 +292,7 @@ export default function Agenda() {
                       </div>
                     ))}
                   </div>
+                  </HourPx.Provider>
                 </div>
               </div>
             </Card>
@@ -273,7 +301,7 @@ export default function Agenda() {
                 <div className="font-black">📥 À planifier ({unscheduled.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
-              <p className="text-xs text-muted">Ce qui est pour aujourd’hui, cette semaine ou ce mois-ci. Glisse une tâche dans l’agenda idéal pour la planifier, ou dans la colonne « Réel » pour noter que tu l’as faite. Sur iPhone : appui long puis glisse.</p>
+              <p className="text-xs text-muted">Ce qui est pour aujourd’hui, cette semaine ou ce mois-ci. Glisse une tâche dans l’agenda idéal pour la planifier, ou dans la colonne « Réel » pour noter que tu l’as faite. Dans « Réel », tu peux aussi glisser une activité pour la décaler. Sur téléphone : appui long puis glisse. 🔍 pour agrandir.</p>
               <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
                 {unscheduled.slice(0, 60).map((t) => <DraggableTask key={t.id} task={t} />)}
                 {!unscheduled.length && <p className="text-sm text-muted">Rien d’urgent à planifier 🎉</p>}

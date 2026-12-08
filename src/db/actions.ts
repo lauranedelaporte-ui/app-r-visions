@@ -15,6 +15,7 @@ import * as Timer from '@/domain/timer';
 import type { ProposedBlock, ProposedMove, DisruptedPlan } from '@/domain/scheduler';
 import type { GoalProposal } from '@/domain/breakdown';
 import { DEFAULT_CATEGORIES, STATUS_LABEL } from '@/domain/constants';
+import { sessionsForBlock, UNLINKED } from '@/domain/time';
 import { differenceInCalendarDays } from 'date-fns';
 import { parseDay } from '@/lib/util';
 
@@ -393,10 +394,16 @@ export async function markBlockDone(b: PlanBlock, minutes: number, taskIds: ID[]
 }
 export async function unmarkBlockDone(b: PlanBlock) {
   const all = await db.sessions.toArray();
+  const blocks = await db.blocks.toArray();
   const reopen = new Set<ID>(b.taskId ? [b.taskId] : []);
-  for (const s of all) if (s.blockId === b.id || (b.externalId && s.blockExt === b.externalId)) {
-    if (s.taskId) reopen.add(s.taskId);
-    await deleteSession(s.id);
+  for (const s of all) {
+    if (s.blockId === b.id || (b.externalId && s.blockExt === b.externalId)) {
+      if (s.taskId) reopen.add(s.taskId);
+      await deleteSession(s.id);
+    } else if (!s.blockId && !s.blockExt && sessionsForBlock(b, [s], blocks).length) {
+      // séance chronométrée reconnue par son nom : on la garde, elle ne coche juste plus ce créneau
+      await updateSession(s.id, { blockId: UNLINKED });
+    }
   }
   for (const id of reopen) await reopenTask(id);
 }

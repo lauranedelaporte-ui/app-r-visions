@@ -198,3 +198,38 @@ export function tasksForBlock(b: Pick<PlanBlock, 'taskId' | 'title'>, tasks: Tas
     return tw.length >= 2 && tw.every((w) => bw.has(w));
   });
 }
+
+/** Valeur posée sur une séance qu'on a « décochée » d'un créneau : elle ne s'y rattache plus par son nom. */
+export const UNLINKED = 'none';
+
+/**
+ * Séances réelles qui réalisent un créneau prévu :
+ *  - celles qui y sont rattachées (case « c'est fait » cochée sur ce créneau) ;
+ *  - celles du même jour, rattachées à rien, dont le nom reprend les mots du créneau
+ *    (ex. le chrono « 🏃 Un peu de sport » coche le créneau Google « Sport »).
+ *    Si plusieurs créneaux du jour correspondent, la séance va au plus proche dans le temps.
+ */
+export function sessionsForBlock(
+  b: Pick<PlanBlock, 'id' | 'externalId' | 'title' | 'start' | 'end'>,
+  sessions: TimeSession[],
+  blocks: Pick<PlanBlock, 'id' | 'externalId' | 'title' | 'start' | 'end'>[],
+  labelOf: (s: TimeSession) => string = (s) => s.label ?? '',
+): TimeSession[] {
+  const bw = titleWords(b.title);
+  const day = dayKey(new Date(b.start));
+  const mid = (x: { start: string; end: string }) => (new Date(x.start).getTime() + new Date(x.end).getTime()) / 2;
+  const covers = (x: { title: string }, sw: Set<string>) => {
+    const w = titleWords(x.title);
+    return w.length > 0 && w.every((k) => sw.has(k));
+  };
+  return sessions.filter((s) => {
+    if (isBlockSession(s, b)) return true;
+    if (s.blockId || s.blockExt || !bw.length || dayKey(new Date(s.start)) !== day) return false;
+    const sw = new Set(titleWords(labelOf(s)));
+    if (!covers(b, sw)) return false;
+    // le créneau correspondant le plus proche de la séance garde la séance
+    const t = mid(s);
+    const rivals = blocks.filter((x) => x.id !== b.id && dayKey(new Date(x.start)) === day && covers(x, sw));
+    return rivals.every((x) => Math.abs(mid(x) - t) > Math.abs(mid(b) - t) || (Math.abs(mid(x) - t) === Math.abs(mid(b) - t) && x.id > b.id));
+  });
+}

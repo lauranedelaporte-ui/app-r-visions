@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import type { PlanBlock, Task } from '@/db/types';
 import { useLife } from '@/db/hooks';
 import { markBlockDone, markTaskDone, reopenTask, unmarkBlockDone } from '@/db/actions';
-import { isBlockSession, minutesOf, tasksForBlock } from '@/domain/time';
+import { minutesOf, sessionLabel, sessionsForBlock, tasksForBlock } from '@/domain/time';
 import { Checkbox, Modal } from '@/ui/kit';
 import { dayKey, minutesLabel, sum } from '@/lib/util';
 import { toast } from '@/lib/events';
@@ -14,8 +14,8 @@ const QUICK = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 
 /** Temps noté pour un créneau (0 = pas encore fait). */
 export function useBlockDoneMinutes(b: PlanBlock): number {
-  const { d } = useLife();
-  return sum(d.sessions.filter((s) => isBlockSession(s, b)), (s) => s.durationSec / 60);
+  const { d, graph } = useLife();
+  return sum(sessionsForBlock(b, d.sessions, d.blocks, (s) => `${s.label ?? ''} ${sessionLabel(s, graph)}`), (s) => s.durationSec / 60);
 }
 
 /** Petite case à cocher : « c'est fait », puis on demande combien de temps ça a pris. */
@@ -25,7 +25,7 @@ export function BlockDoneButton({ block, size = 26 }: { block: PlanBlock; size?:
   const onClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!done) return setOpen(true);
-    if (await ask(`Décocher « ${block.title} » ? Les ${minutesLabel(done)} notées seront retirées.`, { ok: 'Décocher' })) await unmarkBlockDone(block);
+    if (await ask(`Décocher « ${block.title} » ? Le temps noté avec cette case sera retiré (une séance chronométrée reste dans ta journée réelle).`, { ok: 'Décocher' })) await unmarkBlockDone(block);
   };
   return (
     <>
@@ -83,14 +83,14 @@ export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () =
 
 /** Case d'une tâche : cocher demande le temps passé et le note dans la journée réelle. */
 export function TaskCheck({ task, color }: { task: Task; color?: string }) {
-  const { d } = useLife();
+  const { d, graph } = useLife();
   const [open, setOpen] = useState(false);
   const done = task.status === 'done';
   const today = dayKey();
   // un créneau d'aujourd'hui (pas encore coché) qui prévoyait cette tâche
   const block = open
     ? d.blocks
-        .filter((b) => dayKey(new Date(b.start)) === today && tasksForBlock(b, [task]).length > 0 && !d.sessions.some((s) => isBlockSession(s, b)))
+        .filter((b) => dayKey(new Date(b.start)) === today && tasksForBlock(b, [task]).length > 0 && !sessionsForBlock(b, d.sessions, d.blocks, (s) => `${s.label ?? ''} ${sessionLabel(s, graph)}`).length)
         .sort((a, b) => a.start.localeCompare(b.start))[0]
     : undefined;
   return (

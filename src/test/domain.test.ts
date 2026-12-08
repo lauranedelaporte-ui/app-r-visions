@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { goal, task, session, block } from './factories';
 import { buildGraph, ancestors, canMoveGoal, wouldCreateDepCycle } from '@/domain/tree';
 import { computeProgress, financeCurrent } from '@/domain/progress';
-import { comparePlanReal, isBlockSession } from '@/domain/time';
+import { comparePlanReal, isBlockSession, sessionsForBlock, UNLINKED } from '@/domain/time';
 import * as T from '@/domain/timer';
 import { schedule, planDisruptedWeek, orderTasks } from '@/domain/scheduler';
 import { distributeTowardsDeadline, proposeChildren } from '@/domain/breakdown';
@@ -295,5 +295,19 @@ describe('créneau coché « fait »', () => {
     expect(isBlockSession(s, b)).toBe(true);
     expect(isBlockSession(s, { id: 'autre-id', externalId: 'g1' })).toBe(true);
     expect(isBlockSession(s, { id: 'autre-id' })).toBe(false);
+  });
+  it('une séance chronométrée coche le créneau du même nom, le plus proche', () => {
+    const sport = block({ title: 'Sport', externalId: 'g2', start: '2026-12-08T09:30:00Z', min: 30 });
+    const soir = block({ title: 'Sport', start: '2026-12-08T18:00:00Z', min: 30 });
+    const oral = block({ title: 'Oral à voix haute', start: '2026-12-08T10:00:00Z', min: 50 });
+    const all = [sport, soir, oral];
+    const s = session({ label: '🏃 Un peu de sport (30 min)', start: '2026-12-08T10:50:00Z', min: 66 });
+    expect(sessionsForBlock(sport, [s], all)).toHaveLength(1);
+    expect(sessionsForBlock(soir, [s], all)).toHaveLength(0);
+    expect(sessionsForBlock(oral, [s], all)).toHaveLength(0);
+    // autre jour : rien
+    expect(sessionsForBlock(sport, [session({ label: 'Sport', start: '2026-12-09T09:30:00Z', min: 30 })], all)).toHaveLength(0);
+    // décochée : ne se rattache plus par son nom
+    expect(sessionsForBlock(sport, [{ ...s, blockId: UNLINKED }], all)).toHaveLength(0);
   });
 });
