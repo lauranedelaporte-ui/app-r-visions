@@ -240,7 +240,7 @@ export default function GoalDetail() {
               {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}
             </div>
             <h1 className="text-2xl font-black sm:text-3xl">{goal.emoji} {goal.title}</h1>
-            {goal.description && <p className="text-muted">{goal.description}</p>}
+            {goal.description && <p className="whitespace-pre-line text-muted">{goal.description}</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <span><b>Mesure :</b> {METHOD_LABEL[goal.method].split(' (')[0]} — {p.label}</span>
               {goal.targetDate && <span><b>{DATE_KIND_LABEL[goal.dateKind ?? 'target']} :</b> {fmt(goal.targetDate, 'd MMMM yyyy')}</span>}

@@ -48,7 +48,7 @@ export function useLifeValue(d: LifeData | undefined, now: Date): LifeCtx | null
   return useMemo(() => {
     if (!d) return null;
     const graph = buildGraph(d.goals, d.tasks);
-    const progress = computeAll(d.goals, { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, now });
+    const progress = computeAll(d.goals, { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, habits: d.habits, now });
     return { d, graph, progress };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, minuteKey]);

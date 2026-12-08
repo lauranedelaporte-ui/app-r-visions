@@ -108,6 +108,18 @@ describe('méthodes de progression', () => {
   });
 });
 
+describe('habitudes', () => {
+  it('un objectif « habitude » sans cible propre suit la cible de l’habitude', () => {
+    const g = goal({ id: 'm', method: 'habit', habitId: 'h', periodType: 'week' });
+    const habit = { id: 'h', title: 'Muscu', frequency: 'weekly', targetCount: 3, identityIds: [], essential: false, archived: false, order: 0, createdAt: '' };
+    const today = new Date().toISOString().slice(0, 10);
+    const ctx = ctxOf([g], [], [], { habits: [habit], habitLogs: [{ id: '1', habitId: 'h', date: today, count: 1, createdAt: '' }] });
+    const p = computeProgress(g, ctx);
+    expect(p.total).toBe(3);
+    expect(p.done).toBe(1);
+  });
+});
+
 describe('prévu vs réel', () => {
   it('ne remplace jamais une tâche prévue par une autre activité', () => {
     const vinted = task({ title: 'Vinted' });

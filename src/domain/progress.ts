@@ -1,4 +1,4 @@
-import type { Contribution, Goal, HabitLog, ID, TimeSession } from '@/db/types';
+import type { Contribution, Goal, Habit, HabitLog, ID, TimeSession } from '@/db/types';
 import { clamp, sum } from '@/lib/util';
 import { type Graph, sessionGoalId, subtreeIds, subtreeTasks } from './tree';
 import { inRange, periodRange, PERIOD_LABEL, type Range } from './periods';
@@ -25,6 +25,8 @@ export interface ProgressCtx {
   sessions: TimeSession[];
   habitLogs: HabitLog[];
   contributions: Contribution[];
+  /** Pour qu'un objectif « habitude » sans cible propre suive la cible de l'habitude. */
+  habits?: Habit[];
   now?: Date;
 }
 
@@ -109,7 +111,7 @@ export function computeProgress(goal: Goal, ctx: ProgressCtx, depth = 0): Progre
       const range = periodRange(goal.periodType ?? 'month', now);
       const logs = ctx.habitLogs.filter((l) => l.habitId === goal.habitId && inRange(l.date, range));
       const done = sum(logs, (l) => l.count);
-      const target = goal.targetCount ?? 0;
+      const target = goal.targetCount ?? ctx.habits?.find((h) => h.id === goal.habitId)?.targetCount ?? 0;
       const r = target > 0 ? done / target : 0;
       return finish({
         ratio: r, capped: clamp(r), done, total: target, periodic: true,
