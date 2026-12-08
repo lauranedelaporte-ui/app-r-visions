@@ -225,8 +225,15 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   const localChanged = last?.h !== local.h;
   const remoteChanged = last?.h !== remote.h;
   const rows = await fetchRemote(t, remote);
-  // illisible pour l'instant : on n'écrase jamais l'en-ligne avec une table vide
-  if (!rows) return localChanged && local.json !== '[]' ? 'push' : 'none';
+  // illisible pour l'instant : on n'écrase jamais l'en-ligne, on réessaiera plus tard
+  if (!rows) throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  if (!last) {
+    // premier passage sur cet appareil : on part de l'en-ligne et on ajoute ce qui n'existe qu'ici
+    const merged = local.json === '[]' ? rows : merge(t, rows, JSON.parse(local.json));
+    await writeRows(t, merged);
+    known[t] = { ...remote };
+    return merged.length > rows.length ? 'push' : 'none';
+  }
   if (remoteChanged && (!localChanged || local.json === '[]')) {
     await writeRows(t, rows);
     known[t] = { ...remote };
@@ -256,8 +263,16 @@ export function flush(): Promise<unknown> {
   chain = chain.then(async () => {
     setStatus({ saving: true });
     try {
+      // Jamais d'envoi à l'aveugle : si la version en ligne n'est pas celle que cet appareil
+      // connaît (autre appareil, ou récupération ratée au démarrage), on fusionne d'abord.
+      const snap = await metaDoc().get();
+      const remote = snap.exists ? ((snap.data() as unknown as Meta).tables ?? {}) : {};
       const changed: string[] = [];
-      for (const t of tables) if (await push(t)) changed.push(t);
+      for (const t of tables) {
+        const r = remote[t];
+        if (r && r.h !== known[t]?.h && (await reconcile(t, r, known[t])) === 'none') continue;
+        if (await push(t)) changed.push(t);
+      }
       await writeMeta(changed);
       setStatus({ saving: false, mode: 'on', lastSync: new Date().toISOString(), error: undefined });
     } catch (e) {
@@ -294,12 +309,22 @@ export async function initCloud(): Promise<void> {
     hdb = store;
     base = `data/users/${uid}`;
     const last = loadState(base);
-    const metaSnap = await Promise.race([metaDoc().get(), new Promise<null>((r) => setTimeout(() => r(null), 10000))]);
-    if (!metaSnap) throw new Error('Le stockage en ligne ne répond pas.');
-    const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
-    known = {};
-    for (const t of TABLES) {
-      if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+    // Plusieurs essais : partir d'une base vide parce que le réseau a toussé ferait croire
+    // à l'app que tout est neuf.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const metaSnap = await Promise.race([metaDoc().get(), new Promise<null>((r) => setTimeout(() => r(null), 10000))]);
+        if (!metaSnap) throw new Error('Le stockage en ligne ne répond pas.');
+        const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
+        known = {};
+        for (const t of TABLES) {
+          if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+        }
+        break;
+      } catch (e) {
+        if (attempt >= 4) throw e;
+        await new Promise((r) => setTimeout(r, 2000 * attempt));
+      }
     }
     saveState();
     setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: undefined });
