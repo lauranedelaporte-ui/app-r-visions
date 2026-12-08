@@ -14,6 +14,8 @@ import { session } from '@/lib/util';
 const Goals = lazy(() => import('@/pages/Goals'));
 const GoalDetail = lazy(() => import('@/pages/GoalDetail'));
 const Projects = lazy(() => import('@/pages/Projects'));
+const Tasks = lazy(() => import('@/pages/Tasks'));
+const Gifts = lazy(() => import('@/pages/Gifts'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
 const Agenda = lazy(() => import('@/pages/Agenda'));
 const TimerPage = lazy(() => import('@/pages/TimerPage'));
@@ -82,6 +84,8 @@ export default function App() {
               <Route path="/objectifs" element={<Goals />} />
               <Route path="/objectifs/:id" element={<GoalDetail />} />
               <Route path="/projets" element={<Projects />} />
+              <Route path="/taches" element={<Tasks />} />
+              <Route path="/cadeaux" element={<Gifts />} />
               <Route path="/projets/:id" element={<ProjectDetail />} />
               <Route path="/agenda" element={<Agenda />} />
               <Route path="/chrono" element={<TimerPage />} />

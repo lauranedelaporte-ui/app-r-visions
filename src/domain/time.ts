@@ -1,4 +1,4 @@
-import type { Category, ID, PlanBlock, TimeSession } from '@/db/types';
+import type { Category, ID, PlanBlock, Task, TimeSession } from '@/db/types';
 import { ancestors, type Graph, sessionGoalId } from './tree';
 import { dayKey } from '@/lib/util';
 
@@ -175,4 +175,26 @@ export function sessionsOfDay(sessions: TimeSession[], day: string) {
 }
 export function blocksOfDay(blocks: PlanBlock[], day: string) {
   return blocks.filter((b) => dayKey(new Date(b.start)) === day);
+}
+
+const STOP = new Set(['les', 'des', 'une', 'aux', 'mon', 'mes', 'ton', 'tes', 'son', 'ses', 'pour', 'sur', 'avec', 'plus', 'pas', 'que', 'qui', 'dans', 'par', 'est', 'faire', 'avant', 'apres', 'demain', 'jeudi', 'aujourd', 'hui']);
+/** Mots significatifs d'un titre (sans accents, emojis, ponctuation ni petits mots). */
+export function titleWords(s: string): string[] {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w.length >= 3 && !STOP.has(w));
+}
+
+/**
+ * Tâches réalisées par un créneau : la tâche liée, sinon les tâches dont tous les mots
+ * se retrouvent dans le titre du créneau (ex. un événement Google « 📞 Appeler Euromaster (pneus) + la banque (frais) »
+ * coche « Appeler Euromaster (pneus) » et « Appeler la banque (frais) »).
+ */
+export function tasksForBlock(b: Pick<PlanBlock, 'taskId' | 'title'>, tasks: Task[], includeDone = false): Task[] {
+  const ok = (t: Task) => !t.suggested && t.status !== 'dropped' && (includeDone || t.status !== 'done');
+  if (b.taskId) return tasks.filter((t) => t.id === b.taskId && ok(t));
+  const bw = new Set(titleWords(b.title));
+  return tasks.filter((t) => {
+    if (!ok(t)) return false;
+    const tw = titleWords(t.title);
+    return tw.length >= 2 && tw.every((w) => bw.has(w));
+  });
 }

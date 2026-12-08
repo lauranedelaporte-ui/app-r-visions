@@ -159,7 +159,11 @@ export async function syncFromGoogle(from: Date, to: Date): Promise<number> {
   let chosen = settings.google.calendarIds.length ? cals.filter((c) => settings.google.calendarIds.includes(c.id)) : cals.filter((c) => c.primary);
   // Via le connecteur, l'agenda principal n'est pas toujours signalé : « primary » le désigne.
   if (!chosen.length && connector && !settings.google.calendarIds.length) chosen = [{ id: 'primary', summary: 'Agenda principal', accessRole: 'owner' }];
-  const mine = new Set((await db.blocks.toArray()).filter((b) => b.source !== 'google' && b.externalId).map((b) => b.externalId));
+  const all = await db.blocks.toArray();
+  const mine = new Set(all.filter((b) => b.source !== 'google' && b.externalId).map((b) => b.externalId));
+  const inRange = (b: PlanBlock) => b.source === 'google' && new Date(b.start) >= from && new Date(b.start) <= to;
+  // On garde l'identifiant des événements déjà connus : les cases « fait » et les liens restent stables.
+  const known = new Map(all.filter(inRange).map((b) => [`${b.calendarId}|${b.externalId}`, b]));
   const fresh: PlanBlock[] = [];
   for (const cal of chosen) {
     let pageToken = '';
@@ -178,16 +182,22 @@ export async function syncFromGoogle(from: Date, to: Date): Promise<number> {
       for (const e of r.items) {
         if (e.status === 'cancelled' || !e.start?.dateTime || !e.end?.dateTime) continue; // on ignore les journées entières
         if (e.extendedProperties?.private?.lifeosBlockId || mine.has(e.id)) continue; // bloc créé par Life OS : déjà présent localement
+        const prev = known.get(`${cal.id}|${e.id}`);
         fresh.push({
-          id: uid(), start: new Date(e.start.dateTime).toISOString(), end: new Date(e.end.dateTime).toISOString(), title: e.summary ?? '(sans titre)', fixed: true,
-          source: 'google', externalId: e.id, calendarId: cal.id, color: (e.colorId && EVENT_COLORS[e.colorId]) || cal.backgroundColor, createdAt: nowIso(),
+          id: prev?.id ?? uid(), start: new Date(e.start.dateTime).toISOString(), end: new Date(e.end.dateTime).toISOString(), title: e.summary ?? '(sans titre)', fixed: true,
+          source: 'google', externalId: e.id, calendarId: cal.id, color: (e.colorId && EVENT_COLORS[e.colorId]) || cal.backgroundColor, createdAt: prev?.createdAt ?? nowIso(),
         });
       }
       pageToken = r.nextPageToken ?? '';
     } while (pageToken);
   }
+  // Rien n'a changé : on n'écrit rien (évite de renvoyer tout l'agenda vers le cloud à chaque synchro).
+  const sig = (b: PlanBlock) => [b.id, b.start, b.end, b.title, b.calendarId, b.color ?? ''].join('|');
+  const before = [...known.values()].map(sig).sort().join('\n');
+  const after = fresh.map(sig).sort().join('\n');
+  if (before === after) return fresh.length;
   await db.transaction('rw', db.blocks, async () => {
-    await db.blocks.filter((b) => b.source === 'google' && new Date(b.start) >= from && new Date(b.start) <= to).delete();
+    await db.blocks.filter(inRange).delete();
     await db.blocks.bulkAdd(fresh);
   });
   return fresh.length;
@@ -291,5 +301,29 @@ export async function deleteReminderEvents(ids: string[], calendarId = 'primary'
     } catch {
       /* déjà supprimé dans Google */
     }
+  }
+}
+
+let autoBusy = false;
+let autoLast = 0;
+/**
+ * Synchro silencieuse (ouverture de l'app, retour sur l'onglet, toutes les 15 min) :
+ * les événements ajoutés dans Google Agenda apparaissent sans appuyer sur le bouton.
+ * Seulement via le connecteur claude.ai (pas de fenêtre de connexion) et si Google a déjà été utilisé.
+ */
+export async function autoSyncGoogle(minGapMs = 5 * 60000): Promise<void> {
+  if (autoBusy || Date.now() - autoLast < minGapMs) return;
+  if (!(await connectorReady)) return;
+  const used = (await getSettings()).google.calendarIds.length > 0 || (await db.blocks.filter((b) => b.source === 'google').count()) > 0;
+  if (!used) return;
+  autoBusy = true;
+  try {
+    const now = new Date();
+    await syncFromGoogle(new Date(now.getTime() - 14 * 864e5), new Date(now.getTime() + 60 * 864e5));
+    autoLast = Date.now();
+  } catch {
+    autoLast = Date.now(); // on réessaiera plus tard, sans déranger
+  } finally {
+    autoBusy = false;
   }
 }

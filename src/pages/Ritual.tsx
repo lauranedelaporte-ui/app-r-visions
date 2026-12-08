@@ -5,10 +5,11 @@ import clsx from 'clsx';
 import { ArrowLeft, ArrowRight, Plus, Check } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { Task } from '@/db/types';
-import { Card, Checkbox, ProgressBar } from '@/ui/kit';
+import { Card, ProgressBar } from '@/ui/kit';
 import { CheckinForm } from './Inner';
 import { SessionDialog, type SessionDraft } from '@/components/agenda/dialogs';
-import { completeTask, createTask, saveJournal, saveReview, updateTask } from '@/db/actions';
+import { createTask, saveJournal, saveReview, updateTask } from '@/db/actions';
+import { TaskCheck } from '@/components/BlockDone';
 import { tasksForDay } from '@/domain/today';
 import { taskScore } from '@/domain/scheduler';
 import { sessionLabel } from '@/domain/time';
@@ -109,7 +110,7 @@ export default function Ritual() {
           {plannedToday.filter((t) => t.status !== 'done').length > 0 && (
             <div className="pt-2">
               <div className="mb-1 text-xs font-black uppercase tracking-wide text-muted">Prévu aujourd’hui — coche ce qui est fait</div>
-              {plannedToday.filter((t) => t.status !== 'done').map((t) => <label key={t.id} className="flex items-center gap-3 py-1"><Checkbox checked={false} onChange={() => completeTask(t.id)} /><span className="text-sm font-semibold">{t.title}</span></label>)}
+              {plannedToday.filter((t) => t.status !== 'done').map((t) => <label key={t.id} className="flex items-center gap-3 py-1"><TaskCheck task={t} /><span className="text-sm font-semibold">{t.title}</span></label>)}
               <p className="text-xs text-muted">Le reste n’est pas un échec : tu pourras le reporter à l’étape « demain ».</p>
             </div>
           )}

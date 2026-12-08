@@ -184,7 +184,8 @@ export function schedule(input: ScheduleInput): SchedResult {
   const plannedFor = new Map<ID, number>();
   for (const b of futureBlocks) if (b.taskId) plannedFor.set(b.taskId, (plannedFor.get(b.taskId) ?? 0) + minutesOf(b));
 
-  const open = input.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested);
+  // les idées « un jour » (optionnelles, sans date) restent dans la liste : on ne les impose pas dans l'agenda
+  const open = input.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !(t.flexibility === 'optional' && !t.dueDate));
   const ordered = orderTasks(open, today);
   const taskEndDay = new Map<ID, number>(); // index du jour où la tâche se termine (pour les dépendances)
   for (const b of futureBlocks) if (b.taskId) {

@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { Check } from 'lucide-react';
-import type { PlanBlock } from '@/db/types';
+import type { PlanBlock, Task } from '@/db/types';
 import { useLife } from '@/db/hooks';
-import { markBlockDone, unmarkBlockDone } from '@/db/actions';
-import { isBlockSession, minutesOf } from '@/domain/time';
-import { Modal } from '@/ui/kit';
-import { minutesLabel, sum } from '@/lib/util';
+import { markBlockDone, markTaskDone, reopenTask, unmarkBlockDone } from '@/db/actions';
+import { isBlockSession, minutesOf, tasksForBlock } from '@/domain/time';
+import { Checkbox, Modal } from '@/ui/kit';
+import { dayKey, minutesLabel, sum } from '@/lib/util';
 import { toast } from '@/lib/events';
 import { ask } from '@/lib/dialog';
 
@@ -29,32 +29,99 @@ export function BlockDoneButton({ block, size = 26 }: { block: PlanBlock; size?:
   };
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        onPointerDown={(e) => e.stopPropagation()}
-        aria-label={done ? `Fait en ${minutesLabel(done)} : décocher` : `Marquer « ${block.title} » comme fait`}
-        title={done ? `Fait · ${minutesLabel(done)}` : 'C’est fait'}
-        className={clsx('grid shrink-0 place-items-center rounded-full border-2 transition', done ? 'border-good bg-good text-white' : 'border-line bg-card text-transparent hover:border-good hover:text-good')}
-        style={{ width: size, height: size }}
-      >
-        <Check size={Math.round(size * 0.6)} strokeWidth={3} />
-      </button>
+      <RoundCheck done={!!done} size={size} onClick={onClick} label={done ? `Fait en ${minutesLabel(done)} : décocher` : `Marquer « ${block.title} » comme fait`} title={done ? `Fait · ${minutesLabel(done)}` : 'C’est fait'} />
       {open && <DoneDialog block={block} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
+function RoundCheck({ done, size, onClick, label, title }: { done: boolean; size: number; onClick: (e: React.MouseEvent) => void; label: string; title: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-label={label}
+      title={title}
+      className={clsx('grid shrink-0 place-items-center rounded-full border-2 transition', done ? 'border-good bg-good text-white' : 'border-line bg-card text-transparent hover:border-good hover:text-good')}
+      style={{ width: size, height: size }}
+    >
+      <Check size={Math.round(size * 0.6)} strokeWidth={3} />
+    </button>
+  );
+}
+
+/** Créneau coché : durée + tâches qu'il réalise (cochées aussi). */
 export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () => void }) {
-  const planned = Math.round(minutesOf(block));
+  const { d } = useLife();
+  const [linked] = useState(() => tasksForBlock(block, d.tasks));
+  const [keep, setKeep] = useState<Set<string>>(() => new Set(linked.map((t) => t.id)));
+  return (
+    <DurationDialog
+      title={<>✅ C’est fait : {block.title}</>}
+      planned={Math.round(minutesOf(block))}
+      onSave={async (m) => {
+        await markBlockDone(block, m, linked.filter((t) => keep.has(t.id)).map((t) => t.id));
+        return true;
+      }}
+      onClose={onClose}
+    >
+      {linked.length > 0 && (
+        <div className="space-y-1 rounded-2xl bg-soft p-3 text-sm">
+          <div className="font-bold">Je coche aussi {linked.length > 1 ? 'ces tâches' : 'cette tâche'} :</div>
+          {linked.map((t) => (
+            <label key={t.id} className="flex items-center gap-2">
+              <Checkbox checked={keep.has(t.id)} onChange={() => setKeep((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })} />
+              <span>{t.title}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </DurationDialog>
+  );
+}
+
+/** Case d'une tâche : cocher demande le temps passé et le note dans la journée réelle. */
+export function TaskCheck({ task, color }: { task: Task; color?: string }) {
+  const { d } = useLife();
+  const [open, setOpen] = useState(false);
+  const done = task.status === 'done';
+  const today = dayKey();
+  // un créneau d'aujourd'hui (pas encore coché) qui prévoyait cette tâche
+  const block = open
+    ? d.blocks
+        .filter((b) => dayKey(new Date(b.start)) === today && tasksForBlock(b, [task]).length > 0 && !d.sessions.some((s) => isBlockSession(s, b)))
+        .sort((a, b) => a.start.localeCompare(b.start))[0]
+    : undefined;
+  return (
+    <>
+      <Checkbox checked={done} onChange={() => (done ? reopenTask(task.id) : setOpen(true))} color={color} />
+      {open && (
+        <DurationDialog
+          title={<>✅ C’est fait : {task.title}</>}
+          planned={task.estimateMin}
+          onSave={async (m) => { await markTaskDone(task.id, m, block); return true; }}
+          onSkip={async () => { await markTaskDone(task.id, null); }}
+          onClose={() => setOpen(false)}
+        >
+          {block && <p className="text-xs text-muted">Le temps sera posé sur ton créneau prévu « {block.title} ».</p>}
+        </DurationDialog>
+      )}
+    </>
+  );
+}
+
+/** « Ça t'a pris combien de temps ? » : boutons rapides, « comme prévu », ou un nombre libre. */
+export function DurationDialog({ title, planned, onSave, onSkip, onClose, children }: {
+  title: ReactNode; planned?: number; onSave: (min: number) => Promise<boolean>; onSkip?: () => Promise<void>; onClose: () => void; children?: ReactNode;
+}) {
   const [min, setMin] = useState<number | ''>('');
   const [busy, setBusy] = useState(false);
-  const save = async (m: number) => {
-    if (!m || m <= 0) return toast('Indique combien de temps ça t’a pris.', 'warn');
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
     setBusy(true);
     try {
-      await markBlockDone(block, m);
-      toast(`Bravo ! ${minutesLabel(m)} notées ✓`, 'good');
+      await fn();
+      toast(msg, 'good');
       onClose();
     } catch (e) {
       toast((e as Error).message, 'warn');
@@ -62,9 +129,14 @@ export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () =
       setBusy(false);
     }
   };
+  const save = (m: number) => {
+    if (!m || m <= 0) return toast('Indique combien de temps ça t’a pris.', 'warn');
+    void run(() => onSave(m), `Bravo ! ${minutesLabel(m)} notées ✓`);
+  };
   return (
-    <Modal open onClose={onClose} title={<>✅ C’est fait : {block.title}</>} footer={
+    <Modal open onClose={onClose} title={title} footer={
       <>
+        {onSkip && <button className="btn-ghost mr-auto" disabled={busy} onClick={() => run(onSkip, 'Bravo, c’est coché ✓')}>Je ne sais plus</button>}
         <button className="btn-ghost" onClick={onClose}>Annuler</button>
         <button className="btn-good" disabled={busy || !min} onClick={() => save(Number(min))}>Valider</button>
       </>
@@ -78,7 +150,7 @@ export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () =
             </button>
           ))}
         </div>
-        {planned > 0 && !QUICK.includes(planned) && (
+        {!!planned && planned > 0 && !QUICK.includes(planned) && (
           <button type="button" disabled={busy} className="btn-soft btn-sm" onClick={() => save(planned)}>Comme prévu ({minutesLabel(planned)})</button>
         )}
         <label className="flex items-center gap-2 text-sm">
@@ -96,7 +168,8 @@ export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () =
           />
           <span className="text-muted">minutes</span>
         </label>
-        <p className="text-xs text-muted">Pas besoin de remplir les heures : le temps est noté dans ton agenda réel, à l’heure prévue (ou juste avant maintenant si tu l’as fait plus tôt).</p>
+        {children}
+        <p className="text-xs text-muted">Pas besoin de remplir les heures : le temps est noté dans ta journée réelle.</p>
       </div>
     </Modal>
   );

@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Play, Lock, CalendarClock, Clock, Sparkles, Check, X } from 'lucide-react';
 import type { Task } from '@/db/types';
-import { Checkbox, Chip } from '@/ui/kit';
+import { Chip } from '@/ui/kit';
 import { useLife, useTimer } from '@/db/hooks';
-import { acceptTask, completeTask, deleteTask, reopenTask } from '@/db/actions';
+import { acceptTask, deleteTask } from '@/db/actions';
+import { TaskCheck } from './BlockDone';
 import { blockingDeps, breadcrumb } from '@/domain/tree';
 import { useUI } from './UIProvider';
 import { dayKey, fmt, minutesLabel } from '@/lib/util';
@@ -27,7 +28,7 @@ export default function TaskRow({ task, showPath = true, compact }: { task: Task
         {task.suggested ? (
           <span className="grid h-[26px] w-[26px] place-items-center text-accent"><Sparkles size={18} /></span>
         ) : (
-          <Checkbox checked={done} onChange={() => (done ? reopenTask(task.id) : completeTask(task.id))} color={cat?.color} />
+          <TaskCheck task={task} color={cat?.color} />
         )}
       </div>
       <button className="min-w-0 flex-1 text-left" onClick={() => ui.editTask(task)}>

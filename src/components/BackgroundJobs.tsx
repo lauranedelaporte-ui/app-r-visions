@@ -5,6 +5,7 @@ import { awardXp, getKV, saveSnapshots, setKV, tickPomodoro, unlockBadges } from
 import { emit } from '@/lib/events';
 import { chime, notify, buzz } from '@/lib/feedback';
 import { dayKey } from '@/lib/util';
+import { autoSyncGoogle } from '@/lib/google';
 
 /** Tâches de fond : badges, missions, instantanés de progression, Pomodoro, rappels. */
 export default function BackgroundJobs() {
@@ -52,6 +53,15 @@ export default function BackgroundJobs() {
       await setKV('lastSnapshot', today);
     })();
   }, [d.goals, progress]);
+
+  // Google Agenda : synchro automatique à l'ouverture, au retour sur l'app et toutes les 15 min
+  useEffect(() => {
+    const t = setTimeout(() => void autoSyncGoogle(0), 1500);
+    const id = setInterval(() => void autoSyncGoogle(), 15 * 60000);
+    const onVis = () => { if (!document.hidden) void autoSyncGoogle(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
 
   // Pomodoro : avance les phases même après une fermeture de l'app
   useEffect(() => {
