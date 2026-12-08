@@ -193,11 +193,25 @@ async function push(t: string) {
 
 async function writeMeta(changed: string[]) {
   if (!changed.length) return;
+  // On repart de la meta en ligne : un appareil resté en veille ne doit pas
+  // republier ses anciennes empreintes pour les tables qu'il n'a pas envoyées.
+  const snap = await metaDoc().get();
+  const remote = snap.exists ? ((snap.data() as unknown as Meta).tables ?? {}) : {};
   const tables: Record<string, Known> = {};
-  for (const t of TABLES) if (known[t]) tables[t] = { h: known[t].h, n: known[t].n, at: known[t].at };
+  for (const t of TABLES) {
+    const k = changed.includes(t) || !remote[t] ? known[t] : remote[t];
+    if (k) tables[t] = { h: k.h, n: k.n, at: k.at };
+  }
   const meta: Meta = { v: 1, updatedAt: new Date().toISOString(), device, tables };
   await metaDoc().set(meta as unknown as Record<string, unknown>);
   saveState();
+  // tables changées ailleurs pendant notre absence : on les récupère maintenant
+  let again = false;
+  for (const t of TABLES) {
+    if (changed.includes(t) || !remote[t] || remote[t].h === known[t]?.h) continue;
+    if ((await reconcile(t, remote[t], known[t])) === 'push') { dirty.add(t); again = true; }
+  }
+  if (again) { saveState(); schedule(); }
 }
 
 /** Compare une table locale avec sa version distante et agit (télécharger / envoyer / fusionner). */
@@ -211,7 +225,8 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   const localChanged = last?.h !== local.h;
   const remoteChanged = last?.h !== remote.h;
   const rows = await fetchRemote(t, remote);
-  if (!rows) return localChanged ? 'push' : 'none';
+  // illisible pour l'instant : on n'écrase jamais l'en-ligne avec une table vide
+  if (!rows) return localChanged && local.json !== '[]' ? 'push' : 'none';
   if (remoteChanged && (!localChanged || local.json === '[]')) {
     await writeRows(t, rows);
     known[t] = { ...remote };
