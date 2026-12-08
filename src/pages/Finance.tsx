@@ -106,19 +106,20 @@ export default function Finance() {
           {checkpoints.length > 0 && (
             <Card>
               <Section title="🪜 Paliers de cette cagnotte">
-                <p className="mb-3 text-sm text-muted">Chaque palier lit le montant ci-dessus : rien à saisir en double.</p>
+                <p className="mb-3 text-sm text-muted">Chaque palier lit les chiffres ci-dessus (valeur actuelle ou total versé) : rien à saisir en double.</p>
                 <div className="grid gap-2">
                   {checkpoints.map((c) => {
                     const t = c.targetValue ?? 0;
-                    const ok = t > 0 && current >= t;
+                    const v = c.financeMetric === 'invested' ? invested : current;
+                    const ok = t > 0 && v >= t;
                     return (
                       <Link key={c.id} to={`/objectifs/${c.id}`} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 hover:border-accent">
                         <span className="text-lg">{ok ? '✅' : '⏳'}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-bold">{c.title}</span>
-                          <span className="text-xs text-muted">{euros(t)}{c.targetDate ? ` d’ici ${fmt(c.targetDate, 'd MMM yyyy')}` : ''}</span>
+                          <span className="text-xs text-muted">{euros(t)}{c.financeMetric === 'invested' ? ' versés' : ''}{c.targetDate ? ` d’ici ${fmt(c.targetDate, 'd MMM yyyy')}` : ''}</span>
                         </span>
-                        <span className="w-24 shrink-0"><ProgressBar value={t > 0 ? Math.min(1, current / t) : 0} color={goal.color ?? '#eab308'} /></span>
+                        <span className="w-24 shrink-0"><ProgressBar value={t > 0 ? Math.min(1, v / t) : 0} color={goal.color ?? '#eab308'} /></span>
                       </Link>
                     );
                   })}

@@ -69,6 +69,8 @@ export interface Goal {
   isFinance?: boolean;
   /** Palier : la quantité suit le montant d'un autre objectif financier (cagnotte) au lieu d'une saisie manuelle. */
   financeSourceId?: ID;
+  /** Ce que lit le palier : la valeur de la cagnotte (défaut) ou le total versé (ce qui ne dépend que de moi). */
+  financeMetric?: 'value' | 'invested';
   // motivation
   why?: Record<string, string>;
   whyQuote?: string;

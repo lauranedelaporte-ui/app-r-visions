@@ -112,7 +112,19 @@ export default function GoalEditor({ draft, onClose, onSaved }: { draft: GoalDra
                       {financeGoals.map((f) => <option key={f.id} value={f.id}>Suivre le montant de « {f.emoji ? f.emoji + ' ' : ''}{f.title} »</option>)}
                     </select>
                   </Field>
-                  {g.financeSourceId && <p className="mt-1 text-xs text-muted">La progression se met à jour toute seule avec les versements et relevés saisis dans Finances.</p>}
+                  {g.financeSourceId && (
+                    <>
+                      <div className="mt-2">
+                        <Field label="Ce que mesure ce palier">
+                          <select className="input" value={g.financeMetric ?? 'value'} onChange={(e) => set({ financeMetric: e.target.value === 'invested' ? 'invested' : undefined })}>
+                            <option value="value">La valeur de la cagnotte (avec gains et pertes)</option>
+                            <option value="invested">Le total que j’ai versé (ne dépend que de moi)</option>
+                          </select>
+                        </Field>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">La progression se met à jour toute seule avec les versements et relevés saisis dans Finances.</p>
+                    </>
+                  )}
                 </div>
               )}
             </div>

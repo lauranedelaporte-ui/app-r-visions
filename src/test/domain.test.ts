@@ -97,6 +97,15 @@ describe('méthodes de progression', () => {
     expect(p.done).toBe(3000);
     expect(p.ratio).toBe(0.5);
   });
+  it('palier « total versé » : une baisse de valeur ne fait pas reculer le palier', () => {
+    const pot = goal({ id: 'pea', isFinance: true, method: 'quantity', targetValue: 169500 });
+    const step = goal({ id: 'v27', method: 'quantity', targetValue: 4633, financeSourceId: 'pea', financeMetric: 'invested' });
+    const c = [
+      { id: '1', goalId: 'pea', date: '2027-01-01', kind: 'deposit' as const, amount: 4633, createdAt: '1' },
+      { id: '2', goalId: 'pea', date: '2027-12-31', kind: 'valuation' as const, amount: 4100, createdAt: '2' },
+    ];
+    expect(computeProgress(step, { ...ctxOf([pot, step], [], []), contributions: c }).ratio).toBe(1);
+  });
 });
 
 describe('prévu vs réel', () => {

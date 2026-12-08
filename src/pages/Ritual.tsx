@@ -23,7 +23,7 @@ function PriorityPicker({ day, max = 3 }: { day: Date; max?: number }) {
   const { d, graph } = useLife();
   const k = dayKey(day);
   const [quick, setQuick] = useState('');
-  const open = useMemo(() => d.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested).sort((a, b) => taskScore(b, day) - taskScore(a, day)), [d.tasks, day]);
+  const open = useMemo(() => d.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !(t.startDate && t.startDate > k)).sort((a, b) => taskScore(b, day) - taskScore(a, day)), [d.tasks, day]);
   const chosen = open.filter((t) => t.plannedDate === k);
   const others = open.filter((t) => t.plannedDate !== k).slice(0, 12);
   const toggle = (t: Task) => updateTask(t.id, { plannedDate: t.plannedDate === k ? undefined : k });
