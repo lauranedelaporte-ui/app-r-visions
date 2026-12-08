@@ -19,6 +19,7 @@ export default function GoalEditor({ draft, onClose, onSaved }: { draft: GoalDra
     setReason('');
   }, [draft]);
   const exclude = useMemo(() => (g.id ? subtreeIds(graph, g.id) : undefined), [g.id, graph]);
+  const financeGoals = useMemo(() => d.goals.filter((x) => x.isFinance && !x.suggested && x.id !== g.id), [d.goals, g.id]);
   if (!draft) return null;
   const set = (p: Partial<Goal>) => setG((x) => ({ ...x, ...p }));
 
@@ -91,12 +92,29 @@ export default function GoalEditor({ draft, onClose, onSaved }: { draft: GoalDra
           </Field>
           {g.method === 'quantity' && (
             <div className="grid grid-cols-3 gap-2">
-              <Field label="Actuel"><input type="number" className="input" value={g.currentValue ?? ''} onChange={(e) => set({ currentValue: Number(e.target.value) })} /></Field>
+              {g.financeSourceId ? (
+                <Field label="Actuel"><input className="input" disabled value="montant de la cagnotte" /></Field>
+              ) : (
+                <Field label="Actuel"><input type="number" className="input" value={g.currentValue ?? ''} onChange={(e) => set({ currentValue: Number(e.target.value) })} /></Field>
+              )}
               <Field label="Cible"><input type="number" className="input" value={g.targetValue ?? ''} onChange={(e) => set({ targetValue: Number(e.target.value) })} /></Field>
               <Field label="Unité"><input className="input" value={g.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="€, km, pages…" /></Field>
-              <div className="col-span-3">
-                <Toggle checked={!!g.isFinance} onChange={(isFinance) => set({ isFinance, unit: isFinance ? '€' : g.unit })} label="Objectif financier (versements et valorisations dans le module Finances)" />
-              </div>
+              {!g.financeSourceId && (
+                <div className="col-span-3">
+                  <Toggle checked={!!g.isFinance} onChange={(isFinance) => set({ isFinance, unit: isFinance ? '€' : g.unit })} label="Objectif financier (versements et valorisations dans le module Finances)" />
+                </div>
+              )}
+              {!g.isFinance && financeGoals.length > 0 && (
+                <div className="col-span-3">
+                  <Field label="Palier d’une cagnotte (optionnel)">
+                    <select className="input" value={g.financeSourceId ?? ''} onChange={(e) => set({ financeSourceId: e.target.value || undefined, unit: e.target.value ? '€' : g.unit })}>
+                      <option value="">Non : je saisis la valeur moi-même</option>
+                      {financeGoals.map((f) => <option key={f.id} value={f.id}>Suivre le montant de « {f.emoji ? f.emoji + ' ' : ''}{f.title} »</option>)}
+                    </select>
+                  </Field>
+                  {g.financeSourceId && <p className="mt-1 text-xs text-muted">La progression se met à jour toute seule avec les versements et relevés saisis dans Finances.</p>}
+                </div>
+              )}
             </div>
           )}
           {g.method === 'duration' && (

@@ -67,6 +67,8 @@ export interface Goal {
   emoji?: string;
   identityIds?: ID[];
   isFinance?: boolean;
+  /** Palier : la quantité suit le montant d'un autre objectif financier (cagnotte) au lieu d'une saisie manuelle. */
+  financeSourceId?: ID;
   // motivation
   why?: Record<string, string>;
   whyQuote?: string;

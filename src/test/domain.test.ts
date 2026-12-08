@@ -89,6 +89,14 @@ describe('méthodes de progression', () => {
     ];
     expect(financeCurrent(g, c)).toBe(4500);
   });
+  it('palier : suit le montant réel de la cagnotte', () => {
+    const pot = goal({ id: 'pot', isFinance: true, method: 'quantity', targetValue: 20000 });
+    const step = goal({ id: 'p27', method: 'quantity', targetValue: 6000, financeSourceId: 'pot' });
+    const c = [{ id: '1', goalId: 'pot', date: '2027-01-01', kind: 'valuation' as const, amount: 3000, createdAt: '1' }];
+    const p = computeProgress(step, { ...ctxOf([pot, step], [], []), contributions: c });
+    expect(p.done).toBe(3000);
+    expect(p.ratio).toBe(0.5);
+  });
 });
 
 describe('prévu vs réel', () => {

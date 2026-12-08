@@ -87,7 +87,9 @@ export function computeProgress(goal: Goal, ctx: ProgressCtx, depth = 0): Progre
       return finish({ ratio: r, capped: clamp(r), done, total: kids.length, label: `${done} / ${kids.length} sous-objectifs` });
     }
     case 'quantity': {
-      const cur = goal.isFinance ? financeCurrent(goal, ctx.contributions) : goal.currentValue ?? 0;
+      // Palier relié à une cagnotte : on lit le montant réel de la cagnotte, pas une saisie à part
+      const src = goal.financeSourceId ? ctx.graph.goalById.get(goal.financeSourceId) : undefined;
+      const cur = src ? financeCurrent(src, ctx.contributions) : goal.isFinance ? financeCurrent(goal, ctx.contributions) : goal.currentValue ?? 0;
       const target = goal.targetValue ?? 0;
       const r = target > 0 ? cur / target : 0;
       return finish({ ratio: r, capped: clamp(r), done: cur, total: target, unit: goal.unit, label: `${fmtN(cur)} / ${fmtN(target)} ${goal.unit ?? ''}`.trim() });

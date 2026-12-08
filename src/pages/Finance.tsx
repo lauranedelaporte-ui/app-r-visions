@@ -32,6 +32,7 @@ export default function Finance() {
   const invested = goal ? financeInvested(goal.id, d.contributions) : 0;
   const hasValuation = list.some((c) => c.kind === 'valuation');
   const target = goal?.targetValue ?? 0;
+  const checkpoints = useMemo(() => (goal ? d.goals.filter((g) => g.financeSourceId === goal.id && !g.suggested && g.status !== 'abandoned').sort((a, b) => (a.targetDate ?? '9').localeCompare(b.targetDate ?? '9') || (a.targetValue ?? 0) - (b.targetValue ?? 0)) : []), [d.goals, goal]);
 
   // Moyenne réelle des versements nets sur les 6 derniers mois (sert de valeur par défaut, modifiable)
   const sixAgo = dayKey(addMonths(new Date(), -6));
@@ -101,6 +102,30 @@ export default function Finance() {
               <Stat emoji="🎯" label="Reste à atteindre" value={target ? euros(Math.max(0, target - current)) : '—'} sub={target ? `cible ${euros(target)}` : 'définis une cible'} />
             </div>
           </Card>
+
+          {checkpoints.length > 0 && (
+            <Card>
+              <Section title="🪜 Paliers de cette cagnotte">
+                <p className="mb-3 text-sm text-muted">Chaque palier lit le montant ci-dessus : rien à saisir en double.</p>
+                <div className="grid gap-2">
+                  {checkpoints.map((c) => {
+                    const t = c.targetValue ?? 0;
+                    const ok = t > 0 && current >= t;
+                    return (
+                      <Link key={c.id} to={`/objectifs/${c.id}`} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 hover:border-accent">
+                        <span className="text-lg">{ok ? '✅' : '⏳'}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-bold">{c.title}</span>
+                          <span className="text-xs text-muted">{euros(t)}{c.targetDate ? ` d’ici ${fmt(c.targetDate, 'd MMM yyyy')}` : ''}</span>
+                        </span>
+                        <span className="w-24 shrink-0"><ProgressBar value={t > 0 ? Math.min(1, current / t) : 0} color={goal.color ?? '#eab308'} /></span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </Section>
+            </Card>
+          )}
 
           <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
             <Card>
