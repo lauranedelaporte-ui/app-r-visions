@@ -43,6 +43,21 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
     <Modal open onClose={onClose} title={b.id ? (readOnly ? '📅 Événement Google' : 'Bloc prévu') : 'Planifier un bloc'} footer={
       <>
         {b.id && !readOnly && <button className="btn-ghost mr-auto text-bad" onClick={async () => { await deleteBlock(b.id!); if (b.externalId && googleReady()) await deleteGoogleEvent(b).catch(() => {}); onClose(); }}><Trash2 size={16} /> Supprimer</button>}
+        {b.id && readOnly && (
+          <button className="btn-ghost mr-auto text-bad" onClick={async () => {
+            const once = !!b.externalId?.includes('_'); // occurrence d'un événement qui se répète
+            if (!(await ask(`Supprimer « ${b.title} » de ton Google Agenda${once ? ' (seulement ce jour-là)' : ''} ?`, { danger: true, ok: 'Supprimer' }))) return;
+            try {
+              if (!googleReady()) throw new Error('Google Agenda n’est pas connecté ici.');
+              await deleteGoogleEvent(b);
+              await deleteBlock(b.id!);
+              toast('Supprimé de ton agenda ✓', 'good');
+              onClose();
+            } catch (e) {
+              toast(`Impossible de supprimer dans Google : ${(e as Error).message}`, 'warn');
+            }
+          }}><Trash2 size={16} /> Supprimer</button>
+        )}
         {b.id && (
           <button className="btn-soft" onClick={() => { ui.start({ taskId: b.taskId, goalId: b.goalId, categoryId: b.categoryId, label: b.taskId || b.goalId ? undefined : b.title }); onClose(); }}>
             <Play size={16} /> Démarrer

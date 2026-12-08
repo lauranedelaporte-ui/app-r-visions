@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, addMonths, addWeeks, startOfMonth, startOfWeek, endOfMonth, endOfWeek } from 'date-fns';
 import { DndContext, PointerSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
 import clsx from 'clsx';
@@ -127,7 +127,19 @@ export default function Agenda() {
   const sessions = d.sessions.filter(inRange);
   const rows = comparePlanReal(blocks, sessions, graph, new Date());
   const conflicts = findConflicts(blocks);
-  const unscheduled = d.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !d.blocks.some((b) => b.taskId === t.id && new Date(b.end) > new Date()));
+  const notPlanned = d.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !d.blocks.some((b) => b.taskId === t.id && new Date(b.end) > new Date()));
+  // « À planifier » : seulement ce qui est pour maintenant (aujourd'hui, cette semaine, ce mois-ci).
+  // Les étapes lointaines (virements PEA dans des années…) et les idées « un jour » restent dans Mes tâches.
+  const soonLimit = dayKey(new Date(Math.max(endOfMonth(new Date()).getTime(), addDays(new Date(), 14).getTime())));
+  const isSoon = (t: Task) => {
+    if (t.plannedDate) return t.plannedDate <= soonLimit;
+    if (t.startDate && t.startDate > soonLimit) return false;
+    if (t.dueDate) return t.dueDate <= soonLimit;
+    return t.flexibility !== 'optional';
+  };
+  const unscheduled = notPlanned.filter(isSoon).sort((a, b) =>
+    (a.dueDate ?? a.plannedDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? '9999') || b.urgency - a.urgency || b.importance - a.importance);
+  const later = notPlanned.length - unscheduled.length;
 
   const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
   const title = view === 'day' ? fmt(cursor, 'EEEE d MMMM') : view === 'month' || view === 'heat' ? fmt(cursor, 'MMMM yyyy') : `Semaine du ${fmt(parseDay(days[0]), 'd MMM')}`;
@@ -261,10 +273,11 @@ export default function Agenda() {
                 <div className="font-black">📥 À planifier ({unscheduled.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
-              <p className="text-xs text-muted">Glisse une tâche dans l’agenda idéal pour la planifier, ou dans la colonne « Réel » pour noter que tu l’as faite. Sur iPhone : appui long puis glisse.</p>
+              <p className="text-xs text-muted">Ce qui est pour aujourd’hui, cette semaine ou ce mois-ci. Glisse une tâche dans l’agenda idéal pour la planifier, ou dans la colonne « Réel » pour noter que tu l’as faite. Sur iPhone : appui long puis glisse.</p>
               <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
                 {unscheduled.slice(0, 60).map((t) => <DraggableTask key={t.id} task={t} />)}
-                {!unscheduled.length && <p className="text-sm text-muted">Tout est planifié 🎉</p>}
+                {!unscheduled.length && <p className="text-sm text-muted">Rien d’urgent à planifier 🎉</p>}
+                {later > 0 && <Link to="/taches" className="block pt-1 text-xs font-semibold text-muted hover:text-accent">+ {later} tâche(s) pour plus tard ou « un jour » → Mes tâches</Link>}
               </div>
             </Card>
           </div>
