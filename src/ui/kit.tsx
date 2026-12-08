@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
@@ -61,18 +61,38 @@ export function ProgressRing({ value, size = 64, stroke = 8, color, children }: 
   );
 }
 
+/** Blocage du défilement de la page sous les fenêtres : compté, pour que deux fenêtres ouvertes
+ *  l'une sur l'autre ne laissent jamais la page bloquée une fois fermées. */
+let scrollLocks = 0;
+function lockScroll() {
+  scrollLocks++;
+  document.body.style.overflow = 'hidden';
+}
+function unlockScroll() {
+  scrollLocks = Math.max(0, scrollLocks - 1);
+  if (scrollLocks === 0) document.body.style.overflow = '';
+}
+/** Filet de sécurité : si aucune fenêtre n'est ouverte, la page doit pouvoir défiler. */
+export function releaseScrollIfNoDialog() {
+  if (!document.querySelector('[role="dialog"]')) {
+    scrollLocks = 0;
+    document.body.style.overflow = '';
+  }
+}
+
 export function Modal({ open, onClose, title, children, wide, footer }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', k);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       window.removeEventListener('keydown', k);
-      document.body.style.overflow = prev;
+      unlockScroll();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

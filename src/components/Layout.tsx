@@ -1,5 +1,5 @@
-import { type ReactNode, useMemo } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { Flame, Star } from 'lucide-react';
 import { NAV_GROUPS, BOTTOM_NAV } from './nav';
@@ -8,7 +8,7 @@ import { activeDays, levelInfo, streak, totalXp, wallet } from '@/domain/gamific
 import TimerPill from './TimerPill';
 import CelebrationLayer from './CelebrationLayer';
 import BackgroundJobs from './BackgroundJobs';
-import { ProgressBar } from '@/ui/kit';
+import { ProgressBar, releaseScrollIfNoDialog } from '@/ui/kit';
 import { MemoryWarning } from './CloudStatus';
 
 function TopStats() {
@@ -39,6 +39,12 @@ function TopStats() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { d } = useLife();
+  const { pathname } = useLocation();
+  // en changeant de page, la page ne doit jamais rester bloquée (sans fenêtre ouverte)
+  useEffect(() => {
+    const t = setTimeout(releaseScrollIfNoDialog, 300);
+    return () => clearTimeout(t);
+  }, [pathname]);
   return (
     <div className="min-h-full lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-bg2/60 px-3 py-5 lg:flex">
