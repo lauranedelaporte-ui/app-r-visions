@@ -9,8 +9,11 @@ import { useUI } from '@/components/UIProvider';
 import { AutoPlanDialog } from '@/components/agenda/PlannerDialogs';
 import { dayKey } from '@/lib/util';
 import { byPriority, laterBucket, taskDate, taskHorizon, type Horizon } from '@/domain/horizon';
+import { missedTasks } from '@/domain/missed';
 
-const SECTIONS: { key: Horizon; title: string; hint: string; folded?: boolean }[] = [
+type Key = Horizon | 'missed';
+const SECTIONS: { key: Key; title: string; hint: string; folded?: boolean }[] = [
+  { key: 'missed', title: '🔁 À rattraper en priorité', hint: 'Prévues ces derniers jours, pas encore faites. Elles passent avant le reste, et « Caler mes tâches » les replace en premier.' },
   { key: 'week', title: '📅 Cette semaine', hint: 'À faire d’ici dimanche (ou déjà en retard). Les plus importantes en premier.' },
   { key: 'month', title: '🗓️ Ce mois-ci', hint: 'Avant la fin du mois.' },
   { key: 'nodate', title: '📋 Sans date', hint: 'À caser quand tu as un moment. Les plus importantes en premier.' },
@@ -35,20 +38,21 @@ export default function Tasks() {
 
   const { groups, done } = useMemo(() => {
     const todo = d.tasks.filter((t) => !t.suggested && (t.status === 'todo' || t.status === 'doing'));
-    const groups = new Map<Horizon, Task[]>(SECTIONS.map((s) => [s.key, []]));
-    for (const t of todo) groups.get(taskHorizon(t, today))!.push(t);
+    const missed = missedTasks(d.tasks, d.blocks);
+    const groups = new Map<Key, Task[]>(SECTIONS.map((s) => [s.key, []]));
+    for (const t of todo) groups.get(missed.has(t.id) ? 'missed' : taskHorizon(t, today))!.push(t);
     for (const [k, list] of groups) list.sort(k === 'later' ? (a, b) => (taskDate(a) ?? '').localeCompare(taskDate(b) ?? '') : byPriority);
     const done = d.tasks.filter((t) => t.status === 'done' && t.completedAt && differenceInCalendarDays(new Date(), new Date(t.completedAt)) <= 7)
       .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
     return { groups, done };
-  }, [d.tasks, today]);
+  }, [d.tasks, d.blocks, today]);
 
   const add = () => {
     ui.editTask({ title: title.trim() || undefined });
     setTitle('');
   };
-  const count = (k: Horizon) => groups.get(k)!.length;
-  const soon = count('week') + count('month') + count('nodate');
+  const count = (k: Key) => groups.get(k)!.length;
+  const soon = count('missed') + count('week') + count('month') + count('nodate');
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const list = (ts: Task[]) => <Card className="space-y-1">{ts.map((t) => <TaskRow key={t.id} task={t} />)}</Card>;
 

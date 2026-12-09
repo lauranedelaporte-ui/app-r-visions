@@ -360,3 +360,25 @@ describe('planification : échéances lointaines', () => {
     expect(r.unplaceable).toEqual([]);
   });
 });
+
+import { missedTasks } from '@/domain/missed';
+describe('tâches à rattraper', () => {
+  const now = new Date('2026-12-09T15:00:00');
+  it('créneau passé cette semaine sans nouveau créneau, ou date dépassée', () => {
+    const a = task({ title: 'Appeler la banque (frais)' });
+    const b = task({ title: 'Refaire mes ongles', plannedDate: '2026-12-08' });
+    const c = task({ title: 'Payer mon amende', plannedDate: '2026-12-08' });
+    const old = task({ title: 'Ranger le garage' });
+    const blocks = [
+      block({ title: '📞 Appeler Euromaster (pneus) + la banque (frais)', start: '2026-12-08T17:00:00', min: 30 }),
+      block({ title: 'Payer mon amende', start: '2026-12-10T09:00:00', min: 15 }), // recalée demain
+      block({ title: 'Ranger le garage', start: '2026-11-20T10:00:00', min: 60 }), // trop ancien
+    ];
+    expect([...missedTasks([a, b, c, old], blocks, now)].sort()).toEqual([a.id, b.id].sort());
+  });
+  it('passent en premier dans la planification', () => {
+    const big = task({ title: 'Important', importance: 3, urgency: 3 });
+    const m = task({ title: 'Oubliée', importance: 1, urgency: 1 });
+    expect(orderTasks([big, m], now, new Set([m.id])).map((t) => t.title)).toEqual(['Oubliée', 'Important']);
+  });
+});

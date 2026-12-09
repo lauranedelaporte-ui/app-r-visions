@@ -11,6 +11,7 @@ import type { ID, PlanBlock, Task, Habit } from '@/db/types';
 import type { DayAvailability } from './settings';
 import { dayKey, parseDay } from '@/lib/util';
 import { minutesOf } from './time';
+import { missedTasks } from './missed';
 
 export interface SchedSettings {
   availability: DayAvailability[];
@@ -52,8 +53,9 @@ interface Interval {
 const MIN = 60000;
 const DEFAULT_ESTIMATE = 30;
 
-export function taskScore(t: Task, today: Date): number {
+export function taskScore(t: Task, today: Date, missed?: Set<ID>): number {
   let score = t.importance * 10 + t.urgency * 6;
+  if (missed?.has(t.id)) score += 60;
   if (t.flexibility === 'fixed') score += 15;
   if (t.flexibility === 'optional') score -= 15;
   if (t.dueDate) {
@@ -67,9 +69,9 @@ export function taskScore(t: Task, today: Date): number {
 }
 
 /** Tri topologique (dépendances d'abord), puis par score décroissant. */
-export function orderTasks(tasks: Task[], today: Date): Task[] {
+export function orderTasks(tasks: Task[], today: Date, missed?: Set<ID>): Task[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const sorted = [...tasks].sort((a, b) => taskScore(b, today) - taskScore(a, today));
+  const sorted = [...tasks].sort((a, b) => taskScore(b, today, missed) - taskScore(a, today, missed));
   const out: Task[] = [];
   const state = new Map<ID, 0 | 1 | 2>();
   const visit = (t: Task) => {
@@ -186,7 +188,9 @@ export function schedule(input: ScheduleInput): SchedResult {
 
   // les idées « un jour » (optionnelles, sans date) restent dans la liste : on ne les impose pas dans l'agenda
   const open = input.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !(t.flexibility === 'optional' && !t.dueDate));
-  const ordered = orderTasks(open, today);
+  // prévues ces derniers jours et pas faites : on les rattrape en premier
+  const missed = missedTasks(input.tasks, input.blocks, now);
+  const ordered = orderTasks(open, today, missed);
   const taskEndDay = new Map<ID, number>(); // index du jour où la tâche se termine (pour les dépendances)
   for (const b of futureBlocks) if (b.taskId) {
     const i = dayIdx.get(dayKey(new Date(b.start)));
