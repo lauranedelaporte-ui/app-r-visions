@@ -402,3 +402,54 @@ describe('ordre choisi à la main', () => {
     expect(orderTasks([a, b], new Date(), undefined, new Map([[b.id, 0], [a.id, 1]])).map((t) => t.title)).toEqual(['B', 'A']);
   });
 });
+
+import { searchAll, norm } from '@/domain/search';
+describe('recherche agenda + tâches', () => {
+  const now = new Date('2026-12-09T12:00:00Z');
+  it('trouve sans accents ni majuscules, à venir d’abord', () => {
+    const blocks = [
+      block({ id: 'p', title: 'Appeler Euromaster', start: '2026-12-01T10:00:00Z', min: 15 }),
+      block({ id: 'f2', title: 'Pneus chez Euromaster', start: '2026-12-19T10:00:00Z', min: 60 }),
+      block({ id: 'f1', title: 'Réparer pneus EUROMASTER', start: '2026-12-09T16:00:00Z', min: 60 }),
+      block({ id: 'x', title: 'Cours', start: '2026-12-09T08:00:00Z', min: 120 }),
+    ];
+    const tasks = [task({ id: 'd', title: 'Appeler Euromaster', status: 'done' }), task({ id: 'o', title: 'Faire réparer mes pneus chez Euromaster' })];
+    const r = searchAll('éuromaster', tasks, blocks, now);
+    expect(r.blocks.map((b) => b.id)).toEqual(['f1', 'f2', 'p']);
+    expect(r.tasks.map((t) => t.id)).toEqual(['o', 'd']);
+    expect(searchAll('pneus euromaster', tasks, blocks, now).blocks.map((b) => b.id)).toEqual(['f1', 'f2']);
+    expect(searchAll('  ', tasks, blocks, now).blocks).toEqual([]);
+    expect(norm('Été')).toBe('ete');
+  });
+});
+
+import { totalsByCategory, totalIn } from '@/domain/income';
+describe('revenus par catégorie', () => {
+  const book = {
+    categories: [{ id: 'v', name: 'Vinted' }, { id: 'j', name: 'Job' }, { id: 'a', name: 'Autre' }],
+    entries: [
+      { id: '1', date: '2026-12-09', amount: 30, categoryId: 'v' },
+      { id: '2', date: '2026-12-02', amount: 15, categoryId: 'v' },
+      { id: '3', date: '2026-11-20', amount: 200, categoryId: 'j' },
+      { id: '4', date: '2025-06-01', amount: 50, categoryId: 'a' },
+      { id: '5', date: '2026-12-20', amount: 99, categoryId: 'v' },
+    ],
+  };
+  it('totalise par période sans compter le futur', () => {
+    const m = totalsByCategory(book, 'month', '2026-12-09');
+    expect(m[0]).toMatchObject({ total: 45, count: 2 });
+    expect(m.find((r) => r.category.id === 'j')?.total).toBe(0);
+    expect(totalIn(book, 'year', '2026-12-09')).toBe(245);
+    expect(totalIn(book, 'all', '2026-12-09')).toBe(295);
+  });
+});
+
+import { lostRows } from '@/lib/syncmerge';
+describe('synchro : jamais effacer ce qui n’a pas été supprimé ici', () => {
+  it('récupère les lignes perdues, laisse partir les vraies suppressions', () => {
+    const remote = [{ id: 'a' }, { id: 'euromaster' }, { id: 'supprimé' }];
+    const local = [{ id: 'a' }, { id: 'nouveau' }];
+    expect(lostRows('blocks', local, remote, { supprimé: 1 }).map((r) => r.id)).toEqual(['euromaster']);
+    expect(lostRows('kv', [{ key: 'x' }], [{ key: 'x' }, { key: 'y' }]).map((r) => r.key)).toEqual(['y']);
+  });
+});

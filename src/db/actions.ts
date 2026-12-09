@@ -17,6 +17,7 @@ import type { GoalProposal } from '@/domain/breakdown';
 import { DEFAULT_CATEGORIES, STATUS_LABEL } from '@/domain/constants';
 import { sessionsForBlock, UNLINKED } from '@/domain/time';
 import { horizonDay, occurrencesBetween, RECURRING_KEY, type RecurringBlock } from '@/domain/recurring';
+import { EMPTY_BOOK, INCOME_KEY, type IncomeBook, type IncomeCategory, type IncomeEntry } from '@/domain/income';
 import { differenceInCalendarDays } from 'date-fns';
 import { parseDay } from '@/lib/util';
 
@@ -648,6 +649,63 @@ export async function addContribution(c: Omit<Contribution, 'id' | 'createdAt'>)
 }
 export async function deleteContribution(id: ID) {
   await db.contributions.delete(id);
+}
+
+// ─────────────────────────── Revenus ───────────────────────────
+
+export async function getIncomeBook(): Promise<IncomeBook> {
+  return getKV<IncomeBook>(INCOME_KEY, EMPTY_BOOK);
+}
+
+/** Premier passage : quelques catégories de départ, et les ventes déjà notées dans la cagnotte Vinted. */
+export async function ensureIncomeBook() {
+  if (await db.kv.get(INCOME_KEY)) return;
+  const goals = await db.goals.toArray();
+  const vinted = goals.find((g) => g.isFinance && /vinted/i.test(g.title));
+  const vintedCat: IncomeCategory = { id: uid(), name: 'Vinted', emoji: '👗', goalId: vinted?.id };
+  const book: IncomeBook = {
+    categories: [vintedCat, { id: uid(), name: 'Job / salaire', emoji: '💼' }, { id: uid(), name: 'Autre', emoji: '✨' }],
+    entries: [],
+  };
+  if (vinted) {
+    const cs = await db.contributions.where('goalId').equals(vinted.id).toArray();
+    book.entries = cs
+      .filter((c) => c.kind === 'deposit')
+      .map((c) => ({ id: uid(), date: c.date, amount: c.amount, categoryId: vintedCat.id, note: c.note, contributionId: c.id }));
+  }
+  await setKV(INCOME_KEY, book);
+}
+
+export async function addIncome(e: Omit<IncomeEntry, 'id' | 'contributionId'>) {
+  const book = await getIncomeBook();
+  const cat = book.categories.find((c) => c.id === e.categoryId);
+  let contributionId: ID | undefined;
+  if (cat?.goalId && (await db.goals.get(cat.goalId))) {
+    contributionId = uid();
+    await db.contributions.add({ id: contributionId, goalId: cat.goalId, date: e.date, kind: 'deposit', amount: e.amount, note: e.note || `Revenu : ${cat.name}`, createdAt: nowIso() });
+  }
+  await setKV(INCOME_KEY, { ...book, entries: [...book.entries, { ...e, id: uid(), contributionId }] });
+}
+
+export async function deleteIncome(id: ID) {
+  const book = await getIncomeBook();
+  const e = book.entries.find((x) => x.id === id);
+  if (e?.contributionId) await db.contributions.delete(e.contributionId);
+  await setKV(INCOME_KEY, { ...book, entries: book.entries.filter((x) => x.id !== id) });
+}
+
+export async function saveIncomeCategory(c: Omit<IncomeCategory, 'id'> & { id?: ID }) {
+  const book = await getIncomeBook();
+  const cats = c.id ? book.categories.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) : [...book.categories, { ...c, id: uid() }];
+  await setKV(INCOME_KEY, { ...book, categories: cats });
+}
+
+/** Retire une catégorie vide (une catégorie qui a des revenus se renomme plutôt). */
+export async function deleteIncomeCategory(id: ID): Promise<boolean> {
+  const book = await getIncomeBook();
+  if (book.entries.some((e) => e.categoryId === id)) return false;
+  await setKV(INCOME_KEY, { ...book, categories: book.categories.filter((c) => c.id !== id) });
+  return true;
 }
 
 // ─────────────────────────── Projets ───────────────────────────

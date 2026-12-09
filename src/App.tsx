@@ -16,6 +16,7 @@ const GoalDetail = lazy(() => import('@/pages/GoalDetail'));
 const Projects = lazy(() => import('@/pages/Projects'));
 const Tasks = lazy(() => import('@/pages/Tasks'));
 const Gifts = lazy(() => import('@/pages/Gifts'));
+const Income = lazy(() => import('@/pages/Income'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
 const Agenda = lazy(() => import('@/pages/Agenda'));
 const TimerPage = lazy(() => import('@/pages/TimerPage'));
@@ -96,6 +97,7 @@ export default function App() {
               <Route path="/vision" element={<Vision />} />
               <Route path="/evolution" element={<Evolution />} />
               <Route path="/finances" element={<Finance />} />
+              <Route path="/revenus" element={<Income />} />
               <Route path="/progression" element={<Rewards />} />
               <Route path="/assistant" element={<Assistant />} />
               <Route path="/reglages" element={<SettingsPage />} />

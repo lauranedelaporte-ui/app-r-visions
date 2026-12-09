@@ -18,6 +18,7 @@ import Dexie from 'dexie';
 import { db, DATA_TABLES } from '@/db/db';
 import { local } from './util';
 import { capability, type DocRef, type HostDB, type HostUser } from './host';
+import { lostRows } from './syncmerge';
 
 const CHUNK = 40_000; // caractères par morceau : < 256 Kio même dans le pire cas d'échappement
 const TABLES: string[] = [...DATA_TABLES, 'files'];
@@ -55,6 +56,8 @@ interface Known {
   n: number;
   at: number;
   ch?: string[];
+  /** Nombre de lignes à la dernière synchro (gardé seulement sur cet appareil). */
+  rows?: number;
 }
 interface Meta {
   v: number;
@@ -87,7 +90,45 @@ function loadState(uid: string): Record<string, Known> {
 }
 function saveState() {
   local.set(stateKey(base), JSON.stringify(known));
+  saveTombs();
 }
+
+/*
+ * Suppressions faites sur CET appareil (« pierres tombales »).
+ * Une ligne présente en ligne mais absente ici n'est retirée de l'en-ligne que si elle a
+ * vraiment été supprimée ici. Sinon (base locale vidée par le navigateur, appareil resté
+ * longtemps hors ligne…), on la récupère au lieu d'effacer celle des autres appareils.
+ */
+const TOMB_DAYS = 60;
+let tombs: Record<string, Record<string, number>> = {};
+let applyingRemote = 0;
+const tombKey = () => `lifeos-tombs-${base}`;
+function loadTombs() {
+  try {
+    tombs = JSON.parse(local.get(tombKey()) ?? '{}');
+  } catch {
+    tombs = {};
+  }
+  const limit = Date.now() - TOMB_DAYS * 86400000;
+  for (const t of Object.keys(tombs)) for (const id of Object.keys(tombs[t])) if (tombs[t][id] < limit) delete tombs[t][id];
+}
+function saveTombs() {
+  if (base) local.set(tombKey(), JSON.stringify(tombs));
+}
+function watchDeletes() {
+  for (const t of TABLES) {
+    const table = db.table(t);
+    table.hook('deleting', (pk) => {
+      if (applyingRemote) return;
+      (tombs[t] ??= {})[String(pk)] = Date.now();
+    });
+    table.hook('creating', (pk) => {
+      if (pk != null && tombs[t]) delete tombs[t][String(pk)];
+    });
+  }
+}
+
+
 
 function hash(s: string): string {
   let h = 0x811c9dc5;
@@ -128,8 +169,9 @@ async function readRows(t: string): Promise<Row[]> {
 }
 
 async function serialize(t: string) {
-  const json = JSON.stringify(await readRows(t));
-  return { json, h: hash(json) };
+  const rows = await readRows(t);
+  const json = JSON.stringify(rows);
+  return { json, h: hash(json), rows };
 }
 
 async function writeRows(t: string, rows: Row[]) {
@@ -141,10 +183,15 @@ async function writeRows(t: string, rows: Row[]) {
     if (key) rows = rows.map((r) => (r.key === 'settings' ? { ...r, value: { ...(r.value as Row), ai: { ...((r.value as Row).ai as Row), apiKey: key } } } : r));
   }
   const table = db.table(t);
-  await db.transaction('rw', table, async () => {
-    await table.clear();
-    await table.bulkPut(rows);
-  });
+  applyingRemote++;
+  try {
+    await db.transaction('rw', table, async () => {
+      await table.clear();
+      await table.bulkPut(rows);
+    });
+  } finally {
+    applyingRemote--;
+  }
 }
 
 const keyOf = (t: string) => (t === 'kv' ? 'key' : 'id');
@@ -183,7 +230,7 @@ async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: b
 }
 
 async function push(t: string) {
-  const { json, h } = await serialize(t);
+  const { json, h, rows } = await serialize(t);
   const prev = known[t];
   if (prev && prev.h === h) return false;
   const parts: string[] = [];
@@ -194,7 +241,7 @@ async function push(t: string) {
   // deux versions quand deux appareils envoyaient en même temps.
   for (let i = 0; i < parts.length; i++) await chunkDoc(t, i).set({ t, i, s: parts[i] });
   for (let i = parts.length; i < (prev?.n ?? 0); i++) await chunkDoc(t, i).delete();
-  known[t] = { h, n: parts.length, at: Date.now(), ch };
+  known[t] = { h, n: parts.length, at: Date.now(), ch, rows: rows.length };
   return true;
 }
 
@@ -226,7 +273,7 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   const local = await serialize(t);
   if (!remote) return local.json === '[]' ? 'none' : 'push';
   if (remote.h === local.h) {
-    known[t] = { ...remote };
+    known[t] = { ...remote, rows: local.rows.length };
     return 'none';
   }
   const localChanged = last?.h !== local.h;
@@ -238,27 +285,48 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   if (!got.exact) {
     // version en ligne mélangée mais lisible : on garde tout (ce qui est ici l'emporte)
     // et on renvoie une version propre, au lieu de rester bloqué avec un agenda vide.
-    await writeRows(t, local.json === '[]' ? rows : merge(t, JSON.parse(local.json), rows));
-    known[t] = { ...remote };
+    await writeRows(t, local.json === '[]' ? rows : mergeKeep(t, local.rows, rows));
+    known[t] = { ...remote, rows: rows.length };
     return 'push';
   }
   if (!last) {
     // premier passage sur cet appareil : on part de l'en-ligne et on ajoute ce qui n'existe qu'ici
-    const merged = local.json === '[]' ? rows : merge(t, rows, JSON.parse(local.json));
+    const merged = local.json === '[]' ? rows : merge(t, rows, local.rows);
     await writeRows(t, merged);
-    known[t] = { ...remote };
+    known[t] = { ...remote, rows: rows.length };
     return merged.length > rows.length ? 'push' : 'none';
   }
   if (remoteChanged && (!localChanged || local.json === '[]')) {
     await writeRows(t, rows);
-    known[t] = { ...remote };
+    known[t] = { ...remote, rows: rows.length };
     return 'none';
   }
-  if (localChanged && !remoteChanged) return 'push';
+  if (localChanged && !remoteChanged) {
+    // Changé seulement ici : on envoie, mais sans jamais effacer en ligne des lignes
+    // qui n'ont pas été supprimées sur cet appareil.
+    const lost = lostRows(t, local.rows, rows, tombs[t]);
+    if (lost.length) await writeRows(t, [...local.rows, ...lost]);
+    known[t] = { ...remote, rows: rows.length };
+    return 'push';
+  }
   // modifiés des deux côtés : fusion élément par élément
-  await writeRows(t, merge(t, JSON.parse(local.json), rows));
-  known[t] = { ...remote };
+  await writeRows(t, mergeKeep(t, local.rows, rows));
+  known[t] = { ...remote, rows: rows.length };
   return 'push';
+}
+
+/** Fusion (cet appareil l'emporte) qui respecte les suppressions faites ici. */
+function mergeKeep(t: string, localRows: Row[], remote: Row[]): Row[] {
+  const k = keyOf(t);
+  const del = tombs[t] ?? {};
+  return merge(t, localRows, remote.filter((r) => !(String(r[k]) in del)));
+}
+
+/** Cette table a perdu des lignes ici depuis la dernière synchro ? */
+async function shrank(t: string): Promise<boolean> {
+  const before = known[t]?.rows;
+  if (before == null) return true;
+  return (await db.table(t).count()) < before;
 }
 
 function schedule() {
@@ -285,7 +353,8 @@ export function flush(): Promise<unknown> {
       const changed: string[] = [];
       for (const t of tables) {
         const r = remote[t];
-        if (r && r.h !== known[t]?.h && (await reconcile(t, r, known[t])) === 'none') continue;
+        // Version en ligne inconnue ici, ou lignes en moins : on vérifie/fusionne avant d'envoyer.
+        if (r && (r.h !== known[t]?.h || (await shrank(t))) && (await reconcile(t, r, known[t])) === 'none') continue;
         if (await push(t)) changed.push(t);
       }
       await writeMeta(changed);
@@ -324,6 +393,7 @@ export async function initCloud(): Promise<void> {
     hdb = store;
     base = `data/users/${uid}`;
     const last = loadState(base);
+    loadTombs();
     // Plusieurs essais : partir d'une base vide parce que le réseau a toussé ferait croire
     // à l'app que tout est neuf.
     for (let attempt = 1; ; attempt++) {
@@ -348,6 +418,7 @@ export async function initCloud(): Promise<void> {
     setStatus({ mode: 'error', error: errText(e) });
   }
   if (!hdb) return;
+  watchDeletes();
   watchLocal();
   watchRemote();
 }
@@ -401,6 +472,8 @@ export async function wipeCloud() {
   await metaDoc().delete();
   known = {};
   local.remove(stateKey(base));
+  tombs = {};
+  local.remove(tombKey());
 }
 
 /** Document lisible par Claude dans les conversations (rapport Markdown choisi par la personne). */

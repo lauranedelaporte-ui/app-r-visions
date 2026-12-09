@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
+import { SearchButton } from './SearchDialog';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { Flame, Star } from 'lucide-react';
@@ -84,7 +85,10 @@ export default function Layout({ children }: { children: ReactNode }) {
               <img src="./icon.svg" alt="" className="h-8 w-8" />
               <span className="font-black">Life OS</span>
             </Link>
-            <TopStats />
+            <div className="flex items-center gap-1">
+              <SearchButton />
+              <TopStats />
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 pb-36 pt-5 lg:pb-16"><MemoryWarning />{children}</main>

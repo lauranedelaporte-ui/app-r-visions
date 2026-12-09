@@ -19,6 +19,8 @@ Confidentialité : la sauvegarde en ligne est dans ton sous-arbre personnel, ill
 
 Synchronisation : chaque table est découpée en morceaux et comparée par empreinte ; seul ce qui a changé est envoyé (2 s après une modification, et à la fermeture). Si la même table a changé sur deux appareils hors ligne, les éléments sont fusionnés par identifiant (la version de l’appareil qui synchronise l’emporte pour un même élément ; un élément supprimé d’un côté peut réapparaître).
 
+Protection contre l’écrasement : chaque appareil note les éléments qu’il a **vraiment supprimés** (« pierres tombales », gardées 60 jours). Un élément présent en ligne mais absent de l’appareil sans y avoir été supprimé (base locale vidée par le navigateur, appareil resté hors ligne…) est récupéré, jamais effacé de la sauvegarde. Si une table a perdu des lignes depuis la dernière synchro, l’appareil relit l’en-ligne avant d’envoyer.
+
 ## 1. Héberger l’app (prérequis pour l’iPhone)
 
 L’app est un site statique (`npm run build` → dossier `dist/`). Pour l’installer sur iPhone, utiliser Google Agenda, le micro ou les notifications, elle doit être servie en **HTTPS**.

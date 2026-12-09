@@ -1,5 +1,5 @@
 import {
-  Home, Target, CalendarDays, ListChecks, Gift, Timer, Repeat, BarChart3, Sparkles, BookHeart, History, Wallet, Trophy, Bot, Settings, FolderKanban, Sunrise, ClipboardCheck, LayoutGrid,
+  Home, Target, CalendarDays, ListChecks, Gift, Timer, Repeat, BarChart3, Sparkles, BookHeart, History, Wallet, Trophy, Bot, Settings, FolderKanban, Coins, Sunrise, ClipboardCheck, LayoutGrid,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -22,6 +22,7 @@ export const NAV_GROUPS = [
       { to: '/cadeaux', label: 'Cadeaux de Noël', icon: Gift },
       { to: '/habitudes', label: 'Habitudes & identité', icon: Repeat },
       { to: '/finances', label: 'Finances', icon: Wallet },
+      { to: '/revenus', label: 'Mes revenus', icon: Coins },
     ],
   },
   {

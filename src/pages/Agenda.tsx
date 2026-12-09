@@ -100,9 +100,10 @@ function CompareTable({ rows }: { rows: CompareRow[] }) {
 export default function Agenda() {
   const { d, graph } = useLife();
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<View>(() => (window.innerWidth < 640 ? 'day' : 'week'));
+  const jour = params.get('jour');
+  const [view, setView] = useState<View>(() => (jour || window.innerWidth < 640 ? 'day' : 'week'));
   const [mode, setMode] = useState<Mode>('both');
-  const [cursor, setCursor] = useState(new Date());
+  const [cursor, setCursor] = useState(() => (jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? parseDay(jour) : new Date()));
   const [blockDraft, setBlockDraft] = useState<BlockDraft | null>(null);
   const [sessionDraft, setSessionDraft] = useState<SessionDraft | null>(null);
   const [auto, setAuto] = useState(params.get('plan') === '1');
@@ -120,8 +121,14 @@ export default function Agenda() {
   };
 
   useEffect(() => {
-    if (params.get('mode') || params.get('plan')) setParams({}, { replace: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // ?jour=AAAA-MM-JJ (depuis la recherche) : ouvre ce jour-là, même si l'agenda est déjà affiché
+    const j = params.get('jour');
+    if (j && /^\d{4}-\d{2}-\d{2}$/.test(j)) {
+      setCursor(parseDay(j));
+      setView('day');
+    }
+    if (params.get('mode') || params.get('plan') || j) setParams({}, { replace: true });
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));
 
