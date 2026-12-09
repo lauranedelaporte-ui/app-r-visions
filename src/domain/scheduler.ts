@@ -196,6 +196,8 @@ export function schedule(input: ScheduleInput): SchedResult {
   const res: SchedResult = { proposals: [], moves: [], unplaceable: [], dayLoad: [] };
 
   for (const t of ordered) {
+    // échéance lointaine (dans plusieurs mois ou années) : rien à caser maintenant
+    if (t.dueDate && differenceInCalendarDays(parseDay(t.dueDate), startOfDay(from)) > horizon + 30) continue;
     const need = Math.max(0, (t.estimateMin ?? DEFAULT_ESTIMATE) - (plannedFor.get(t.id) ?? 0));
     if (need < 5) continue;
     let first = 0;

@@ -333,3 +333,30 @@ describe('créneaux qui se répètent', () => {
   });
   it('horizon', () => expect(horizonDay('2026-12-09', 7)).toBe('2026-12-16'));
 });
+
+import { taskHorizon, laterBucket } from '@/domain/horizon';
+describe('tâches rangées par moment', () => {
+  const today = '2026-12-09'; // mercredi
+  it('semaine, mois, sans date, plus tard, un jour', () => {
+    expect(taskHorizon(task({ dueDate: '2026-12-13' }), today)).toBe('week');
+    expect(taskHorizon(task({ dueDate: '2026-12-01' }), today)).toBe('week'); // en retard
+    expect(taskHorizon(task({ dueDate: '2026-12-14' }), today)).toBe('month');
+    expect(taskHorizon(task({ dueDate: '2027-01-05' }), today)).toBe('later');
+    expect(taskHorizon(task({ dueDate: '2033-12-31', plannedDate: '2026-12-11' }), today)).toBe('week');
+    expect(taskHorizon(task({}), today)).toBe('nodate');
+    expect(taskHorizon(task({ flexibility: 'optional' }), today)).toBe('someday');
+    expect(laterBucket(task({ dueDate: '2027-01-20' }), today)).toBe('next-month');
+    expect(laterBucket(task({ dueDate: '2027-09-01' }), today)).toBe('year');
+    expect(laterBucket(task({ dueDate: '2033-01-01' }), today)).toBe('beyond');
+  });
+});
+describe('planification : échéances lointaines', () => {
+  const settings = { availability: DEFAULT_SETTINGS.availability, loadFactor: 0.7, maxChunkMin: 90, bufferMin: 15 };
+  it('ne cale pas maintenant une tâche prévue dans des années', () => {
+    const far = task({ title: 'Virement 2033', estimateMin: 15, dueDate: '2033-01-01' });
+    const near = task({ title: 'Bientôt', estimateMin: 15, dueDate: '2026-03-20' });
+    const r = schedule({ tasks: [far, near], blocks: [], settings, now: new Date('2026-03-02T07:00:00'), horizonDays: 14 });
+    expect(r.proposals.map((p) => p.taskId)).toEqual([near.id]);
+    expect(r.unplaceable).toEqual([]);
+  });
+});
