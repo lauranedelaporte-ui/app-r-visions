@@ -30,15 +30,17 @@ export function sessionLabel(s: TimeSession, graph: Graph): string {
   return s.label || 'Activité libre';
 }
 
-export type CompareStatus = 'done' | 'partial' | 'exceeded' | 'missed' | 'unplanned' | 'upcoming';
+export type CompareStatus = 'done' | 'partial' | 'exceeded' | 'missed' | 'unplanned' | 'upcoming' | 'ongoing';
 
 export interface CompareRow {
   key: string;
   label: string;
   categoryId?: ID;
   plannedMin: number;
+  /** prévu dont l'heure est déjà passée (le reste est encore à venir) */
+  plannedSoFarMin: number;
   realMin: number;
-  /** réel / prévu ; null si rien n'était prévu */
+  /** réel / prévu jusqu'ici (ou prévu total si tout est passé) ; null si rien n'était prévu */
   ratio: number | null;
   status: CompareStatus;
   taskId?: ID;
@@ -90,10 +92,12 @@ export function comparePlanReal(blocks: PlanBlock[], sessions: TimeSession[], gr
     const main = keys[0];
     const t = b.taskId ? graph.taskById.get(b.taskId) : undefined;
     const row = rows.get(main) ?? {
-      key: main, label: t?.title ?? b.title, categoryId: blockCategory(b, graph), plannedMin: 0, realMin: 0, ratio: null,
+      key: main, label: t?.title ?? b.title, categoryId: blockCategory(b, graph), plannedMin: 0, plannedSoFarMin: 0, realMin: 0, ratio: null,
       status: 'missed' as CompareStatus, taskId: b.taskId, goalId: b.goalId ?? t?.goalId ?? undefined,
     };
     row.plannedMin += minutesOf(b);
+    // un créneau compte dans « prévu jusqu'ici » une fois terminé (pas pendant qu'il se déroule)
+    if (new Date(b.end).getTime() <= now.getTime()) row.plannedSoFarMin += minutesOf(b);
     rows.set(main, row);
     for (const k of keys) if (!keyIndex.has(k)) keyIndex.set(k, main);
     lastEnd = Math.max(lastEnd, new Date(b.end).getTime());
@@ -106,23 +110,26 @@ export function comparePlanReal(blocks: PlanBlock[], sessions: TimeSession[], gr
     } else {
       const k = 'u:' + keys[0];
       const row = rows.get(k) ?? {
-        key: k, label: sessionLabel(s, graph), categoryId: sessionCategory(s, graph), plannedMin: 0, realMin: 0, ratio: null,
+        key: k, label: sessionLabel(s, graph), categoryId: sessionCategory(s, graph), plannedMin: 0, plannedSoFarMin: 0, realMin: 0, ratio: null,
         status: 'unplanned' as CompareStatus, taskId: s.taskId, goalId: sessionGoalId(s, graph),
       };
       row.realMin += s.durationSec / 60;
       rows.set(k, row);
     }
   }
-  const nowT = now.getTime();
   for (const r of rows.values()) {
     if (r.plannedMin > 0) {
-      r.ratio = r.realMin / r.plannedMin;
-      const blocksOfRow = blocks.filter((b) => blockKeys(b)[0] === r.key);
-      const allFuture = blocksOfRow.every((b) => new Date(b.start).getTime() > nowT);
-      if (r.realMin === 0) r.status = allFuture ? 'upcoming' : 'missed';
-      else if (r.ratio > 1.1) r.status = 'exceeded';
-      else if (r.ratio >= 0.9) r.status = 'done';
+      // On compare à ce qui était prévu JUSQU'À MAINTENANT : un mercredi, les cours de jeudi
+      // et vendredi ne comptent pas encore comme « pas faits ».
+      const soFar = r.plannedSoFarMin;
+      const rest = r.plannedMin - soFar;
+      if (r.realMin >= r.plannedMin * 1.1) r.status = 'exceeded';
+      else if (r.realMin >= r.plannedMin * 0.9) r.status = 'done';
+      else if (soFar < 1) r.status = r.realMin > 0 ? 'ongoing' : 'upcoming';
+      else if (rest > 0.5 && r.realMin >= soFar * 0.9) r.status = 'ongoing';
+      else if (r.realMin === 0) r.status = 'missed';
       else r.status = 'partial';
+      r.ratio = r.realMin / (rest > 0.5 && soFar >= 1 ? soFar : r.plannedMin);
     }
   }
   void lastEnd;

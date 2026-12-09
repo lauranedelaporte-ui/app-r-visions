@@ -50,6 +50,7 @@ const STATUS_UI: Record<CompareStatus, { label: string; emoji: string; color: st
   missed: { label: 'Non réalisé', emoji: '⏸️', color: '#94a3b8' },
   unplanned: { label: 'Non planifié', emoji: '✨', color: '#06b6d4' },
   upcoming: { label: 'À venir', emoji: '⏳', color: '#a78bfa' },
+  ongoing: { label: 'En cours, dans les temps', emoji: '🟢', color: '#22c55e' },
 };
 
 function rangeOf(kind: ReviewKind, anchor: Date): Range {
@@ -99,7 +100,7 @@ export default function Reviews() {
   const planMin = sum(blocks, minutesOf);
   const habitVotes = d.habitLogs.filter((l) => l.date >= dayKey(r.start) && l.date <= dayKey(r.end)).length;
   const goalsChanged = d.history.filter((h) => h.entityType === 'goal' && h.type === 'status' && inR(h.at));
-  const groups = (['done', 'exceeded', 'partial', 'missed', 'unplanned', 'upcoming'] as CompareStatus[]).map((s) => ({ s, rows: rows.filter((x) => x.status === s) })).filter((g) => g.rows.length);
+  const groups = (['done', 'exceeded', 'ongoing', 'partial', 'missed', 'unplanned', 'upcoming'] as CompareStatus[]).map((s) => ({ s, rows: rows.filter((x) => x.status === s) })).filter((g) => g.rows.length);
   const tomorrow = dayKey(addDays(now, 1));
   const nextMonday = dayKey(weekRange(addWeeks(now, 1)).start);
 

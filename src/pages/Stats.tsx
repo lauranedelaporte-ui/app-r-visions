@@ -25,7 +25,7 @@ export default function Stats() {
   const since = addDays(now, -(days - 1));
   const sinceK = dayKey(since);
   const sessions = useMemo(() => d.sessions.filter((s) => dayKey(new Date(s.start)) >= sinceK), [d.sessions, sinceK]);
-  const blocks = useMemo(() => d.blocks.filter((b) => dayKey(new Date(b.start)) >= sinceK && new Date(b.start) <= now), [d.blocks, sinceK, now]);
+  const blocks = useMemo(() => d.blocks.filter((b) => dayKey(new Date(b.start)) >= sinceK && new Date(b.end) <= now), [d.blocks, sinceK, now]);
   const totalMin = sum(sessions, (s) => s.durationSec / 60);
   const plannedMin = sum(blocks, minutesOf);
   const byDay = minutesByDay(sessions);

@@ -44,20 +44,23 @@ const STATUS_STYLE: Record<CompareRow['status'], { label: string; color: string 
   missed: { label: 'Non réalisé', color: '#94a3b8' },
   unplanned: { label: 'Non planifié', color: '#3b82f6' },
   upcoming: { label: 'À venir', color: '#a78bfa' },
+  ongoing: { label: 'En cours, dans les temps', color: '#22c55e' },
 };
 
 function CompareTable({ rows }: { rows: CompareRow[] }) {
   const { d } = useLife();
   const planned = sum(rows, (r) => r.plannedMin);
+  const soFar = sum(rows, (r) => r.plannedSoFarMin);
   const real = sum(rows, (r) => r.realMin);
-  const onPlan = sum(rows.filter((r) => r.plannedMin > 0), (r) => Math.min(r.realMin, r.plannedMin));
+  // « prévu tenu » : par rapport à ce qui était prévu jusqu'à maintenant, pas à toute la période
+  const onPlan = sum(rows.filter((r) => r.plannedMin > 0), (r) => Math.min(r.realMin, r.plannedSoFarMin));
   const unplanned = sum(rows.filter((r) => r.status === 'unplanned'), (r) => r.realMin);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu</div><div className="text-xl font-black">{minutesLabel(planned)}</div></div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu</div><div className="text-xl font-black">{minutesLabel(planned)}</div>{soFar < planned - 1 && <div className="text-xs text-muted">dont {minutesLabel(soFar)} déjà passées</div>}</div>
         <div className="rounded-2xl bg-soft p-3"><div className="label">Réel</div><div className="text-xl font-black">{minutesLabel(real)}</div></div>
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu tenu</div><div className="text-xl font-black">{planned ? pct(onPlan / planned) : '—'}</div></div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu tenu jusqu’ici</div><div className="text-xl font-black">{soFar ? pct(onPlan / soFar) : '—'}</div></div>
         <div className="rounded-2xl bg-soft p-3"><div className="label">Imprévus</div><div className="text-xl font-black">{minutesLabel(unplanned)}</div></div>
       </div>
       <div className="space-y-2">
@@ -81,6 +84,9 @@ function CompareTable({ rows }: { rows: CompareRow[] }) {
                 <div className="h-2.5 rounded-full bg-line"><div className="h-full rounded-full" style={{ width: `${(r.realMin / max) * 100}%`, background: st.color }} /></div>
                 <span className="text-right font-bold">{minutesLabel(r.realMin)}</span>
               </div>
+              {r.plannedMin - r.plannedSoFarMin > 1 && r.plannedSoFarMin > 0 && (
+                <p className="mt-1 text-xs text-muted">{minutesLabel(r.plannedSoFarMin)} prévues jusqu’ici, {minutesLabel(r.plannedMin - r.plannedSoFarMin)} encore à venir.</p>
+              )}
             </div>
           );
         })}

@@ -382,3 +382,15 @@ describe('tâches à rattraper', () => {
     expect(orderTasks([big, m], now, new Set([m.id])).map((t) => t.title)).toEqual(['Oubliée', 'Important']);
   });
 });
+
+describe('prévu / réel en cours de semaine', () => {
+  it('un mercredi midi, 16 h de cours faites sur 24 h prévues = dans les temps', () => {
+    const blocks = ['2026-12-07', '2026-12-08', '2026-12-09'].map((d) => block({ title: 'École', start: `${d}T08:00:00`, min: 480 }));
+    const sessions = ['2026-12-07', '2026-12-08'].map((d) => session({ label: 'École', start: `${d}T08:00:00`, min: 480 }));
+    const [r] = comparePlanReal(blocks, sessions, buildGraph([], []), new Date('2026-12-09T12:00:00'));
+    expect(r.plannedMin).toBe(1440);
+    expect(r.plannedSoFarMin).toBe(960);
+    expect(r.status).toBe('ongoing');
+    expect(r.ratio).toBe(1);
+  });
+});
