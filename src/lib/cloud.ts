@@ -18,7 +18,7 @@ import Dexie from 'dexie';
 import { db, DATA_TABLES } from '@/db/db';
 import { local } from './util';
 import { capability, type DocRef, type HostDB, type HostUser } from './host';
-import { lostRows } from './syncmerge';
+import { lostRows, salvageRows } from './syncmerge';
 
 const CHUNK = 40_000; // caractères par morceau : < 256 Kio même dans le pire cas d'échappement
 const TABLES: string[] = [...DATA_TABLES, 'files'];
@@ -79,6 +79,14 @@ const dirty = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let chain: Promise<unknown> = Promise.resolve();
 let started = false;
+/** Tables de la sauvegarde en ligne, lues au démarrage. */
+let remoteTables: Record<string, Known> = {};
+const EMPTY_HASH = hash('[]');
+/** La sauvegarde en ligne contient-elle déjà des lignes pour cette table ? (pour ne pas recréer les valeurs par défaut) */
+export function cloudHasRows(t: string): boolean {
+  const k = remoteTables[t];
+  return !!k && k.h !== EMPTY_HASH;
+}
 
 const stateKey = (uid: string) => `lifeos-cloud-${uid}`;
 function loadState(uid: string): Record<string, Known> {
@@ -209,13 +217,15 @@ const metaDoc = (): DocRef => hdb!.doc(`${base}/meta`);
 
 /** Lit une table en ligne. `exact` est faux si les morceaux ne correspondent pas à l'empreinte
  *  (deux appareils ont écrit en même temps) mais forment quand même une liste lisible. */
-async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: boolean } | null> {
+async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: boolean; broken?: boolean } | null> {
   let readable: Row[] | null = null;
+  let raw = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     const snaps = await Promise.all(Array.from({ length: k.n }, (_, i) => chunkDoc(t, i).get()));
     const parts = snaps.map((s) => s.data() as { s?: string } | undefined);
+    raw = parts.map((p) => (p && typeof p.s === 'string' ? p.s : '')).join('');
     if (parts.every((p) => p && typeof p.s === 'string')) {
-      const json = parts.map((p) => p!.s).join('');
+      const json = raw;
       if (hash(json) === k.h) return { rows: JSON.parse(json), exact: true };
       try {
         const v = JSON.parse(json);
@@ -224,9 +234,13 @@ async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: b
         /* écriture en cours */
       }
     }
+    if (readable) break;
     await new Promise((r) => setTimeout(r, 1500)); // écriture en cours sur un autre appareil
   }
-  return readable ? { rows: readable, exact: false } : null;
+  if (readable) return { rows: readable, exact: false };
+  // Toujours illisible (envoi interrompu au milieu) : on récupère tout ce qui est entier.
+  const rows = salvageRows(t, raw);
+  return rows.length ? { rows, exact: false, broken: true } : null;
 }
 
 async function push(t: string) {
@@ -239,10 +253,22 @@ async function push(t: string) {
   const ch = parts.map(hash);
   // Tous les morceaux sont réécrits : n'en réécrire qu'une partie mélangeait parfois
   // deux versions quand deux appareils envoyaient en même temps.
-  for (let i = 0; i < parts.length; i++) await chunkDoc(t, i).set({ t, i, s: parts[i] });
+  for (let i = 0; i < parts.length; i++) await withRetry(() => chunkDoc(t, i).set({ t, i, s: parts[i] }));
   for (let i = parts.length; i < (prev?.n ?? 0); i++) await chunkDoc(t, i).delete();
   known[t] = { h, n: parts.length, at: Date.now(), ch, rows: rows.length };
   return true;
+}
+
+/** Un envoi coupé au milieu laisse une sauvegarde mélangée : on insiste un peu sur chaque morceau. */
+async function withRetry<T>(f: () => Promise<T>, tries = 4): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await f();
+    } catch (e) {
+      if (n >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 1200 * n));
+    }
+  }
 }
 
 async function writeMeta(changed: string[]) {
@@ -279,8 +305,14 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   const localChanged = last?.h !== local.h;
   const remoteChanged = last?.h !== remote.h;
   const got = await fetchRemote(t, remote);
-  // illisible pour l'instant : on n'écrase jamais l'en-ligne, on réessaiera plus tard
-  if (!got) throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  if (!got) {
+    // rien de lisible en ligne : la version de cet appareil répare la sauvegarde, si elle a quelque chose
+    if (local.json !== '[]') {
+      known[t] = { ...remote, rows: local.rows.length };
+      return 'push';
+    }
+    throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  }
   const rows = got.rows;
   if (!got.exact) {
     // version en ligne mélangée mais lisible : on garde tout (ce qui est ici l'emporte)
@@ -396,23 +428,36 @@ export async function initCloud(): Promise<void> {
     loadTombs();
     // Plusieurs essais : partir d'une base vide parce que le réseau a toussé ferait croire
     // à l'app que tout est neuf.
-    for (let attempt = 1; ; attempt++) {
+    // Une table illisible ne bloque jamais les autres (avant : agenda abîmé = temps réel,
+    // catégories… jamais récupérés sur un nouvel appareil).
+    known = {};
+    let pending = [...TABLES];
+    let lastErr: unknown = null;
+    for (let attempt = 1; pending.length; attempt++) {
       try {
         const metaSnap = await Promise.race([metaDoc().get(), new Promise<null>((r) => setTimeout(() => r(null), 10000))]);
         if (!metaSnap) throw new Error('Le stockage en ligne ne répond pas.');
         const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
-        known = {};
-        for (const t of TABLES) {
-          if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+        remoteTables = meta?.tables ?? {};
+        const failed: string[] = [];
+        for (const t of pending) {
+          try {
+            if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+          } catch (e) {
+            failed.push(t);
+            lastErr = e;
+          }
         }
-        break;
+        pending = failed;
       } catch (e) {
+        lastErr = e;
         if (attempt >= 4) throw e;
-        await new Promise((r) => setTimeout(r, 2000 * attempt));
       }
+      if (!pending.length || attempt >= 4) break;
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
     }
     saveState();
-    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: undefined });
+    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: pending.length ? errText(lastErr) : undefined });
     await flush();
   } catch (e) {
     setStatus({ mode: 'error', error: errText(e) });

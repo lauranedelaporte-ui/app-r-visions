@@ -453,3 +453,34 @@ describe('synchro : jamais effacer ce qui n’a pas été supprimé ici', () => 
     expect(lostRows('kv', [{ key: 'x' }], [{ key: 'x' }, { key: 'y' }]).map((r) => r.key)).toEqual(['y']);
   });
 });
+
+import { salvageRows, categoryMerges } from '@/lib/syncmerge';
+describe('sauvegarde abîmée : on récupère ce qui est entier', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ id: `b${String(i).padStart(2, '0')}`, start: `s${i}`, title: `T{${i}}, "x"`, source: 'local', createdAt: 'c' }));
+  const json = JSON.stringify(rows);
+  it('deux versions mélangées en plein milieu d’un élément', () => {
+    const a = json.slice(0, 700);
+    const other = JSON.stringify(rows.map((r) => ({ ...r, title: r.title + '!' })));
+    const mixed = a + other.slice(760);
+    const got = salvageRows('blocks', mixed);
+    expect(got.length).toBeGreaterThanOrEqual(17);
+    expect(new Set(got.map((r) => r.id)).size).toBe(got.length);
+    expect(got.every((r) => typeof r.title === 'string' && 'createdAt' in r)).toBe(true);
+  });
+  it('ne prend pas un sous-élément pour une ligne', () => {
+    const goals = Array.from({ length: 12 }, (_, i) => ({ id: `g${i}`, title: 'G', level: 'year', createdAt: 'c', milestones: [{ id: `m${i}a`, title: 'a' }, { id: `m${i}b`, title: 'b' }] }));
+    const s = JSON.stringify(goals);
+    const got = salvageRows('goals', s.slice(0, 150) + s.slice(170));
+    expect(got.some((r) => String(r.id).startsWith('m'))).toBe(false);
+    expect(got.length).toBeGreaterThanOrEqual(10);
+  });
+  it('version intacte : tout revient', () => {
+    expect(salvageRows('blocks', json)).toHaveLength(20);
+    expect(salvageRows('kv', JSON.stringify([{ key: 'a', value: { x: [{ y: 1 }, { z: 2 }] } }, { key: 'b', value: 1 }]))).toHaveLength(2);
+  });
+  it('catégories en double : on garde la plus utilisée', () => {
+    const cats = [{ id: 'f1', name: 'Finances', order: 0 }, { id: 'f2', name: 'Finances', order: 0 }, { id: 's1', name: 'Sport', order: 1 }, { id: 'f3', name: 'finances ', order: 0 }];
+    const m = categoryMerges(cats, new Map([['f2', 5], ['f1', 1]]));
+    expect([...m]).toEqual([['f1', 'f2'], ['f3', 'f2']]);
+  });
+});

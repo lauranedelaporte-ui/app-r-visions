@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { LifeContext, useLifeQuery, useLifeValue, useNow } from '@/db/hooks';
-import { ensureDefaults } from '@/db/actions';
+import { ensureDefaults, mergeDuplicateCategories } from '@/db/actions';
 import Layout from '@/components/Layout';
 import { UIProvider } from '@/components/UIProvider';
 import { configureFeedback } from '@/lib/feedback';
-import { initCloud } from '@/lib/cloud';
+import { cloudHasRows, initCloud } from '@/lib/cloud';
 import LockScreen from '@/components/LockScreen';
 import Onboarding from '@/pages/Onboarding';
 import Dashboard from '@/pages/Dashboard';
@@ -41,7 +41,8 @@ export default function App() {
     // Dans un artefact claude.ai : récupère d'abord les données en ligne (nouvel appareil, autres changements)
     initCloud()
       .catch(() => {})
-      .then(() => ensureDefaults())
+      .then(() => ensureDefaults(cloudHasRows))
+      .then(() => mergeDuplicateCategories().catch(() => 0))
       .then(() => setReady(true));
   }, []);
   const data = useLifeQuery();

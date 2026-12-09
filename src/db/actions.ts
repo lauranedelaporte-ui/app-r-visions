@@ -17,6 +17,8 @@ import type { GoalProposal } from '@/domain/breakdown';
 import { DEFAULT_CATEGORIES, STATUS_LABEL } from '@/domain/constants';
 import { sessionsForBlock, UNLINKED } from '@/domain/time';
 import { horizonDay, occurrencesBetween, RECURRING_KEY, type RecurringBlock } from '@/domain/recurring';
+import type Dexie from 'dexie';
+import { categoryMerges } from '@/lib/syncmerge';
 import { EMPTY_BOOK, INCOME_KEY, type IncomeBook, type IncomeCategory, type IncomeEntry } from '@/domain/income';
 import { differenceInCalendarDays } from 'date-fns';
 import { parseDay } from '@/lib/util';
@@ -105,11 +107,13 @@ export async function logHistory(e: Omit<HistoryEvent, 'id' | 'at'>) {
 
 // ─────────────────────────── Catégories ───────────────────────────
 
-export async function ensureDefaults() {
-  if ((await db.categories.count()) === 0) {
+/** Valeurs de départ d'un appareil vide. `inCloud` : tables déjà présentes dans la sauvegarde en ligne,
+ *  à ne jamais recréer (sinon chaque nouvel appareil ajoutait une copie des catégories). */
+export async function ensureDefaults(inCloud: (table: string) => boolean = () => false) {
+  if ((await db.categories.count()) === 0 && !inCloud('categories')) {
     await db.categories.bulkAdd(DEFAULT_CATEGORIES.map((c, i) => ({ ...c, id: uid(), order: i })));
   }
-  if ((await db.routines.count()) === 0) {
+  if ((await db.routines.count()) === 0 && !inCloud('routines')) {
     await db.routines.bulkAdd([
       { id: 'morning', title: 'Rituel du matin', steps: [
         { id: uid(), label: 'Boire un grand verre d’eau' }, { id: uid(), label: 'Noter mon humeur et mon énergie' },
@@ -121,7 +125,26 @@ export async function ensureDefaults() {
       ] },
     ]);
   }
-  if (!(await db.kv.get('settings'))) await db.kv.put({ key: 'settings', value: DEFAULT_SETTINGS });
+  if (!(await db.kv.get('settings')) && !inCloud('kv')) await db.kv.put({ key: 'settings', value: DEFAULT_SETTINGS });
+}
+
+/** Fusionne les catégories en double (même nom) : les objectifs, tâches, créneaux… suivent la catégorie gardée. */
+export async function mergeDuplicateCategories(): Promise<number> {
+  const cats = await db.categories.toArray();
+  const uses = new Map<string, number>();
+  const tables = [db.goals, db.tasks, db.blocks, db.sessions, db.habits, db.projects] as unknown as Dexie.Table<{ categoryId?: string }, string>[];
+  for (const t of tables) for (const r of await t.toArray()) if (r.categoryId) uses.set(r.categoryId, (uses.get(r.categoryId) ?? 0) + 1);
+  const remap = categoryMerges(cats, uses);
+  if (!remap.size) return 0;
+  const from = [...remap.keys()];
+  await db.transaction('rw', [db.categories, ...tables], async () => {
+    for (const t of tables) {
+      const rows = await t.filter((r) => !!r.categoryId && remap.has(r.categoryId)).toArray();
+      for (const r of rows) await t.update((r as unknown as { id: string }).id, { categoryId: remap.get(r.categoryId!) });
+    }
+    await db.categories.bulkDelete(from);
+  });
+  return from.length;
 }
 
 export async function saveCategory(c: Partial<Category> & { name: string }) {
