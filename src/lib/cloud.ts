@@ -160,17 +160,26 @@ function merge(t: string, local: Row[], remote: Row[]): Row[] {
 const chunkDoc = (t: string, i: number): DocRef => hdb!.doc(`${base}/c-${t}-${i}`);
 const metaDoc = (): DocRef => hdb!.doc(`${base}/meta`);
 
-async function fetchRemote(t: string, k: Known): Promise<Row[] | null> {
-  for (let attempt = 0; attempt < 2; attempt++) {
+/** Lit une table en ligne. `exact` est faux si les morceaux ne correspondent pas à l'empreinte
+ *  (deux appareils ont écrit en même temps) mais forment quand même une liste lisible. */
+async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: boolean } | null> {
+  let readable: Row[] | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
     const snaps = await Promise.all(Array.from({ length: k.n }, (_, i) => chunkDoc(t, i).get()));
     const parts = snaps.map((s) => s.data() as { s?: string } | undefined);
     if (parts.every((p) => p && typeof p.s === 'string')) {
       const json = parts.map((p) => p!.s).join('');
-      if (hash(json) === k.h) return JSON.parse(json);
+      if (hash(json) === k.h) return { rows: JSON.parse(json), exact: true };
+      try {
+        const v = JSON.parse(json);
+        if (Array.isArray(v)) readable = v;
+      } catch {
+        /* écriture en cours */
+      }
     }
     await new Promise((r) => setTimeout(r, 1500)); // écriture en cours sur un autre appareil
   }
-  return null;
+  return readable ? { rows: readable, exact: false } : null;
 }
 
 async function push(t: string) {
@@ -181,11 +190,9 @@ async function push(t: string) {
   for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
   if (!parts.length) parts.push('');
   const ch = parts.map(hash);
-  for (let i = 0; i < parts.length; i++) {
-    // seuls les morceaux dont le contenu a changé sont réécrits
-    if (prev?.ch?.[i] === ch[i] && prev.n >= parts.length) continue;
-    await chunkDoc(t, i).set({ t, i, s: parts[i] });
-  }
+  // Tous les morceaux sont réécrits : n'en réécrire qu'une partie mélangeait parfois
+  // deux versions quand deux appareils envoyaient en même temps.
+  for (let i = 0; i < parts.length; i++) await chunkDoc(t, i).set({ t, i, s: parts[i] });
   for (let i = parts.length; i < (prev?.n ?? 0); i++) await chunkDoc(t, i).delete();
   known[t] = { h, n: parts.length, at: Date.now(), ch };
   return true;
@@ -224,9 +231,17 @@ async function reconcile(t: string, remote: Known | undefined, last: Known | und
   }
   const localChanged = last?.h !== local.h;
   const remoteChanged = last?.h !== remote.h;
-  const rows = await fetchRemote(t, remote);
+  const got = await fetchRemote(t, remote);
   // illisible pour l'instant : on n'écrase jamais l'en-ligne, on réessaiera plus tard
-  if (!rows) throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  if (!got) throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  const rows = got.rows;
+  if (!got.exact) {
+    // version en ligne mélangée mais lisible : on garde tout (ce qui est ici l'emporte)
+    // et on renvoie une version propre, au lieu de rester bloqué avec un agenda vide.
+    await writeRows(t, local.json === '[]' ? rows : merge(t, JSON.parse(local.json), rows));
+    known[t] = { ...remote };
+    return 'push';
+  }
   if (!last) {
     // premier passage sur cet appareil : on part de l'en-ligne et on ajoute ce qui n'existe qu'ici
     const merged = local.json === '[]' ? rows : merge(t, rows, JSON.parse(local.json));
