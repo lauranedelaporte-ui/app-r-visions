@@ -16,6 +16,7 @@ import type { ProposedBlock, ProposedMove, DisruptedPlan } from '@/domain/schedu
 import type { GoalProposal } from '@/domain/breakdown';
 import { DEFAULT_CATEGORIES, STATUS_LABEL } from '@/domain/constants';
 import { sessionsForBlock, UNLINKED } from '@/domain/time';
+import { horizonDay, occurrencesBetween, RECURRING_KEY, type RecurringBlock } from '@/domain/recurring';
 import { differenceInCalendarDays } from 'date-fns';
 import { parseDay } from '@/lib/util';
 
@@ -37,6 +38,28 @@ export async function getKV<T>(key: string, fallback: T): Promise<T> {
 }
 export async function setKV(key: string, value: unknown) {
   await db.kv.put({ key, value });
+}
+
+/** Crée dans l'agenda les prochaines occurrences des créneaux qui se répètent (sans doublon). */
+export async function materializeRecurring(today = dayKey()) {
+  const list = await getKV<RecurringBlock[]>(RECURRING_KEY, []);
+  if (!list.length) return 0;
+  const to = horizonDay(today);
+  const now = nowIso();
+  let added = 0;
+  const next = [];
+  for (const s of list) {
+    const occ = occurrencesBetween(s, today, to, now);
+    if (occ.length) {
+      const existing = new Set((await db.blocks.bulkGet(occ.map((o) => o.id))).filter(Boolean).map((b) => b!.id));
+      const fresh = occ.filter((o) => !existing.has(o.id));
+      if (fresh.length) await db.blocks.bulkAdd(fresh);
+      added += fresh.length;
+    }
+    next.push(s.doneUntil && s.doneUntil >= to ? s : { ...s, doneUntil: to });
+  }
+  if (next.some((s, i) => s !== list[i])) await setKV(RECURRING_KEY, next);
+  return added;
 }
 
 // ─────────────────────────── XP ───────────────────────────

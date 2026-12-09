@@ -52,6 +52,12 @@ Options gratuites : Netlify (glisser le dossier `dist/`), Cloudflare Pages, Verc
 
 Limites : le jeton d’accès dure ~1 h (reconnexion en un clic, aucun mot de passe stocké). Pas de synchronisation en arrière-plan sans serveur. Les événements « journée entière » ne sont pas importés comme blocs.
 
+### Ce qui va dans Google Agenda, et ce qui n'y va pas
+
+Google Agenda est **lu** par Life OS. Les tâches et créneaux ajoutés depuis Life OS (ou par un assistant qui l'aide) restent **dans Life OS seulement**, pour ne pas surcharger Google Agenda. Un bloc n'est envoyé vers Google que si on appuie soi-même sur « Envoyer vers Google Agenda » dans sa fiche.
+
+Les créneaux qui se répètent (respiration, souplesse, repas de la semaine…) sont rangés dans la clé `recurringBlocks` : l'app en crée les occurrences 8 semaines à l'avance, comme des blocs normaux (déplaçables, à cocher, supprimables un par un).
+
 ## 3. Apple Calendrier
 
 Il n’existe pas d’API web pour iCloud Calendrier. Solutions :

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLife, useTimer } from '@/db/hooks';
 import { activeDays, BADGES, levelInfo, missionRef, missions, streak, totalXp } from '@/domain/gamification';
-import { awardXp, getKV, saveSnapshots, setKV, tickPomodoro, unlockBadges } from '@/db/actions';
+import { awardXp, getKV, materializeRecurring, saveSnapshots, setKV, tickPomodoro, unlockBadges } from '@/db/actions';
 import { emit } from '@/lib/events';
 import { chime, notify, buzz } from '@/lib/feedback';
 import { dayKey } from '@/lib/util';
@@ -53,6 +53,14 @@ export default function BackgroundJobs() {
       await setKV('lastSnapshot', today);
     })();
   }, [d.goals, progress]);
+
+  // Créneaux qui se répètent (rangés dans Life OS, pas dans Google) : prépare les semaines à venir
+  useEffect(() => {
+    const run = () => void materializeRecurring().catch(() => {});
+    const t = setTimeout(run, 2500);
+    const id = setInterval(run, 60 * 60000);
+    return () => { clearTimeout(t); clearInterval(id); };
+  }, []);
 
   // Google Agenda : synchro automatique à l'ouverture, au retour sur l'app et toutes les 15 min
   useEffect(() => {

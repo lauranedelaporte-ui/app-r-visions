@@ -311,3 +311,25 @@ describe('créneau coché « fait »', () => {
     expect(sessionsForBlock(sport, [{ ...s, blockId: UNLINKED }], all)).toHaveLength(0);
   });
 });
+
+import { occurrencesBetween, horizonDay } from '@/domain/recurring';
+describe('créneaux qui se répètent', () => {
+  const s = { id: 'x', title: 'Souplesse', days: [5], time: '18:30', minutes: 25, from: '2026-12-11', until: '2027-06-30' };
+  it('crée les vendredis dans la fenêtre, avec des ids stables', () => {
+    const o = occurrencesBetween(s, '2026-12-09', '2026-12-31', 'now');
+    expect(o.map((b) => b.id)).toEqual(['rec-x-2026-12-11', 'rec-x-2026-12-18', 'rec-x-2026-12-25']);
+    const st = new Date(o[0].start);
+    expect([st.getHours(), st.getMinutes()]).toEqual([18, 30]);
+    expect((new Date(o[0].end).getTime() - st.getTime()) / 60000).toBe(25);
+  });
+  it('ne recrée pas ce qui est déjà fait et respecte la date de fin', () => {
+    expect(occurrencesBetween({ ...s, doneUntil: '2026-12-18' }, '2026-12-09', '2026-12-31', 'now').map((b) => b.id)).toEqual(['rec-x-2026-12-25']);
+    expect(occurrencesBetween(s, '2027-06-20', '2027-07-31', 'now').map((b) => b.id)).toEqual(['rec-x-2027-06-25']);
+  });
+  it('une seule fois quand il n’y a pas de jours', () => {
+    const one = { ...s, days: [], from: '2026-12-12', until: undefined };
+    expect(occurrencesBetween(one, '2026-12-09', '2027-01-31', 'now').map((b) => b.id)).toEqual(['rec-x-2026-12-12']);
+    expect(occurrencesBetween(one, '2026-12-13', '2027-01-31', 'now')).toEqual([]);
+  });
+  it('horizon', () => expect(horizonDay('2026-12-09', 7)).toBe('2026-12-16'));
+});
