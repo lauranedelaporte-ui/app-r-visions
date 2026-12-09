@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db/db';
 import { Modal, Checkbox, Chip, Field } from '@/ui/kit';
 import { useLife } from '@/db/hooks';
 import { schedule, planDisruptedWeek, type SchedResult } from '@/domain/scheduler';
@@ -11,9 +13,11 @@ import { LEVEL_EMOJI } from '@/domain/constants';
 export function AutoPlanDialog({ onClose }: { onClose: () => void }) {
   const { d } = useLife();
   const [horizon, setHorizon] = useState(14);
+  // l'ordre de priorité choisi dans « Mes tâches »
+  const priority = useLiveQuery(async () => ((await db.kv.get('taskPriorityOrder'))?.value as string[] | undefined) ?? [], []);
   const res: SchedResult = useMemo(
-    () => schedule({ tasks: d.tasks, blocks: d.blocks, settings: { availability: d.settings.availability, loadFactor: d.settings.loadFactor, maxChunkMin: d.settings.maxChunkMin, bufferMin: d.settings.bufferMin }, horizonDays: horizon }),
-    [d.tasks, d.blocks, d.settings, horizon],
+    () => schedule({ tasks: d.tasks, blocks: d.blocks, settings: { availability: d.settings.availability, loadFactor: d.settings.loadFactor, maxChunkMin: d.settings.maxChunkMin, bufferMin: d.settings.bufferMin }, horizonDays: horizon, priority }),
+    [d.tasks, d.blocks, d.settings, horizon, priority],
   );
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [skipMoves, setSkipMoves] = useState<Set<string>>(new Set());

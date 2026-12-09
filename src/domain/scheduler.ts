@@ -69,9 +69,11 @@ export function taskScore(t: Task, today: Date, missed?: Set<ID>): number {
 }
 
 /** Tri topologique (dépendances d'abord), puis par score décroissant. */
-export function orderTasks(tasks: Task[], today: Date, missed?: Set<ID>): Task[] {
+export function orderTasks(tasks: Task[], today: Date, missed?: Set<ID>, rank?: Map<ID, number>): Task[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const sorted = [...tasks].sort((a, b) => taskScore(b, today, missed) - taskScore(a, today, missed));
+  // l'ordre choisi à la main dans « Mes tâches » passe avant le calcul automatique
+  const r = (t: Task) => rank?.get(t.id) ?? Infinity;
+  const sorted = [...tasks].sort((a, b) => (r(a) === r(b) ? 0 : r(a) - r(b)) || taskScore(b, today, missed) - taskScore(a, today, missed));
   const out: Task[] = [];
   const state = new Map<ID, 0 | 1 | 2>();
   const visit = (t: Task) => {
@@ -163,6 +165,8 @@ export interface ScheduleInput {
   settings: SchedSettings;
   from?: Date;
   horizonDays?: number;
+  /** ordre de priorité choisi à la main (ids de tâches, la plus importante d'abord) */
+  priority?: string[];
   now?: Date;
 }
 
@@ -190,7 +194,7 @@ export function schedule(input: ScheduleInput): SchedResult {
   const open = input.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !(t.flexibility === 'optional' && !t.dueDate));
   // prévues ces derniers jours et pas faites : on les rattrape en premier
   const missed = missedTasks(input.tasks, input.blocks, now);
-  const ordered = orderTasks(open, today, missed);
+  const ordered = orderTasks(open, today, missed, input.priority ? new Map(input.priority.map((id, i) => [id, i])) : undefined);
   const taskEndDay = new Map<ID, number>(); // index du jour où la tâche se termine (pour les dépendances)
   for (const b of futureBlocks) if (b.taskId) {
     const i = dayIdx.get(dayKey(new Date(b.start)));

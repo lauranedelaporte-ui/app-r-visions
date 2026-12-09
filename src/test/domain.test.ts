@@ -394,3 +394,11 @@ describe('prévu / réel en cours de semaine', () => {
     expect(r.ratio).toBe(1);
   });
 });
+
+describe('ordre choisi à la main', () => {
+  it('passe avant le calcul automatique', () => {
+    const a = task({ title: 'A', importance: 3, urgency: 3 });
+    const b = task({ title: 'B', importance: 1, urgency: 1 });
+    expect(orderTasks([a, b], new Date(), undefined, new Map([[b.id, 0], [a.id, 1]])).map((t) => t.title)).toEqual(['B', 'A']);
+  });
+});
