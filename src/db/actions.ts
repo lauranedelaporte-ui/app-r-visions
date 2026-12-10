@@ -16,7 +16,7 @@ import type { ProposedBlock, ProposedMove, DisruptedPlan } from '@/domain/schedu
 import type { GoalProposal } from '@/domain/breakdown';
 import { DEFAULT_CATEGORIES, STATUS_LABEL } from '@/domain/constants';
 import { sessionsForBlock, UNLINKED } from '@/domain/time';
-import { horizonDay, occurrencesBetween, RECURRING_KEY, type RecurringBlock } from '@/domain/recurring';
+import { horizonDay, occurrencesBetween, parseOccurrenceId, RECURRING_KEY, type RecurringBlock } from '@/domain/recurring';
 import type Dexie from 'dexie';
 import { categoryMerges } from '@/lib/syncmerge';
 import { EMPTY_BOOK, INCOME_KEY, type IncomeBook, type IncomeCategory, type IncomeEntry } from '@/domain/income';
@@ -301,6 +301,14 @@ export async function updateBlock(id: ID, patch: Partial<PlanBlock>) {
 }
 export async function deleteBlock(id: ID) {
   await db.blocks.delete(id);
+  // occurrence d'un créneau qui se répète : on retient ce jour pour qu'elle ne revienne pas
+  const occ = parseOccurrenceId(id);
+  if (occ) {
+    const list = await getKV<RecurringBlock[]>(RECURRING_KEY, []);
+    if (list.some((s) => s.id === occ.seriesId)) {
+      await setKV(RECURRING_KEY, list.map((s) => (s.id === occ.seriesId ? { ...s, skip: [...new Set([...(s.skip ?? []), occ.day])] } : s)));
+    }
+  }
 }
 
 export async function applySchedule(proposals: ProposedBlock[], moves: ProposedMove[]) {

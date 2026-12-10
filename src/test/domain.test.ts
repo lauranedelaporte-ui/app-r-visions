@@ -312,7 +312,7 @@ describe('créneau coché « fait »', () => {
   });
 });
 
-import { occurrencesBetween, horizonDay } from '@/domain/recurring';
+import { occurrencesBetween, horizonDay, parseOccurrenceId } from '@/domain/recurring';
 describe('créneaux qui se répètent', () => {
   const s = { id: 'x', title: 'Souplesse', days: [5], time: '18:30', minutes: 25, from: '2026-12-11', until: '2027-06-30' };
   it('crée les vendredis dans la fenêtre, avec des ids stables', () => {
@@ -323,7 +323,10 @@ describe('créneaux qui se répètent', () => {
     expect((new Date(o[0].end).getTime() - st.getTime()) / 60000).toBe(25);
   });
   it('ne recrée pas ce qui est déjà fait et respecte la date de fin', () => {
-    expect(occurrencesBetween({ ...s, doneUntil: '2026-12-18' }, '2026-12-09', '2026-12-31', 'now').map((b) => b.id)).toEqual(['rec-x-2026-12-25']);
+    expect(occurrencesBetween({ ...s, skip: ['2026-12-11', '2026-12-18'] }, '2026-12-09', '2026-12-31', 'now').map((b) => b.id)).toEqual(['rec-x-2026-12-25']);
+    // perdues pendant une synchro : elles reviennent, même si la série a déjà été préparée
+    expect(occurrencesBetween({ ...s, doneUntil: '2027-02-04' }, '2026-12-09', '2026-12-31', 'now')).toHaveLength(3);
+    expect(parseOccurrenceId('rec-souplesse-ven-2026-12-11')).toEqual({ seriesId: 'souplesse-ven', day: '2026-12-11' });
     expect(occurrencesBetween(s, '2027-06-20', '2027-07-31', 'now').map((b) => b.id)).toEqual(['rec-x-2027-06-25']);
   });
   it('une seule fois quand il n’y a pas de jours', () => {

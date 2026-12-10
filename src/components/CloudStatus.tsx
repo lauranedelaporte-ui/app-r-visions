@@ -8,9 +8,23 @@ export function useCloudStatus(): CloudStatus {
   return s;
 }
 
-/** Bandeau affiché seulement si les données risquent d'être perdues. */
+const TABLE_FR: Record<string, string> = {
+  tasks: 'tâches', blocks: 'agenda', sessions: 'temps réel', goals: 'objectifs', categories: 'catégories', kv: 'réglages',
+  habits: 'habitudes', habitLogs: 'habitudes', contributions: 'finances', projects: 'projets', journal: 'journal',
+};
+
+/** Bandeau affiché seulement si les données risquent d'être perdues (ou pas encore toutes là). */
 export function MemoryWarning() {
   const s = useCloudStatus();
+  if (s.pending?.length) {
+    const names = [...new Set(s.pending.map((t) => TABLE_FR[t]).filter(Boolean))];
+    return (
+      <div className="mb-4 flex items-center gap-3 rounded-2xl bg-accent/10 p-3 text-sm font-semibold">
+        <span className="flex-1">⏳ Je récupère encore {names.length ? `tes ${names.join(', ')}` : 'une partie de tes données'} depuis ta sauvegarde : ça va apparaître tout seul.</span>
+        <button className="btn-soft btn-sm" onClick={() => void syncNow()}>Réessayer</button>
+      </div>
+    );
+  }
   if (!s.memoryOnly || s.mode === 'on' || s.mode === 'connecting') return null;
   return (
     <div className="mb-4 rounded-2xl bg-warn/15 p-3 text-sm font-semibold">

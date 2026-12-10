@@ -32,6 +32,8 @@ export interface CloudStatus {
   saving: boolean;
   lastSync?: string;
   error?: string;
+  /** Tables pas encore récupérées depuis la sauvegarde (nouvel essai automatique). */
+  pending?: string[];
 }
 
 let status: CloudStatus = { mode: 'off', memoryOnly: false, saving: false };
@@ -390,7 +392,8 @@ export function flush(): Promise<unknown> {
         if (await push(t)) changed.push(t);
       }
       await writeMeta(changed);
-      setStatus({ saving: false, mode: 'on', lastSync: new Date().toISOString(), error: undefined });
+      const pending = status.pending?.filter((t) => !known[t]);
+      setStatus({ saving: false, mode: 'on', lastSync: new Date().toISOString(), error: undefined, pending: pending?.length ? pending : undefined });
     } catch (e) {
       for (const t of tables) dirty.add(t);
       setStatus({ saving: false, mode: 'error', error: errText(e) });
@@ -457,7 +460,8 @@ export async function initCloud(): Promise<void> {
       await new Promise((r) => setTimeout(r, 2000 * attempt));
     }
     saveState();
-    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: pending.length ? errText(lastErr) : undefined });
+    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: pending.length ? errText(lastErr) : undefined, pending: pending.length ? pending : undefined });
+    if (pending.length) retryPending(pending, last);
     await flush();
   } catch (e) {
     setStatus({ mode: 'error', error: errText(e) });
@@ -466,6 +470,38 @@ export async function initCloud(): Promise<void> {
   watchDeletes();
   watchLocal();
   watchRemote();
+}
+
+/** Tables qui n'ont pas pu être lues au démarrage : on réessaie en fond jusqu'à y arriver
+ *  (avant : elles restaient vides à l'écran jusqu'au prochain rechargement). */
+function retryPending(tables: string[], last: Record<string, Known>) {
+  let left = [...tables];
+  let tries = 0;
+  const tick = () => {
+    chain = chain.then(async () => {
+      tries++;
+      try {
+        const snap = await metaDoc().get();
+        const meta = snap.exists ? (snap.data() as unknown as Meta) : null;
+        const still: string[] = [];
+        for (const t of left) {
+          try {
+            if ((await reconcile(t, meta?.tables?.[t], known[t] ?? last[t])) === 'push') dirty.add(t);
+          } catch {
+            still.push(t);
+          }
+        }
+        left = still;
+      } catch {
+        /* réseau : on réessaiera */
+      }
+      saveState();
+      setStatus(left.length ? { pending: left } : { pending: undefined, error: undefined, lastSync: new Date().toISOString() });
+      if (dirty.size) schedule();
+      if (left.length) setTimeout(tick, Math.min(60000, 5000 * tries));
+    });
+  };
+  setTimeout(tick, 3000);
 }
 
 function watchLocal() {
