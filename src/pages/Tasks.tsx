@@ -22,13 +22,18 @@ const ORDER_KEY = 'taskPriorityOrder';
 type Tab = 'now' | 'later' | 'done';
 
 /** Petite indication de date, sans rien d'autre. */
-function when(t: Task, today: string, missed: boolean): string | null {
+function when(t: Task, today: string, missed: boolean, slot?: string): string | null {
   if (missed) return 'à rattraper';
+  // un créneau prévu à venir : on montre le jour ET l'heure
+  if (slot) {
+    const n = differenceInCalendarDays(new Date(slot), parseDay(today));
+    return `${n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 7 ? fmt(slot, 'EEEE') : fmt(slot, 'd MMM')} ${fmt(slot, 'HH:mm')}`;
+  }
   const d = taskDate(t);
   if (!d) return null;
   const n = differenceInCalendarDays(parseDay(d), parseDay(today));
   if (n < 0) return 'à rattraper';
-  if (n === 0) return 'aujourd’hui';
+  if (n === 0) return t.plannedDate === today ? 'aujourd’hui, sans heure' : 'aujourd’hui';
   if (n === 1) return 'demain';
   if (n < 7) return fmt(parseDay(d), 'EEEE');
   return fmt(parseDay(d), 'd MMM');
@@ -83,6 +88,12 @@ export default function Tasks() {
   const [auto, setAuto] = useState(false);
   const [tab, setTab] = useState<Tab>('now');
   const today = dayKey();
+  const slots = useMemo(() => {
+    const nowIso = new Date().toISOString();
+    const m = new Map<string, string>();
+    for (const b of d.blocks) if (b.taskId && b.end >= nowIso && (!m.has(b.taskId) || b.start < m.get(b.taskId)!)) m.set(b.taskId, b.start);
+    return m;
+  }, [d.blocks]);
   const saved = useLiveQuery(async () => ((await db.kv.get(ORDER_KEY))?.value as string[] | undefined) ?? [], []) ?? [];
 
   const { now, later, done, missed } = useMemo(() => {
@@ -149,7 +160,7 @@ export default function Tasks() {
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                 <SortableContext items={now.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                   <div className="divide-y divide-line/60">
-                    {now.map((t) => <SortRow key={t.id} task={t} hint={when(t, today, missed.has(t.id))} />)}
+                    {now.map((t) => <SortRow key={t.id} task={t} hint={when(t, today, missed.has(t.id), slots.get(t.id))} />)}
                   </div>
                 </SortableContext>
               </DndContext>

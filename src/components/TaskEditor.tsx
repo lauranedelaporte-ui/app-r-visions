@@ -3,9 +3,9 @@ import type { Task } from '@/db/types';
 import { Field, Modal, Segmented, Toggle } from '@/ui/kit';
 import { CategorySelect, GoalSelect, MultiPick } from './pickers';
 import { useLife } from '@/db/hooks';
-import { applySchedule, createTask, deleteTask, updateTask } from '@/db/actions';
+import { applySchedule, createBlock, createTask, deleteTask, updateBlock, updateTask } from '@/db/actions';
 import { schedule } from '@/domain/scheduler';
-import { fmt, minutesLabel } from '@/lib/util';
+import { dayKey, fmt, minutesLabel } from '@/lib/util';
 import clsx from 'clsx';
 import { DATE_KIND_LABEL, FLEX_LABEL } from '@/domain/constants';
 import { wouldCreateDepCycle } from '@/domain/tree';
@@ -20,11 +20,15 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
   const [t, setT] = useState<TaskDraft>({});
   const [more, setMore] = useState(false);
   const [plan, setPlan] = useState(true);
+  const [time, setTime] = useState('');
+  // créneau déjà prévu pour cette tâche (le prochain), pour afficher / déplacer son heure
+  const slot = draft?.id ? d.blocks.filter((b) => b.taskId === draft.id && b.source === 'local' && b.end >= new Date().toISOString()).sort((a, b) => a.start.localeCompare(b.start))[0] : undefined;
   useEffect(() => {
     setT(draft ?? {});
     setMore(!!draft?.id);
     setPlan(!draft?.id && !draft?.plannedDate);
-  }, [draft]);
+    setTime(slot && draft?.plannedDate === dayKey(slot.start) ? fmt(slot.start, 'HH:mm') : '');
+  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!draft) return null;
   const set = (p: Partial<Task>) => setT((x) => ({ ...x, ...p }));
 
@@ -46,12 +50,25 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
     if (!t.title?.trim()) return toast('Donne un titre à la tâche.', 'warn');
     if (urgent && !t.dueDate) return toast('C’est urgent : pour quand ? Indique la date limite.', 'warn');
     const data = { ...t, title: t.title.trim(), projectIds: t.projectIds ?? [], dependsOn: t.dependsOn ?? [] };
+    // Une heure précise = un vrai créneau dans l'agenda (sinon la tâche n'a qu'un jour, sans heure)
+    const atTime = async (taskId: string) => {
+      if (!t.plannedDate || !time) return false;
+      const start = new Date(`${t.plannedDate}T${time}`);
+      const end = new Date(start.getTime() + (t.estimateMin ?? 30) * 60000);
+      const sameDay = slot && dayKey(slot.start) === t.plannedDate ? slot : undefined;
+      if (sameDay) await updateBlock(sameDay.id, { start: start.toISOString(), end: end.toISOString(), title: data.title });
+      else await createBlock({ title: data.title, taskId, goalId: t.goalId ?? undefined, categoryId: t.categoryId, start: start.toISOString(), end: end.toISOString(), fixed: true });
+      toast(`Dans ton agenda : ${fmt(start, 'EEEE d')} à ${time} 📅`, 'good');
+      return true;
+    };
     if (t.id) {
       await updateTask(t.id, data);
+      await atTime(t.id);
       return onClose();
     }
     const id = await createTask(data as Task);
     onClose();
+    if (await atTime(id)) return;
     if (!plan) return toast(someday ? 'Idée gardée dans ta liste 💭' : 'Tâche ajoutée ✓', 'good');
     // la caler tout de suite dans un créneau libre (avant la date limite s'il y en a une)
     const task: Task = { ...(data as Task), id, status: 'todo', postponedCount: 0, order: Date.now(), importance: data.importance ?? 2, urgency: data.urgency ?? 2, flexibility: data.flexibility ?? 'flexible', createdAt: '', updatedAt: '' };
@@ -123,6 +140,9 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
         <div className="grid grid-cols-2 gap-3">
           <Field label="Prévue le">
             <input type="date" className="input" value={t.plannedDate ?? ''} onChange={(e) => set({ plannedDate: e.target.value || undefined })} />
+          </Field>
+          <Field label="À quelle heure ?" hint={t.plannedDate ? (time ? 'Un créneau sera mis dans ton agenda.' : 'Sans heure : la tâche est pour ce jour-là, mais pas dans l’agenda.') : 'Choisis d’abord le jour.'}>
+            <input type="time" className="input" value={time} disabled={!t.plannedDate} onChange={(e) => { setTime(e.target.value); if (e.target.value) setPlan(false); }} />
           </Field>
           <Field label="Durée estimée (min)">
             <input type="number" min={5} step={5} className="input" value={t.estimateMin ?? ''} onChange={(e) => set({ estimateMin: e.target.value ? Number(e.target.value) : undefined })} />
