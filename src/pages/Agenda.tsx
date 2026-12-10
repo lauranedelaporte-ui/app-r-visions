@@ -10,6 +10,8 @@ import { Card, Chip, PageHeader, Segmented, ProgressBar } from '@/ui/kit';
 import { DayColumn, HourRuler, HourPx, START_H, type Lane } from '@/components/agenda/TimeGrid';
 import { BlockDialog, SessionDialog, type BlockDraft, type SessionDraft } from '@/components/agenda/dialogs';
 import { AutoPlanDialog, DisruptedDialog } from '@/components/agenda/PlannerDialogs';
+import { TopStrip } from '@/components/agenda/TopStrip';
+import { topTasks } from '@/domain/agendaTop';
 import { comparePlanReal, minutesByDay, minutesOf, type CompareRow } from '@/domain/time';
 import { Heatmap } from '@/components/charts';
 import { addSession, createBlock, updateBlock, updateSession } from '@/db/actions';
@@ -24,6 +26,7 @@ type View = 'day' | 'week' | 'month' | 'compare' | 'heat';
 /** Hauteurs d'une heure proposées par le zoom (px). */
 const ZOOMS = [52, 76, 104, 140];
 const ZOOM_KEY = 'lifeos-agenda-zoom';
+const MODE_KEY = 'lifeos-agenda-mode';
 type Mode = 'plan' | 'real' | 'both';
 
 function DraggableTask({ task }: { task: Task }) {
@@ -102,7 +105,12 @@ export default function Agenda() {
   const [params, setParams] = useSearchParams();
   const jour = params.get('jour');
   const [view, setView] = useState<View>(() => (jour || window.innerWidth < 640 ? 'day' : 'week'));
-  const [mode, setMode] = useState<Mode>('both');
+  // Par défaut : une seule colonne « Prévu », plus lisible. Le choix est retenu.
+  const [mode, setModeRaw] = useState<Mode>(() => {
+    const saved = local.get(MODE_KEY);
+    return saved === 'plan' || saved === 'real' || saved === 'both' ? saved : 'plan';
+  });
+  const setMode = (m: Mode) => { setModeRaw(m); local.set(MODE_KEY, m); };
   const [cursor, setCursor] = useState(() => (jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? parseDay(jour) : new Date()));
   const [blockDraft, setBlockDraft] = useState<BlockDraft | null>(null);
   const [sessionDraft, setSessionDraft] = useState<SessionDraft | null>(null);
@@ -162,12 +170,16 @@ export default function Agenda() {
     if (t.dueDate) return t.dueDate <= soonLimit;
     return t.flexibility !== 'optional';
   };
-  const unscheduled = notPlanned.filter(isSoon).sort((a, b) =>
+  const weekBounds: [string, string] = [dayKey(startOfWeek(parseDay(days[0]), WEEK_OPTS)), dayKey(endOfWeek(parseDay(days[days.length - 1]), WEEK_OPTS))];
+  const top = topTasks(d.tasks, d.blocks, days, weekBounds, dayKey());
+  const inTop = new Set([...top.week, ...[...top.byDay.values()].flat()].map((x) => x.task.id));
+  const unscheduled = notPlanned.filter((t) => isSoon(t) && !((view === 'day' || view === 'week') && inTop.has(t.id))).sort((a, b) =>
     (a.dueDate ?? a.plannedDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? '9999') || b.urgency - a.urgency || b.importance - a.importance);
-  const later = notPlanned.length - unscheduled.length;
+  const later = notPlanned.filter((t) => !isSoon(t)).length;
 
   const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
-  const title = view === 'day' ? fmt(cursor, 'EEEE d MMMM') : view === 'month' || view === 'heat' ? fmt(cursor, 'MMMM yyyy') : `Semaine du ${fmt(parseDay(days[0]), 'd MMM')}`;
+  const phone = window.innerWidth < 640;
+  const title = view === 'day' ? fmt(cursor, phone ? 'EEE d MMM' : 'EEEE d MMMM') : view === 'month' || view === 'heat' ? fmt(cursor, 'MMMM yyyy') : `${phone ? 'Sem. du' : 'Semaine du'} ${fmt(parseDay(days[0]), 'd MMM')}`;
 
   const onEmpty = (lane: Lane, day: string, minute: number) => {
     const start = new Date(parseDay(day).getTime() + minute * 60000).toISOString();
@@ -230,19 +242,19 @@ export default function Agenda() {
       <PageHeader
         title="Agenda"
         emoji="🗓️"
-        subtitle={<span className="hidden sm:inline">Agenda idéal (ce que je prévois) et agenda réel (ce que je fais vraiment), côte à côte.</span>}
+        subtitle={<span className="hidden sm:inline">Ce que je prévois, et ce que je fais vraiment.</span>}
         actions={
           <>
             {(d.settings.google.clientId || hasConnector) && <button className="btn-soft btn-sm" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
-            <button className="btn-soft btn-sm" onClick={() => setDisrupted(true)}><CloudRain size={16} /> Semaine imprévue</button>
-            <button className="btn-primary btn-sm" onClick={() => setAuto(true)}><Wand2 size={16} /> Planifier pour moi</button>
+            <button className="btn-soft btn-sm" onClick={() => setDisrupted(true)} aria-label="Semaine imprévue"><CloudRain size={16} /> <span className="hidden sm:inline">Semaine imprévue</span><span className="sm:hidden">Imprévu</span></button>
+            <button className="btn-primary btn-sm" onClick={() => setAuto(true)} aria-label="Planifier pour moi"><Wand2 size={16} /> <span className="hidden sm:inline">Planifier pour moi</span><span className="sm:hidden">Planifier</span></button>
           </>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Comparaison' }, { value: 'heat', label: 'Carte thermique' }]} />
-        {(view === 'day' || view === 'week') && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Idéal' }, { value: 'real', label: 'Réel' }, { value: 'both', label: 'Côte à côte' }]} />}
+      <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-3">
+        <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Bilan' }, { value: 'heat', label: '🔥' }]} />
+        {(view === 'day' || view === 'week') && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Prévu' }, { value: 'real', label: 'Fait' }, { value: 'both', label: 'Les deux' }]} />}
         {(view === 'day' || view === 'week') && (
           <div className="flex items-center gap-1">
             <button className="btn-soft btn-sm" onClick={() => zoom(-1)} disabled={hourPx === ZOOMS[0]} aria-label="Réduire l’agenda"><ZoomOut size={16} /></button>
@@ -251,16 +263,19 @@ export default function Agenda() {
         )}
       </div>
       {view !== 'heat' && (
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2">
           <button className="btn-soft btn-sm" onClick={() => shift(-1)}><ChevronLeft size={16} /></button>
           <button className="btn-ghost btn-sm" onClick={() => setCursor(new Date())}>Aujourd’hui</button>
           <button className="btn-soft btn-sm" onClick={() => shift(1)}><ChevronRight size={16} /></button>
-          <span className="ml-2 font-black capitalize">{title}</span>
+          <span className="ml-2 text-lg font-black capitalize">{title}</span>
         </div>
       )}
 
       {conflicts.length > 0 && (view === 'day' || view === 'week') && (
-        <div className="mb-3 rounded-2xl bg-warn/10 px-3 py-2 text-sm font-bold text-warn">⚠️ {conflicts.length} chevauchement(s) dans le planning prévu : {conflicts.slice(0, 2).map(([a, b]) => `« ${a.title} » / « ${b.title} »`).join(', ')}</div>
+        <details className="mb-3 rounded-2xl bg-warn/10 px-3 py-1.5 text-xs font-bold text-warn">
+          <summary className="cursor-pointer">⚠️ {conflicts.length} créneau{conflicts.length > 1 ? 'x' : ''} se chevauche{conflicts.length > 1 ? 'nt' : ''} (voir)</summary>
+          <div className="mt-1 space-y-0.5 font-semibold">{conflicts.slice(0, 8).map(([a, b]) => <div key={a.id + b.id}>« {a.title} » / « {b.title} » · {fmt(a.start, 'EEE HH:mm')}</div>)}</div>
+        </details>
       )}
 
       {(view === 'day' || view === 'week') && (
@@ -269,20 +284,24 @@ export default function Agenda() {
             <Card className="overflow-hidden p-0 sm:p-0">
               <div className="overflow-x-auto">
                 <div style={{ minWidth: view === 'day' ? undefined : 40 + days.length * colMin }}>
-                  <div className="sticky top-0 z-20 flex border-b border-line bg-card">
-                    <div className="w-10 shrink-0" />
-                    {days.map((day) => {
-                      const pm = sum(d.blocks.filter((b) => b.start.startsWith(day) || dayKey(new Date(b.start)) === day), minutesOf);
-                      const rm = sum(d.sessions.filter((s) => dayKey(new Date(s.start)) === day), (s) => s.durationSec / 60);
-                      return (
-                        <button key={day} className={clsx('flex-1 border-l border-line px-1 py-2 text-center', day === dayKey() && 'bg-accent/10')} onClick={() => { setCursor(parseDay(day)); setView('day'); }}>
-                          <div className="text-xs font-bold capitalize text-muted">{fmt(day, 'EEE')}</div>
-                          <div className="font-black">{fmt(day, 'd')}</div>
-                          <div className="text-[10px] font-bold text-muted">{minutesLabel(pm)} → <span className="text-good">{minutesLabel(rm)}</span></div>
-                          {mode === 'both' && <div className={clsx('mt-1 grid text-[10px] font-black uppercase', view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2')}><span className="text-accent">Idéal</span><span className="text-good">Réel</span></div>}
-                        </button>
-                      );
-                    })}
+                  <div className="sticky top-0 z-20 border-b border-line bg-card">
+                    <div className="flex">
+                      <div className="w-10 shrink-0" />
+                      {days.map((day) => {
+                        const isToday = day === dayKey();
+                        const pm = sum(d.blocks.filter((b) => dayKey(new Date(b.start)) === day), minutesOf);
+                        const rm = sum(d.sessions.filter((s) => dayKey(new Date(s.start)) === day), (s) => s.durationSec / 60);
+                        return (
+                          <button key={day} className="min-w-0 flex-1 border-l border-line px-1 py-1.5 text-center" onClick={() => { setCursor(parseDay(day)); setView('day'); }}>
+                            <div className={clsx('text-[11px] font-black uppercase', isToday ? 'text-accent' : 'text-muted')}>{fmt(day, view === 'day' ? 'EEEE' : 'EEE')}</div>
+                            <div className={clsx('mx-auto grid h-8 w-8 place-items-center rounded-full text-lg font-black', isToday && 'bg-accent text-white')}>{fmt(day, 'd')}</div>
+                            {view === 'day' && (pm > 0 || rm > 0) && <div className="text-[11px] font-bold text-muted">{minutesLabel(pm)} prévues · <span className="text-good">{minutesLabel(rm)} faites</span></div>}
+                            {mode === 'both' && <div className={clsx('mt-1 grid text-[10px] font-black uppercase', view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2')}><span className="text-accent">Prévu</span><span className="text-good">Fait</span></div>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <TopStrip days={days} byDay={top.byDay} week={top.week} narrow={view === 'week'} />
                   </div>
                   <HourPx.Provider value={hourPx}>
                   <div className="relative flex max-h-[calc(100dvh-9rem)] overflow-y-auto pt-2" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollTop = (Math.max(START_H, new Date().getHours() - 1) - START_H) * hourPx; el.dataset.scrolled = '1'; } }}>
@@ -311,10 +330,10 @@ export default function Agenda() {
             </Card>
             <Card className="h-fit space-y-3 xl:sticky xl:top-20">
               <div className="flex items-center justify-between">
-                <div className="font-black">📥 À planifier ({unscheduled.length})</div>
+                <div className="font-black">📥 À caser ({unscheduled.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
-              <p className="text-xs text-muted">Ce qui est pour aujourd’hui, cette semaine ou ce mois-ci. Glisse une tâche dans l’agenda idéal pour la planifier, ou dans la colonne « Réel » pour noter que tu l’as faite. Dans « Réel », tu peux aussi glisser une activité pour la décaler. Sur téléphone : appui long puis glisse. 🔍 pour agrandir.</p>
+              <p className="text-xs text-muted">Le reste du mois, sans jour choisi. Glisse une tâche dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
               <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
                 {unscheduled.slice(0, 60).map((t) => <DraggableTask key={t.id} task={t} />)}
                 {!unscheduled.length && <p className="text-sm text-muted">Rien d’urgent à planifier 🎉</p>}

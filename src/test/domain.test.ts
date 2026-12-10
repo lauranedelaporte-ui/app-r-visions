@@ -487,3 +487,32 @@ describe('sauvegarde abîmée : on récupère ce qui est entier', () => {
     expect([...m]).toEqual([['f1', 'f2'], ['f3', 'f2']]);
   });
 });
+
+import { topTasks } from '@/domain/agendaTop';
+describe('bande « sans heure » de l’agenda', () => {
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  const wk: [string, string] = ['2026-12-07', '2026-12-13'];
+  const now = new Date('2026-12-10T10:00:00');
+  it('range par jour, ramène le passé à aujourd’hui, met les échéances dans la semaine', () => {
+    const tasks = [
+      task({ id: 'p', plannedDate: '2026-12-11' }),
+      task({ id: 'late', plannedDate: '2026-12-08' }),
+      task({ id: 'dueToday', dueDate: '2026-12-10' }),
+      task({ id: 'dueSun', dueDate: '2026-12-13' }),
+      task({ id: 'next', dueDate: '2026-12-20' }),
+      task({ id: 'nodate' }),
+      task({ id: 'done', plannedDate: '2026-12-11', status: 'done' }),
+      task({ id: 'slotted', plannedDate: '2026-12-11' }),
+      task({ id: 'pastSlot', plannedDate: '2026-12-10' }),
+    ];
+    const blocks = [
+      block({ taskId: 'slotted', start: '2026-12-11T09:00:00', min: 30 }),
+      block({ taskId: 'pastSlot', start: '2026-12-10T08:00:00', min: 30 }),
+    ];
+    const r = topTasks(tasks, blocks, days, wk, '2026-12-10', now);
+    expect(r.byDay.get('2026-12-11')!.map((x) => x.task.id)).toEqual(['p']);
+    expect(r.byDay.get('2026-12-10')!.map((x) => x.task.id).sort()).toEqual(['dueToday', 'late']);
+    expect(r.byDay.get('2026-12-08')).toEqual([]);
+    expect(r.week.map((x) => x.task.id)).toEqual(['dueSun']);
+  });
+});

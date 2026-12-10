@@ -53,13 +53,17 @@ const minOfDay = (iso: string, day: string) => {
   return Math.round((d.getTime() - base) / 60000);
 };
 
-function Slot({ id, top, onClick, hour }: { id: string; top: number; onClick: () => void; hour: boolean }) {
+function Slot({ id, top, onClick, line }: { id: string; top: number; onClick: () => void; line: 'hour' | 'half' | 'none' }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const HOUR = useContext(HourPx);
-  return <div ref={setNodeRef} onClick={onClick} className={clsx('absolute inset-x-0 cursor-cell border-t', hour ? 'border-line/60' : 'border-line/20', isOver && 'bg-accent/20')} style={{ top, height: (HOUR * SLOT_MIN) / 60 }} />;
+  // seulement les heures bien marquées, les demi-heures à peine : moins de traits, plus lisible
+  return <div ref={setNodeRef} onClick={onClick} className={clsx('absolute inset-x-0 cursor-cell', line === 'hour' && 'border-t border-line/70', line === 'half' && 'border-t border-dotted border-line/30', isOver && 'bg-accent/20')} style={{ top, height: (HOUR * SLOT_MIN) / 60 }} />;
 }
 
-function BlockView({ b, day, onOpen }: { b: PlanBlock & { col: number; cols: number; s: number; e: number }; day: string; onOpen: (b: PlanBlock) => void }) {
+/** Un créneau de 4 h ou plus (école, travail…) sert de fond : il ne rétrécit plus tout le reste de la journée. */
+export const BG_MIN = 240;
+
+function BlockView({ b, day, onOpen, bg, inset = 0 }: { b: PlanBlock & { col: number; cols: number; s: number; e: number }; day: string; onOpen: (b: PlanBlock) => void; bg?: boolean; inset?: number }) {
   const { d, graph } = useLife();
   const draggable = b.source === 'local';
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: `block:${b.id}`, disabled: !draggable, data: { kind: 'block', block: b } });
@@ -77,22 +81,23 @@ function BlockView({ b, day, onOpen }: { b: PlanBlock & { col: number; cols: num
       {...attributes}
       {...listeners}
       onClick={(e) => { e.stopPropagation(); onOpen(b); }}
-      className={clsx('absolute z-10 cursor-pointer overflow-hidden rounded-xl border-l-4 px-1.5 py-1 leading-tight shadow-sm transition', HOUR >= 70 ? 'text-[13px]' : 'text-[11px]', isDragging && 'z-30 opacity-70 shadow-xl', b.source === 'google' && 'border-dashed')}
+      className={clsx('absolute cursor-pointer overflow-hidden rounded-lg border-l-[5px] px-1.5 py-0.5 leading-snug transition', bg ? 'z-[5]' : 'z-10', HOUR >= 70 ? 'text-[13px]' : 'text-[12px]', isDragging && 'z-30 opacity-70 shadow-xl')}
       style={{
-        top, height: h, left: `calc(${(b.col / b.cols) * 100}% + 1px)`, width: `calc(${100 / b.cols}% - 2px)`,
-        background: `color-mix(in oklab, ${color} 22%, var(--card))`, borderColor: color, color: 'var(--ink)',
+        top, height: h, left: `calc(${(b.col / b.cols) * 100}% + ${inset + 1}px)`, width: `calc(${100 / b.cols}% - ${inset + 2}px)`,
+        background: bg ? `color-mix(in oklab, ${color} 9%, var(--card))` : `color-mix(in oklab, ${color} ${b.source === 'google' ? 14 : 20}%, var(--card))`, borderColor: color, color: 'var(--ink)', boxShadow: '0 0 0 1px var(--card)',
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, touchAction: draggable ? 'none' : undefined,
       }}
       title={`${b.title} · ${fmt(b.start, 'HH:mm')}–${fmt(b.end, 'HH:mm')}`}
     >
       <div className="flex items-start gap-1">
         <div className={clsx('min-w-0 flex-1 font-extrabold', h < 40 ? 'truncate' : 'line-clamp-3', (task?.status === 'done' || doneMin > 0) && 'line-through opacity-60')}>
-          {b.fixed && <Lock size={9} className="mr-0.5 inline" />}
+          {b.fixed && <Lock size={9} className="mr-0.5 inline opacity-60" />}
           {b.title}
+          {h < 40 && <span className="ml-1 font-semibold opacity-60">{fmt(b.start, 'HH:mm')}</span>}
         </div>
         {h > 22 && <BlockDoneButton block={b} size={HOUR >= 70 ? 22 : 16} />}
       </div>
-      {h > 30 && <div className="opacity-70">{fmt(b.start, 'HH:mm')}–{fmt(b.end, 'HH:mm')}{doneMin > 0 && <span className="font-bold text-good"> · fait</span>}</div>}
+      {h >= 40 && <div className="text-[11px] font-semibold opacity-60">{fmt(b.start, 'HH:mm')}–{fmt(b.end, 'HH:mm')}{doneMin > 0 && <span className="font-bold text-good"> · fait</span>}</div>}
     </div>
   );
 }
@@ -133,7 +138,7 @@ export function DayColumn({ day, lane, blocks, sessions, onEmpty, onOpenBlock, o
   const slots = [];
   for (let m = START_H * 60; m < END_H * 60; m += SLOT_MIN) {
     const top = ((m - START_H * 60) / 60) * HOUR;
-    slots.push(<Slot key={m} id={`${lane}|${day}|${m}`} top={top} hour={m % 60 === 0} onClick={() => onEmpty(lane, day, m)} />);
+    slots.push(<Slot key={m} id={`${lane}|${day}|${m}`} top={top} line={m % 60 === 0 ? 'hour' : m % 30 === 0 && HOUR >= 70 ? 'half' : 'none'} onClick={() => onEmpty(lane, day, m)} />);
   }
   const now = new Date();
   const isToday = dayKey(now) === day;
@@ -141,10 +146,20 @@ export function DayColumn({ day, lane, blocks, sessions, onEmpty, onOpenBlock, o
   return (
     <div className={clsx('relative', lane === 'real' ? 'bg-good/[0.04]' : '')} style={{ height: (END_H - START_H) * HOUR }}>
       {slots}
-      {lane === 'plan' &&
-        layout(blocks.map((b) => ({ id: b.id, start: minOfDay(b.start, day), end: minOfDay(b.end, day), b }))).map((x) => (
-          <BlockView key={x.id} b={{ ...x.b, col: x.col, cols: x.cols, s: x.start, e: x.end }} day={day} onOpen={onOpenBlock} />
-        ))}
+      {lane === 'plan' && (() => {
+        const items = blocks.map((b) => ({ id: b.id, start: minOfDay(b.start, day), end: minOfDay(b.end, day), b }));
+        const isBg = (x: { start: number; end: number }) => x.end - x.start >= BG_MIN;
+        const bgs = items.filter(isBg);
+        const fg = items.filter((x) => !isBg(x));
+        // les créneaux posés sur un fond sont un peu décalés pour laisser voir sa couleur
+        const over = (x: { start: number; end: number }) => bgs.some((g) => g.start < x.end && x.start < g.end);
+        return (
+          <>
+            {layout(bgs).map((x) => <BlockView key={x.id} bg b={{ ...x.b, col: x.col, cols: x.cols, s: x.start, e: x.end }} day={day} onOpen={onOpenBlock} />)}
+            {layout(fg).map((x) => <BlockView key={x.id} inset={over(x) ? 14 : 0} b={{ ...x.b, col: x.col, cols: x.cols, s: x.start, e: x.end }} day={day} onOpen={onOpenBlock} />)}
+          </>
+        );
+      })()}
       {lane === 'real' &&
         layout(sessions.map((s) => ({ id: s.id, start: minOfDay(s.start, day), end: minOfDay(s.end, day), s }))).map((x) => (
           <SessionView key={x.id} s={{ ...x.s, col: x.col, cols: x.cols, s0: x.start, e0: x.end }} onOpen={onOpenSession} />
@@ -161,8 +176,8 @@ export function HourRuler() {
   return (
     <div className="relative w-10 shrink-0" style={{ height: (END_H - START_H) * HOUR_PX }}>
       {hours.map((h) => (
-        <div key={h} className={clsx('absolute right-1 -translate-y-2 font-bold text-muted', HOUR_PX >= 70 ? 'text-xs' : 'text-[10px]')} style={{ top: (h - START_H) * HOUR_PX }}>
-          {h}h
+        <div key={h} className={clsx('absolute right-1 -translate-y-2 font-semibold tabular-nums text-muted', HOUR_PX >= 70 ? 'text-xs' : 'text-[11px]')} style={{ top: (h - START_H) * HOUR_PX }}>
+          {String(h).padStart(2, '0')}:00
         </div>
       ))}
     </div>
