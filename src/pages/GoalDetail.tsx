@@ -215,6 +215,12 @@ export default function GoalDetail() {
   const maxChild = Math.max(1, ...byChild.map((x) => x.min));
   const color = goal.color ?? 'var(--accent)';
 
+  const remove = async () => {
+    if (!(await ask('Supprimer définitivement cet objectif ? Ses sous-objectifs, projets et tâches seront rattachés au niveau supérieur.\n\nAstuce : « Abandonné volontairement » ou « Évolué » conserve tout dans tes archives.', { danger: true, ok: 'Supprimer' }))) return;
+    await deleteGoal(goal.id);
+    nav('/objectifs');
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-1 text-sm font-bold text-muted">
@@ -259,6 +265,7 @@ export default function GoalDetail() {
           <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col">
             <button className="btn-primary" onClick={() => ui.start({ goalId: goal.id })}><Play size={16} className="fill-white" /> Chronométrer</button>
             <button className="btn-soft" onClick={() => ui.editGoal(goal)}><Pencil size={16} /> Modifier</button>
+            {!goal.suggested && <button className="btn-ghost text-bad" onClick={remove}><Trash2 size={16} /> Supprimer</button>}
             {goal.suggested ? (
               <>
                 <button className="btn-good" onClick={() => acceptGoal(goal.id)}><Check size={16} /> Accepter</button>
@@ -429,11 +436,7 @@ export default function GoalDetail() {
                 ))}
               </div>
             ) : <p className="text-sm text-muted">Aucun événement.</p>}
-            <button className="btn-ghost btn-sm text-bad" onClick={async () => {
-              if (!(await ask('Supprimer définitivement cet objectif ? Ses sous-objectifs et tâches seront rattachés au niveau supérieur.\n\nAstuce : « Abandonné volontairement » ou « Évolué » conserve tout dans tes archives.', { danger: true }))) return;
-              await deleteGoal(goal.id);
-              nav('/objectifs');
-            }}><Trash2 size={14} /> Supprimer définitivement</button>
+            <button className="btn-ghost btn-sm text-bad" onClick={remove}><Trash2 size={14} /> Supprimer définitivement</button>
           </Section>
         </Card>
       )}

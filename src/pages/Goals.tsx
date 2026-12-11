@@ -1,19 +1,41 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { ChevronRight, Plus, ListPlus, Play, Search, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { ChevronRight, Plus, ListPlus, Play, Search, ChevronsDownUp, ChevronsUpDown, Trash2, FolderKanban } from 'lucide-react';
 import { useLife } from '@/db/hooks';
-import type { Goal, ID } from '@/db/types';
+import type { Goal, ID, Project } from '@/db/types';
 import { Chip, Empty, PageHeader, ProgressBar, Segmented } from '@/ui/kit';
 import { LEVEL_EMOJI, LEVEL_SHORT, STATUS_COLOR, STATUS_LABEL, childLevel } from '@/domain/constants';
 import { useUI } from '@/components/UIProvider';
 import TaskRow from '@/components/TaskRow';
 import { canMoveGoal } from '@/domain/tree';
-import { moveGoal } from '@/db/actions';
-import { pct } from '@/lib/util';
+import { deleteGoal, moveGoal } from '@/db/actions';
+import { ask } from '@/lib/dialog';
+import { projectProgress } from '@/domain/projects';
+import { local, pct } from '@/lib/util';
 import { toast } from '@/lib/events';
 
 type Filter = 'active' | 'all' | 'archived';
+const OPEN_KEY = 'lifeos-goals-open';
+
+export async function confirmDeleteGoal(goal: Goal) {
+  if (!(await ask(`Supprimer « ${goal.title} » ?\n\nSes sous-objectifs, projets et tâches ne sont pas supprimés : ils remontent d’un niveau.\n\nAstuce : « Abandonné volontairement » (dans l’objectif) le garde dans tes archives.`, { danger: true, ok: 'Supprimer' }))) return;
+  await deleteGoal(goal.id);
+  toast('Objectif supprimé.', 'good');
+}
+
+function ProjectRow({ project }: { project: Project }) {
+  const { d } = useLife();
+  const pr = projectProgress(project, d.tasks);
+  return (
+    <Link to={`/projets/${project.id}`} className="my-1 flex items-center gap-2 rounded-2xl border-2 border-transparent bg-soft/60 px-2 py-1.5 hover:border-line sm:px-3">
+      <span className="shrink-0 text-lg">{project.emoji ?? '📁'}</span>
+      <span className="min-w-0 flex-1 truncate font-bold">{project.title}</span>
+      <Chip>Projet</Chip>
+      {pr.total > 0 && <span className="shrink-0 text-xs font-black text-muted">{pct(pr.ratio)}</span>}
+    </Link>
+  );
+}
 
 const visible = (g: Goal, f: Filter) => (f === 'all' ? true : f === 'active' ? g.status === 'active' || g.status === 'paused' : g.status !== 'active' && g.status !== 'paused');
 
@@ -24,10 +46,14 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
   const { graph, progress } = useLife();
   const ui = useUI();
   const kids = (graph.children.get(goal.id) ?? []).filter((k) => visible(k, filter) || k.suggested);
+  const { d } = useLife();
   const tasks = (graph.tasksByGoal.get(goal.id) ?? []).filter((t) => t.status !== 'dropped');
+  const openTasks = tasks.filter((t) => t.status !== 'done');
+  const projects = d.projects.filter((x) => x.goalId === goal.id && x.status !== 'archived');
   const isOpen = open.has(goal.id) || !!query;
   const p = progress.get(goal.id)!;
-  const hasChildren = kids.length > 0 || (showTasks && tasks.length > 0);
+  const hasChildren = kids.length > 0 || projects.length > 0 || (showTasks && tasks.length > 0);
+  const summary = [kids.length && `${kids.length} sous-objectif${kids.length > 1 ? 's' : ''}`, projects.length && `${projects.length} projet${projects.length > 1 ? 's' : ''}`, openTasks.length && `${openTasks.length} tâche${openTasks.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
   const [over, setOver] = useState(false);
   const matches = !query || goal.title.toLowerCase().includes(query.toLowerCase());
   const childMatches = (id: ID): boolean => (graph.children.get(id) ?? []).some((c) => c.title.toLowerCase().includes(query.toLowerCase()) || childMatches(c.id)) || (graph.tasksByGoal.get(id) ?? []).some((t) => t.title.toLowerCase().includes(query.toLowerCase()));
@@ -70,6 +96,7 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
             <ProgressBar value={p.periodic ? p.ratio : p.capped} color={goal.color} height={8} className="max-w-56 flex-1" />
             <span className="shrink-0 whitespace-nowrap text-xs font-black text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
           </div>
+          {!isOpen && summary && <div className="mt-0.5 text-xs font-semibold text-muted">{summary}</div>}
         </Link>
         <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
           {childLevel(goal.level) && (
@@ -83,10 +110,18 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
           <button className="btn-ghost btn-sm hidden px-2 sm:inline-flex" title="Chronométrer" onClick={() => ui.start({ goalId: goal.id })}>
             <Play size={15} />
           </button>
+          <button className="btn-ghost btn-sm px-1.5 text-muted hover:text-bad sm:px-2" title="Supprimer cet objectif" aria-label={`Supprimer ${goal.title}`} onClick={() => confirmDeleteGoal(goal)}>
+            <Trash2 size={15} />
+          </button>
         </div>
       </div>
       {isOpen && (
         <div>
+          {projects.length > 0 && (
+            <div className="ml-3 border-l-2 border-line pl-2 sm:ml-5 sm:pl-3">
+              {projects.map((x) => <ProjectRow key={x.id} project={x} />)}
+            </div>
+          )}
           {kids.map((k) => (
             <Node key={k.id} goal={k} depth={depth + 1} filter={filter} showTasks={showTasks} open={open} toggle={toggle} query={query} dragging={dragging} setDragging={setDragging} />
           ))}
@@ -109,8 +144,11 @@ export default function Goals() {
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState<ID | null>(null);
   const roots = (graph.children.get('root') ?? []).filter((g) => visible(g, filter) || g.suggested);
-  const [open, setOpen] = useState<Set<ID>>(() => new Set(d.goals.filter((g) => ['vision', '10y', '5y', 'year'].includes(g.level)).map((g) => g.id)));
+  // Tout est replié par défaut ; on se souvient de ce que tu as ouvert.
+  const [open, setOpenRaw] = useState<Set<ID>>(() => { try { return new Set(JSON.parse(local.get(OPEN_KEY) ?? '[]')); } catch { return new Set(); } });
+  const setOpen = (fn: Set<ID> | ((s: Set<ID>) => Set<ID>)) => setOpenRaw((s) => { const n = typeof fn === 'function' ? fn(s) : fn; local.set(OPEN_KEY, JSON.stringify([...n])); return n; });
   const toggle = (id: ID) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const orphanProjects = d.projects.filter((x) => (!x.goalId || !graph.goalById.has(x.goalId)) && x.status !== 'archived' && x.status !== 'done');
   const orphanTasks = useMemo(() => d.tasks.filter((t) => !t.goalId && t.status !== 'done' && t.status !== 'dropped'), [d.tasks]);
 
   return (
@@ -138,23 +176,34 @@ export default function Goals() {
         </Empty>
       ) : (
         <div
-          className="card card-pad"
+          className="space-y-3"
           onDragOver={(e) => dragging && e.preventDefault()}
           onDrop={async (e) => { if (dragging && e.target === e.currentTarget) { await moveGoal(dragging, null); toast('Objectif placé à la racine.', 'good'); } }}
         >
+          {/* une boîte par grand objectif */}
           {roots.map((g) => (
-            <Node key={g.id} goal={g} depth={0} filter={filter} showTasks={showTasks} open={open} toggle={toggle} query={query} dragging={dragging} setDragging={setDragging} />
+            <div key={g.id} className="card px-1 py-1 sm:px-3 sm:py-2" style={{ borderLeft: `6px solid ${g.color ?? 'var(--accent)'}` }}>
+              <Node goal={g} depth={0} filter={filter} showTasks={showTasks} open={open} toggle={toggle} query={query} dragging={dragging} setDragging={setDragging} />
+            </div>
           ))}
-          <p className="mt-3 hidden text-xs text-muted sm:block">Astuce : glisse un objectif sur un autre pour le déplacer (toute sa branche suit). Dépose-le ici, dans le vide, pour en faire une racine.</p>
+          <p className="hidden text-xs text-muted sm:block">Astuce : touche ▸ pour ouvrir une boîte. Glisse un objectif sur un autre pour le déplacer (toute sa branche suit). 🗑️ pour supprimer.</p>
         </div>
       )}
 
+      {orphanProjects.length > 0 && (
+        <details className="card card-pad mt-5">
+          <summary className="h-section cursor-pointer"><FolderKanban size={18} className="mr-1 inline" /> Projets pas encore reliés à un objectif ({orphanProjects.length})</summary>
+          <p className="my-2 text-sm text-muted">Ouvre un projet puis « Modifier » → « Contribue à l’objectif » pour le ranger dans la bonne boîte. Tu peux aussi le faire d’un coup depuis la page Projets.</p>
+          {orphanProjects.map((x) => <ProjectRow key={x.id} project={x} />)}
+        </details>
+      )}
+
       {orphanTasks.length > 0 && (
-        <div className="card card-pad mt-5">
-          <div className="h-section mb-2">📥 Tâches non rattachées ({orphanTasks.length})</div>
+        <details className="card card-pad mt-5">
+          <summary className="h-section cursor-pointer">📥 Tâches non rattachées ({orphanTasks.length})</summary>
           <p className="mb-2 text-sm text-muted">Ouvre une tâche pour la relier à un objectif : son temps comptera alors pour lui.</p>
           {orphanTasks.map((t) => <TaskRow key={t.id} task={t} />)}
-        </div>
+        </details>
       )}
     </div>
   );
