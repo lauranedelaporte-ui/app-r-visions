@@ -11,7 +11,7 @@ import { DayColumn, HourRuler, HourPx, START_H, type Lane } from '@/components/a
 import { BlockDialog, SessionDialog, type BlockDraft, type SessionDraft } from '@/components/agenda/dialogs';
 import { AutoPlanDialog, DisruptedDialog } from '@/components/agenda/PlannerDialogs';
 import { TopStrip } from '@/components/agenda/TopStrip';
-import { topTasks } from '@/domain/agendaTop';
+import { topTasks, toSchedule } from '@/domain/agendaTop';
 import { comparePlanReal, minutesByDay, minutesOf, type CompareRow } from '@/domain/time';
 import { Heatmap } from '@/components/charts';
 import { addSession, createBlock, updateBlock, updateSession } from '@/db/actions';
@@ -164,18 +164,13 @@ export default function Agenda() {
   // « À planifier » : seulement ce qui est pour maintenant (aujourd'hui, cette semaine, ce mois-ci).
   // Les étapes lointaines (virements PEA dans des années…) et les idées « un jour » restent dans Mes tâches.
   const soonLimit = dayKey(new Date(Math.max(endOfMonth(new Date()).getTime(), addDays(new Date(), 14).getTime())));
-  const isSoon = (t: Task) => {
-    if (t.plannedDate) return t.plannedDate <= soonLimit;
-    if (t.startDate && t.startDate > soonLimit) return false;
-    if (t.dueDate) return t.dueDate <= soonLimit;
-    return t.flexibility !== 'optional';
-  };
   const weekBounds: [string, string] = [dayKey(startOfWeek(parseDay(days[0]), WEEK_OPTS)), dayKey(endOfWeek(parseDay(days[days.length - 1]), WEEK_OPTS))];
   const top = topTasks(d.tasks, d.blocks, days, weekBounds, dayKey());
   const inTop = new Set([...top.week, ...[...top.byDay.values()].flat()].map((x) => x.task.id));
-  const unscheduled = notPlanned.filter((t) => isSoon(t) && !((view === 'day' || view === 'week') && inTop.has(t.id))).sort((a, b) =>
-    (a.dueDate ?? a.plannedDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? '9999') || b.urgency - a.urgency || b.importance - a.importance);
-  const later = notPlanned.filter((t) => !isSoon(t)).length;
+  const weekEnd = [weekBounds[1], dayKey(endOfWeek(new Date(), WEEK_OPTS))].sort()[1];
+  const unscheduled = toSchedule(d.tasks, d.blocks, { weekEnd, soonLimit })
+    .filter((t) => !((view === 'day' || view === 'week') && inTop.has(t.id)));
+  const later = notPlanned.length - unscheduled.length - notPlanned.filter((t) => inTop.has(t.id)).length;
 
   const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
   const phone = window.innerWidth < 640;

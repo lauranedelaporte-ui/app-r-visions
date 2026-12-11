@@ -516,3 +516,25 @@ describe('bande « sans heure » de l’agenda', () => {
     expect(r.week.map((x) => x.task.id)).toEqual(['dueSun']);
   });
 });
+
+import { toSchedule } from '@/domain/agendaTop';
+describe('« À caser » à côté de l’agenda', () => {
+  const now = new Date('2026-12-11T12:00:00');
+  const opts = { weekEnd: '2026-12-13', soonLimit: '2026-12-31', now };
+  it('cache les séances des semaines suivantes, les étapes d’après et ce qui attend', () => {
+    const a = task({ id: 'a', title: 'NFC 3', projectIds: ['p'], order: 3 });
+    const tasks = [
+      task({ id: 'sport', title: 'Sport sem. 14', startDate: '2026-12-14', dueDate: '2026-12-20' }),
+      a,
+      task({ id: 'b', title: 'NFC 4', projectIds: ['p'], order: 4 }),
+      task({ id: 'c', title: 'Trier 1/4', goalId: 'g', order: 1 }),
+      task({ id: 'd', title: 'Trier 2/4', goalId: 'g', order: 2 }),
+      task({ id: 'e', title: 'Contrôle', goalId: 'g', order: 9, dueDate: '2026-12-28' }),
+      task({ id: 'f', title: 'Lessive' }),
+      task({ id: 'w', title: 'Attend', dependsOn: ['f'] }),
+      task({ id: 'busy', title: 'Déjà casée' }),
+    ];
+    const blocks = [block({ taskId: 'busy', start: '2026-12-12T10:00:00', min: 30 })];
+    expect(toSchedule(tasks, blocks, opts).map((t) => t.id).sort()).toEqual(['a', 'c', 'e', 'f']);
+  });
+});

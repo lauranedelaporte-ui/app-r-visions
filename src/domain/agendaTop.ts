@@ -59,3 +59,38 @@ export function topTasks(tasks: Task[], blocks: PlanBlock[], days: string[], wee
   weekItems.sort((a, b) => a.date.localeCompare(b.date) || order(a, b));
   return { byDay, week: weekItems };
 }
+
+/**
+ * « À caser » à côté de l'agenda : seulement ce qui est à faire bientôt et qui n'a pas encore de créneau.
+ * - pas ce qui commence après la semaine affichée (ex. les séances de sport des semaines suivantes) ;
+ * - pas ce qui attend une autre tâche pas encore faite ;
+ * - pour un projet ou un objectif découpé en étapes sans date : seulement la prochaine étape.
+ */
+export function toSchedule(tasks: Task[], blocks: PlanBlock[], opts: { weekEnd: string; soonLimit: string; now?: Date }): Task[] {
+  const now = opts.now ?? new Date();
+  const slotted = new Set(blocks.filter((b) => b.taskId && new Date(b.end) > now).map((b) => b.taskId!));
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const waiting = (t: Task) => t.dependsOn.some((id) => { const x = byId.get(id); return x && x.status !== 'done' && x.status !== 'dropped'; });
+  const soon = (t: Task) => {
+    if (t.plannedDate) return t.plannedDate <= opts.soonLimit;
+    if (t.dueDate) return t.dueDate <= opts.soonLimit;
+    return t.flexibility !== 'optional';
+  };
+  const cand = tasks.filter((t) => open(t) && !slotted.has(t.id) && !(t.startDate && t.startDate > opts.weekEnd) && soon(t) && !waiting(t));
+  // étapes sans date d'un même projet (ou objectif) : on ne garde que la première
+  const first = new Map<string, Task>();
+  for (const t of cand) {
+    if (t.plannedDate || t.dueDate) continue;
+    const key = t.projectIds[0] ?? t.goalId;
+    if (!key) continue;
+    const cur = first.get(key);
+    if (!cur || t.order < cur.order) first.set(key, t);
+  }
+  return cand
+    .filter((t) => {
+      if (t.plannedDate || t.dueDate) return true;
+      const key = t.projectIds[0] ?? t.goalId;
+      return !key || first.get(key) === t;
+    })
+    .sort((a, b) => (a.dueDate ?? a.plannedDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? '9999') || b.urgency - a.urgency || b.importance - a.importance);
+}
