@@ -90,14 +90,14 @@ function BlockView({ b, day, onOpen, bg, inset = 0 }: { b: PlanBlock & { col: nu
       title={`${b.title} · ${fmt(b.start, 'HH:mm')}–${fmt(b.end, 'HH:mm')}`}
     >
       <div className="flex items-start gap-1">
-        <div className={clsx('min-w-0 flex-1 font-extrabold', h < 40 ? 'truncate' : 'line-clamp-3', (task?.status === 'done' || doneMin > 0) && 'line-through opacity-60')}>
+        <div className={clsx('min-w-0 flex-1 font-extrabold', h < 30 ? 'truncate' : h < 54 ? 'line-clamp-2' : 'line-clamp-4', (task?.status === 'done' || doneMin > 0) && 'line-through opacity-60')}>
           {b.fixed && <Lock size={9} className="mr-0.5 inline opacity-60" />}
           {b.title}
-          {h < 40 && <span className="ml-1 font-semibold opacity-60">{fmt(b.start, 'HH:mm')}</span>}
+          {h < 54 && <span className="ml-1 font-semibold opacity-60">{fmt(b.start, 'HH:mm')}</span>}
         </div>
         {h > 22 && <BlockDoneButton block={b} size={HOUR >= 70 ? 22 : 16} />}
       </div>
-      {h >= 40 && <div className="text-[11px] font-semibold opacity-60">{fmt(b.start, 'HH:mm')}–{fmt(b.end, 'HH:mm')}{doneMin > 0 && <span className="font-bold text-good"> · fait</span>}</div>}
+      {h >= 54 && <div className="text-[11px] font-semibold opacity-60">{fmt(b.start, 'HH:mm')}–{fmt(b.end, 'HH:mm')}{doneMin > 0 && <span className="font-bold text-good"> · fait</span>}</div>}
     </div>
   );
 }

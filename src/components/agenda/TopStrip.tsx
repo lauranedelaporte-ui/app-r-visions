@@ -31,19 +31,19 @@ function TopChip({ it, slot, compact }: { it: TopItem; slot: string; compact?: b
       {...listeners}
       onClick={() => ui.editTask(t)}
       title={`${t.title}${h ? ` · ${h}` : ''} — glisse-la dans l’agenda pour lui donner une heure`}
-      className={clsx('flex min-w-0 cursor-pointer touch-none items-center gap-1 rounded-lg px-1 py-0.5 text-[12px] font-bold leading-tight', isDragging && 'opacity-40')}
+      className={clsx('flex min-w-0 cursor-pointer touch-none items-start gap-1 rounded-lg px-1 py-0.5 text-[12px] font-bold leading-tight', isDragging && 'opacity-40')}
       style={{ background: `color-mix(in oklab, ${color} 16%, var(--card))`, color: 'var(--ink)' }}
     >
       <button
         aria-label={`Fait : ${t.title}`}
-        className="grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 bg-card"
+        className="mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 bg-card"
         style={{ borderColor: color }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={async (e) => { e.stopPropagation(); await completeTask(t.id); toast('Bravo, c’est fait ✓', 'good'); }}
       >
         <Check size={9} strokeWidth={4} className="opacity-0 hover:opacity-60" />
       </button>
-      <span className="min-w-0 flex-1 truncate">{t.title}</span>
+      <span className="min-w-0 flex-1 line-clamp-2 break-words">{t.title}</span>
       {h && !compact && <span className="shrink-0 text-[10px] font-semibold text-muted">{h}</span>}
     </div>
   );

@@ -80,7 +80,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         <header className="safe-top sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+          <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between px-4">
             <Link to="/" className="flex items-center gap-2 lg:invisible">
               <img src="./icon.svg" alt="" className="h-8 w-8" />
               <span className="font-black">Life OS</span>
@@ -91,7 +91,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-36 pt-5 lg:pb-16"><MemoryWarning />{children}</main>
+        <main className="mx-auto max-w-[1800px] px-4 xl:px-6 pb-36 pt-5 lg:pb-16"><MemoryWarning />{children}</main>
       </div>
 
       <TimerPill />

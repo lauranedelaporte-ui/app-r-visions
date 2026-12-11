@@ -32,10 +32,10 @@ type Mode = 'plan' | 'real' | 'both';
 function DraggableTask({ task }: { task: Task }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `task:${task.id}`, data: { kind: 'task', task } });
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners} className={clsx('flex cursor-grab touch-none items-center gap-2 rounded-xl border-2 border-line bg-card px-2 py-1.5 text-sm active:cursor-grabbing', isDragging && 'opacity-40')}>
-      <GripVertical size={14} className="shrink-0 text-muted" />
-      <span className="min-w-0 flex-1 truncate font-semibold">{task.title}</span>
-      {task.estimateMin && <span className="text-xs text-muted">{minutesLabel(task.estimateMin)}</span>}
+    <div ref={setNodeRef} {...attributes} {...listeners} className={clsx('flex cursor-grab touch-none items-start gap-2 rounded-xl border-2 border-line bg-card px-2 py-1.5 text-sm active:cursor-grabbing', isDragging && 'opacity-40')}>
+      <GripVertical size={14} className="mt-0.5 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1 break-words font-semibold leading-snug">{task.title}</span>
+      {task.estimateMin && <span className="shrink-0 whitespace-nowrap text-xs text-muted">{minutesLabel(task.estimateMin)}</span>}
     </div>
   );
 }
@@ -120,7 +120,7 @@ export default function Agenda() {
   const [syncing, setSyncing] = useState(false);
   const [hourPx, setHourPx] = useState(() => {
     const saved = Number(local.get(ZOOM_KEY));
-    return ZOOMS.includes(saved) ? saved : window.innerWidth < 640 ? 76 : 52;
+    return ZOOMS.includes(saved) ? saved : window.innerWidth < 640 || window.innerHeight >= 800 ? 76 : 52;
   });
   const zoom = (dir: 1 | -1) => {
     const i = Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(hourPx) + dir));
@@ -275,7 +275,7 @@ export default function Agenda() {
 
       {(view === 'day' || view === 'week') && (
         <DndContext sensors={sensors} onDragStart={(e) => { const dt = e.active.data.current as { kind: string; task?: Task }; if (dt.kind === 'task') setDragTask(dt.task!); }} onDragEnd={onDragEnd} onDragCancel={() => setDragTask(null)}>
-          <div className="grid gap-4 xl:grid-cols-[1fr_16rem]">
+          <div className="grid gap-4 xl:grid-cols-[1fr_20rem] 2xl:grid-cols-[1fr_22rem]">
             <Card className="overflow-hidden p-0 sm:p-0">
               <div className="overflow-x-auto">
                 <div style={{ minWidth: view === 'day' ? undefined : 40 + days.length * colMin }}>
@@ -329,7 +329,7 @@ export default function Agenda() {
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
               <p className="text-xs text-muted">Le reste du mois, sans jour choisi. Glisse une tâche dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
-              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
+              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto xl:max-h-[calc(100dvh-16rem)]">
                 {unscheduled.slice(0, 60).map((t) => <DraggableTask key={t.id} task={t} />)}
                 {!unscheduled.length && <p className="text-sm text-muted">Rien d’urgent à planifier 🎉</p>}
                 {later > 0 && <Link to="/taches" className="block pt-1 text-xs font-semibold text-muted hover:text-accent">+ {later} tâche(s) pour plus tard ou « un jour » → Mes tâches</Link>}
