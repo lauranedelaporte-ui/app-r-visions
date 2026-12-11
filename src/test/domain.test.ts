@@ -538,3 +538,12 @@ describe('« À caser » à côté de l’agenda', () => {
     expect(toSchedule(tasks, blocks, opts).map((t) => t.id).sort()).toEqual(['a', 'c', 'e', 'f']);
   });
 });
+
+describe('« À caser » et doublons', () => {
+  it('cache le doublon d’une tâche déjà casée', () => {
+    const now = new Date('2026-12-11T12:00:00');
+    const tasks = [task({ id: 'x', title: 'sache linge' }), task({ id: 'y', title: 'Sache  linge' })];
+    const blocks = [block({ taskId: 'x', start: '2026-12-11T22:00:00', min: 5 })];
+    expect(toSchedule(tasks, blocks, { weekEnd: '2026-12-13', soonLimit: '2026-12-31', now })).toEqual([]);
+  });
+});

@@ -76,7 +76,10 @@ export function toSchedule(tasks: Task[], blocks: PlanBlock[], opts: { weekEnd: 
     if (t.dueDate) return t.dueDate <= opts.soonLimit;
     return t.flexibility !== 'optional';
   };
-  const cand = tasks.filter((t) => open(t) && !slotted.has(t.id) && !(t.startDate && t.startDate > opts.weekEnd) && soon(t) && !waiting(t));
+  // doublons (même titre, majuscules et accents mis à part) d'une tâche déjà casée : déjà casés aussi
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const slottedTitles = new Set(tasks.filter((t) => slotted.has(t.id)).map((t) => norm(t.title)));
+  const cand = tasks.filter((t) => open(t) && !slotted.has(t.id) && !slottedTitles.has(norm(t.title)) && !(t.startDate && t.startDate > opts.weekEnd) && soon(t) && !waiting(t));
   // étapes sans date d'un même projet (ou objectif) : on ne garde que la première
   const first = new Map<string, Task>();
   for (const t of cand) {
