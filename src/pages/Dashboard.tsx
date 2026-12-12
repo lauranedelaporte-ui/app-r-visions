@@ -1,27 +1,31 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Play, Sunrise, Moon, Lightbulb, BedDouble, ChevronRight, Sparkles } from 'lucide-react';
+import { Plus, Sunrise, Moon, Lightbulb, BedDouble, ChevronRight, Check } from 'lucide-react';
 import { useLife, useTimer } from '@/db/hooks';
-import { Card, Checkbox, Empty, ProgressBar, ProgressRing, Section } from '@/ui/kit';
+import { Card, Checkbox, ProgressBar } from '@/ui/kit';
 import TaskRow from '@/components/TaskRow';
 import WhyNudge from '@/components/WhyNudge';
 import { useUI } from '@/components/UIProvider';
 import { tasksForDay } from '@/domain/today';
 import { activeDays, levelInfo, levelTitle, missions, streak, totalXp } from '@/domain/gamification';
-import { createTask, getKV, setKV, toggleRest } from '@/db/actions';
+import { createTask, getKV, logHabit, setKV, toggleRest, unlogHabit } from '@/db/actions';
 import { dayKey, fmt, minutesLabel, pct, pick, seeded, sum } from '@/lib/util';
-import { AFFIRMATIONS, LEVEL_EMOJI } from '@/domain/constants';
-import { blocksOfDay, sessionsOfDay, sessionLabel } from '@/domain/time';
+import { AFFIRMATIONS } from '@/domain/constants';
+import { blocksOfDay, sessionsOfDay, sessionLabel, sessionsForBlock } from '@/domain/time';
+import { periodAmount, periodTarget } from '@/domain/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
-import type { PlanBlock, Task } from '@/db/types';
-import { BlockDoneButton, useBlockDone } from '@/components/BlockDone';
+import type { Habit, PlanBlock, Task } from '@/db/types';
+import { BlockDoneButton, TaskCheck } from '@/components/BlockDone';
 import clsx from 'clsx';
 
 function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bel après-midi' : 'Bonsoir';
 }
+
+/** Teintes pastel translucides des cartes empilées de la journée. */
+const TINTS = ['rgba(214,238,228,.5)', 'rgba(255,236,206,.6)', 'rgba(255,244,196,.62)', 'rgba(232,222,255,.6)', 'rgba(255,220,226,.62)', 'rgba(212,230,250,.62)'];
 
 function Motivation() {
   const { d } = useLife();
@@ -37,21 +41,20 @@ function Motivation() {
   if (st?.text) pool.push({ text: st.text.slice(0, 180), source: `Ma vision ${st.year}`, to: '/vision' });
   const m = pick(pool, rnd);
   return (
-    <Link to={m.to ?? '/vision'} className="block rounded-3xl bg-gradient-to-br from-accent to-pink-400 p-5 text-white shadow-lg transition hover:-translate-y-0.5">
-      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest opacity-80"><Sparkles size={14} /> Ma boussole du jour</div>
-      <div className="mt-2 text-lg font-extrabold leading-snug">« {m.text} »</div>
-      {m.source && <div className="mt-1 text-sm opacity-80">— {m.source}</div>}
+    <Link to={m.to ?? '/vision'} className="card card-pad block">
+      <div className="text-[12.5px] text-muted">Boussole du jour</div>
+      <div className="mt-2 text-lg leading-snug tracking-tight">{m.text}</div>
+      {m.source && <div className="mt-1 text-sm text-muted">{m.source}</div>}
     </Link>
   );
 }
 
 function Comeback({ days }: { days: number }) {
   return (
-    <Card className="border-2 border-good/40 bg-good/5">
+    <Card>
       <div className="flex items-start gap-3">
-        <div className="text-3xl">🌈</div>
         <div className="space-y-1">
-          <div className="font-black">Content de te revoir !</div>
+          <div className="font-medium">Content de te revoir !</div>
           <p className="text-sm text-muted">
             {days} jours sans suivi, et c’est complètement OK. On ne rattrape pas tout : on reprend le fil avec <b>une seule</b> petite action aujourd’hui.
           </p>
@@ -65,14 +68,81 @@ function Comeback({ days }: { days: number }) {
   );
 }
 
-function PlanRow({ block: b, color }: { block: PlanBlock; color?: string }) {
-  const { min: done, done: isDone } = useBlockDone(b);
+/** Les habitudes en ronds : plein = fait sur la période, contour = à faire. Un appui coche pour aujourd'hui. */
+function HabitDots() {
+  const { d } = useLife();
+  const now = new Date();
+  const today = dayKey();
+  const list = d.habits.filter((h) => !h.archived).sort((a, b) => a.order - b.order);
+  if (!list.length) return null;
+  const state = list.map((h) => ({ h, amount: periodAmount(h, d.habitLogs, now), target: periodTarget(h) }));
+  const nDone = state.filter((x) => x.amount >= x.target).length;
+  const toggle = (h: Habit, done: boolean, amount: number, target: number) => {
+    if (done) {
+      const last = d.habitLogs.filter((l) => l.habitId === h.id).sort((a, b) => b.date.localeCompare(a.date))[0];
+      return last ? unlogHabit(h.id, last.date) : undefined;
+    }
+    return logHabit(h.id, today, h.targetMinutes ? { minutes: target - amount } : {});
+  };
   return (
-    <div className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-sm', isDone ? 'bg-good/10' : 'bg-soft')}>
-      <span className="font-mono text-xs font-bold text-muted">{fmt(b.start, 'HH:mm')}</span>
-      <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color ?? 'var(--accent)' }} />
-      <span className={clsx('min-w-0 flex-1 truncate font-semibold', isDone && 'text-muted line-through')}>{b.title}</span>
-      {done > 0 && <span className="shrink-0 text-xs font-bold text-good">{minutesLabel(done)}</span>}
+    <div className="card card-pad">
+      <div className="flex justify-between text-[12.5px] text-muted">
+        <Link to="/habitudes">Mes habitudes</Link>
+        <span>{nDone} sur {list.length}</span>
+      </div>
+      <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
+        {state.map(({ h, amount, target }) => {
+          const done = amount >= target;
+          return (
+            <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
+              <span
+                className={clsx('grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
+                style={done ? { background: 'radial-gradient(circle at 35% 30%, #fff, #f08aa3)' } : undefined}
+              >
+                {!done && target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : ''}
+              </span>
+              <span className={clsx('line-clamp-2 text-[11.5px] leading-tight', !done && 'opacity-60')}>{h.title}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Une carte de la pile « Ma journée ». La carte du moment est plus grande et propose le chrono. */
+function DayCard({ block: b, index, now, done, label, first }: { block: PlanBlock; index: number; now: 'now' | 'next' | null; done: boolean; label: string; first: boolean }) {
+  const ui = useUI();
+  const timer = useTimer();
+  if (now) {
+    return (
+      <div className={clsx('day-card day-now glass', first && '!mt-0')}>
+        <div className="min-w-0 flex-1">
+          <small>{now === 'now' ? 'Maintenant' : 'Ensuite'}{label ? ` · ${label}` : ''}</small>
+          <div className="display mt-2 line-clamp-2 text-[30px] leading-[1.08] sm:text-[36px]">{b.title}</div>
+          <div className="mt-3.5 flex items-center gap-3">
+            {timer.status === 'idle' ? (
+              <button type="button" className="flex items-center" onClick={() => ui.start({ taskId: b.taskId, goalId: b.goalId, habitId: b.habitId, categoryId: b.categoryId, label: b.title })}>
+                <span className="-mr-2 flex h-10 items-center rounded-full bg-white pl-5 pr-6 text-[13.5px] text-[#463a5e]">Démarrer le chrono</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#463a5e] outline outline-[3px] outline-white/35"><ChevronRight size={16} /></span>
+              </button>
+            ) : (
+              <Link to="/chrono" className="flex h-10 items-center rounded-full bg-white px-5 text-[13.5px] text-[#463a5e]">Chrono en cours</Link>
+            )}
+            <BlockDoneButton block={b} size={32} />
+          </div>
+        </div>
+        <span className="time">{fmt(b.start, 'HH:mm')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className={clsx('day-card glass', first && '!mt-0', done && 'opacity-70')} style={{ '--tint': TINTS[index % TINTS.length] } as React.CSSProperties}>
+      <div className="min-w-0 flex-1">
+        <small>{done ? 'Fait' : label || 'Prévu'}</small>
+        <div className={clsx('truncate', done && 'line-through')}>{b.title}</div>
+      </div>
+      <span className="time">{fmt(b.start, 'HH:mm')}</span>
       <BlockDoneButton block={b} size={24} />
     </div>
   );
@@ -81,7 +151,6 @@ function PlanRow({ block: b, color }: { block: PlanBlock; color?: string }) {
 export default function Dashboard() {
   const { d, graph, progress } = useLife();
   const ui = useUI();
-  const timer = useTimer();
   const [quick, setQuick] = useState('');
   const [why, setWhy] = useState<Task | null>(null);
   const today = dayKey();
@@ -92,13 +161,28 @@ export default function Dashboard() {
   const lvl = levelInfo(totalXp(d));
   const todaySessions = sessionsOfDay(d.sessions, today);
   const todayMin = sum(todaySessions, (s) => s.durationSec / 60);
-  const plan = blocksOfDay(d.blocks, today).sort((a, b) => a.start.localeCompare(b.start));
   const ms = missions(d, graph, new Date(), manual);
   const restToday = d.dayMarks.find((m) => m.id === today)?.rest;
-  const weekGoals = d.goals.filter((g) => g.status === 'active' && !g.suggested && (g.level === 'week' || g.level === 'month')).slice(0, 6);
-  const bigGoals = d.goals.filter((g) => g.status === 'active' && !g.suggested && ['10y', '5y', 'year'].includes(g.level)).slice(0, 4);
+  const active = d.goals.filter((g) => g.status === 'active' && !g.suggested);
+  const bigGoals = active.filter((g) => !g.parentId).slice(0, 5);
+  const weekGoals = active.filter((g) => g.level === 'week' || g.level === 'month').slice(0, 6);
   const hour = new Date().getHours();
   const ritualDone = d.journal.some((j) => j.date === today && (j.kind === (hour < 15 ? 'morning' : 'evening')));
+
+  // Ma journée : créneaux du jour, avec la même règle « fait » que l'agenda
+  const day = useMemo(() => {
+    const nowIso = new Date().toISOString();
+    const plan = blocksOfDay(d.blocks, today).sort((a, b) => a.start.localeCompare(b.start));
+    const rows = plan.map((b) => {
+      const min = sum(sessionsForBlock(b, d.sessions, d.blocks, (s) => `${s.label ?? ''} ${sessionLabel(s, graph)}`), (s) => s.durationSec / 60);
+      const done = min > 0 || (!!b.taskId && graph.taskById.get(b.taskId)?.status === 'done');
+      const label = d.categories.find((c) => c.id === b.categoryId)?.name ?? (b.goalId ? graph.goalById.get(b.goalId)?.title ?? '' : '');
+      return { b, done, label };
+    });
+    const cur = rows.find((r) => !r.done && r.b.start <= nowIso && r.b.end > nowIso);
+    const next = cur ? undefined : rows.find((r) => !r.done && r.b.start > nowIso);
+    return { rows, focus: cur?.b.id ?? next?.b.id, kind: (cur ? 'now' : 'next') as 'now' | 'next', nDone: rows.filter((r) => r.done).length };
+  }, [d.blocks, d.sessions, d.categories, graph, today]);
 
   const addQuick = async () => {
     if (!quick.trim()) return;
@@ -107,189 +191,181 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-sm font-bold capitalize text-muted">{fmt(new Date(), 'EEEE d MMMM')}</div>
-          <h1 className="h-page">{greeting()}{d.settings.name ? `, ${d.settings.name}` : ''} 👋</h1>
-        </div>
-        {!ritualDone && (
-          <Link to="/rituel" className="btn-soft">
-            {hour < 15 ? <Sunrise size={18} /> : <Moon size={18} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
-          </Link>
-        )}
-      </div>
+    <div>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
+        {/* Gauche : bonjour, habitudes, priorités */}
+        <div className="space-y-4 lg:col-span-2 xl:col-span-1">
+          <h1 className="display break-words text-[64px] leading-[.98] sm:text-[88px] xl:text-[clamp(64px,6.6vw,104px)]">
+            {greeting()}
+            {d.settings.name ? <><br />{d.settings.name}</> : null}
+          </h1>
+          {!ritualDone && (
+            <Link to="/rituel" className="btn-soft">
+              {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
+            </Link>
+          )}
+          {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
 
-      {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-1">
+            <HabitDots />
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-5">
-          {/* 1. Priorités du jour */}
-          <Card>
-            <Section
-              title="🎯 Mes 3 priorités du jour"
-              action={<button className="btn-ghost btn-sm" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={16} /> Ajouter</button>}
-            >
+            <div className="card-dark px-6 py-5 max-lg:order-first">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-2xl tracking-tight">Priorités</span>
+                <span className="text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
+              </div>
               {priorities.length ? (
-                <div className="space-y-1">
-                  {priorities.map((t, i) => (
-                    <div key={t.id} className="flex items-center gap-1">
-                      <span className="w-5 text-center text-sm font-black text-muted">{i + 1}</span>
-                      <div className="min-w-0 flex-1"><TaskRow task={t} /></div>
-                      <button className="btn-ghost btn-sm" onClick={() => setWhy(t)} title="J’ai du mal à commencer"><Lightbulb size={16} /></button>
+                <div className="mt-3 space-y-1">
+                  {priorities.map((t) => (
+                    <div key={t.id} className="flex items-center gap-3 text-sm">
+                      <TaskCheck task={t} />
+                      <button type="button" className="min-w-0 flex-1 truncate py-1.5 text-left opacity-90" onClick={() => ui.editTask(t)}>{t.title}</button>
+                      <button type="button" className="grid h-8 w-8 place-items-center rounded-full opacity-50 hover:bg-white/10 hover:opacity-100" onClick={() => setWhy(t)} title="J’ai du mal à commencer" aria-label="J’ai du mal à commencer"><Lightbulb size={15} /></button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <Empty emoji="🌤️" title="Rien d’urgent aujourd’hui">
-                  Ajoute une tâche pour aujourd’hui, ou profite d’une journée plus légère.
-                </Empty>
+                <p className="mt-3 text-sm opacity-70">Rien d’urgent aujourd’hui. Profite d’une journée plus légère.</p>
               )}
-            </Section>
-          </Card>
-
-          {/* 3. Tâches */}
-          <Card>
-            <Section title={`✅ À faire aujourd’hui (${open.length})`} action={<span className="text-sm font-bold text-good">{doneToday.length} terminée(s)</span>}>
-              <div className="flex gap-2">
-                <input className="input" placeholder="Ajouter une tâche pour aujourd’hui…" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addQuick()} />
-                <button className="btn-primary" onClick={addQuick} aria-label="Ajouter"><Plus size={18} /></button>
-              </div>
-              <div className="space-y-0.5">
-                {open.slice(3).map((t) => <TaskRow key={t.id} task={t} />)}
-                {doneToday.map((t) => <TaskRow key={t.id} task={t} compact />)}
-              </div>
-              {open.length <= 3 && !doneToday.length && <p className="text-sm text-muted">Tes autres tâches vivent dans <Link className="font-bold text-accent" to="/objectifs">Objectifs</Link> et l’<Link className="font-bold text-accent" to="/agenda">Agenda</Link>.</p>}
-            </Section>
-          </Card>
-
-          {/* 2. Planning */}
-          <Card>
-            <Section title="🗓️ Mon planning" action={<Link to="/agenda" className="btn-ghost btn-sm">Agenda <ChevronRight size={16} /></Link>}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <div className="label mb-2">Prévu</div>
-                  {plan.length ? (
-                    <div className="space-y-1.5">
-                      {plan.map((b) => <PlanRow key={b.id} block={b} color={b.color ?? d.categories.find((c) => c.id === b.categoryId)?.color} />)}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted">Aucun bloc prévu. <Link to="/agenda" className="font-bold text-accent">Planifier ma journée</Link></p>
-                  )}
-                </div>
-                <div>
-                  <div className="label mb-2">Réel · {minutesLabel(todayMin)}</div>
-                  {todaySessions.length ? (
-                    <div className="space-y-1.5">
-                      {todaySessions.sort((a, b) => a.start.localeCompare(b.start)).map((s) => (
-                        <div key={s.id} className="flex items-center gap-2 rounded-xl bg-good/10 px-3 py-2 text-sm">
-                          <span className="font-mono text-xs font-bold text-muted">{fmt(s.start, 'HH:mm')}</span>
-                          <span className="truncate font-semibold">{sessionLabel(s, graph)}</span>
-                          <span className="ml-auto text-xs font-bold text-good">{minutesLabel(s.durationSec / 60)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted">Lance le chronomètre pour enregistrer ce que tu fais vraiment.</p>
-                  )}
-                </div>
-              </div>
-            </Section>
-          </Card>
+              <button type="button" className="mt-3 flex items-center gap-1.5 text-[12.5px] opacity-60 hover:opacity-100" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={14} /> Ajouter une priorité</button>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-5">
-          <Motivation />
-
-          {/* 4. Chronomètre */}
-          <Card className="flex items-center gap-4">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent/15 text-2xl">⏱️</div>
-            <div className="min-w-0 flex-1">
-              <div className="font-black">Chronomètre</div>
-              <div className="text-sm text-muted">{timer.status === 'idle' ? `${minutesLabel(todayMin)} aujourd’hui` : 'Session en cours…'}</div>
+        {/* Centre : ma journée en cartes empilées */}
+        <div className="space-y-4 xl:pt-3">
+          <div className="flex items-baseline justify-between gap-3 pb-2">
+            <Link to="/agenda" className="text-[26px] tracking-tight">Ma journée</Link>
+            <span className="text-[12.5px] text-muted">{day.rows.length ? `${day.nDone} fait${day.nDone > 1 ? 's' : ''} · ${day.rows.length - day.nDone} à venir` : ''}</span>
+          </div>
+          {day.rows.length ? (
+            <div className="overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+              {day.rows.map((r, i) => (
+                <DayCard key={r.b.id} block={r.b} index={i} first={i === 0} done={r.done} label={r.label} now={r.b.id === day.focus ? day.kind : null} />
+              ))}
             </div>
-            {timer.status === 'idle' ? (
-              <button className="btn-primary" onClick={() => ui.start({ taskId: priorities[0]?.id, goalId: priorities[0]?.goalId ?? undefined })}>
-                <Play size={16} className="fill-white" /> {priorities[0] ? 'Priorité 1' : 'Démarrer'}
-              </button>
-            ) : (
-              <Link to="/chrono" className="btn-soft">Ouvrir</Link>
-            )}
+          ) : (
+            <div className="card card-pad text-sm text-muted">
+              Aucun créneau prévu aujourd’hui. <Link to="/agenda" className="text-ink underline underline-offset-4">Planifier ma journée</Link>
+            </div>
+          )}
+
+          <Card>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="h-section">À faire aujourd’hui</span>
+              <span className="text-[12.5px] text-muted">{open.length} à faire · {doneToday.length} terminée{doneToday.length > 1 ? 's' : ''}</span>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input className="input" placeholder="Ajouter une tâche pour aujourd’hui…" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addQuick()} />
+              <button className="btn-primary !px-3.5" onClick={addQuick} aria-label="Ajouter"><Plus size={18} /></button>
+            </div>
+            <div className="mt-2 space-y-0.5">
+              {open.slice(3).map((t) => <TaskRow key={t.id} task={t} />)}
+              {doneToday.map((t) => <TaskRow key={t.id} task={t} compact />)}
+            </div>
+            {open.length <= 3 && !doneToday.length && <p className="mt-2 text-sm text-muted">Tes autres tâches vivent dans <Link className="text-ink underline underline-offset-4" to="/objectifs">Objectifs</Link> et l’<Link className="text-ink underline underline-offset-4" to="/agenda">Agenda</Link>.</p>}
           </Card>
 
-          {/* 5. Progression */}
-          <Card>
-            <div className="flex items-center gap-4">
-              <ProgressRing value={lvl.ratio} size={76} stroke={9}>
-                <div className="text-xl font-black">{lvl.level}</div>
-              </ProgressRing>
-              <div className="flex-1">
-                <div className="text-xs font-black uppercase tracking-wide text-accent">{levelTitle(lvl.level)}</div>
-                <div className="font-black">{lvl.into} / {lvl.need} XP</div>
-                <div className="mt-1 flex gap-3 text-sm font-bold">
-                  <span className="text-orange-500">🔥 {st.current} jour{st.current > 1 ? 's' : ''}</span>
-                  {st.graceDays.length > 0 && <span className="text-muted" title="Un jour manqué protégé par un joker">🛡️ joker utilisé</span>}
-                </div>
+          {todaySessions.length > 0 && (
+            <Card>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="h-section">Temps réel</span>
+                <span className="text-[12.5px] text-muted">{minutesLabel(todayMin)} aujourd’hui</span>
               </div>
-            </div>
-            <button
-              className={clsx('mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 py-2 text-sm font-bold transition', restToday ? 'border-good bg-good/10 text-good' : 'border-line text-muted hover:bg-soft')}
-              onClick={() => toggleRest(today)}
-            >
-              <BedDouble size={16} /> {restToday ? 'Jour de repos assumé ✓ (compte dans ta série)' : 'Déclarer un jour de repos'}
-            </button>
-          </Card>
-
-          {/* Missions */}
-          <Card>
-            <Section title="🗺️ Missions" action={<Link to="/progression" className="btn-ghost btn-sm">Tout voir</Link>}>
-              <div className="space-y-2">
-                {ms.filter((m) => m.period === 'day').concat(ms.filter((m) => m.period === 'week').slice(0, 1)).map((m) => (
-                  <div key={m.id + m.periodKey} className="flex items-center gap-3">
-                    {m.manual ? (
-                      <Checkbox checked={m.progress >= 1} onChange={async () => {
-                        const list = new Set(await getKV<string[]>('manualMissions', []));
-                        const k = `${m.id}:${m.periodKey}`;
-                        if (list.has(k)) list.delete(k); else list.add(k);
-                        await setKV('manualMissions', [...list]);
-                      }} />
-                    ) : (
-                      <span className="text-xl">{m.emoji}</span>
-                    )}
-                    <Link to={m.to ?? '/'} className="min-w-0 flex-1">
-                      <div className={clsx('truncate text-sm font-bold', m.progress >= 1 && 'text-muted line-through')}>{m.title}</div>
-                      <ProgressBar value={m.progress} height={7} color={m.progress >= 1 ? 'var(--good)' : undefined} />
-                    </Link>
-                    <span className="text-xs font-black text-yellow-600">+{m.xp}</span>
+              <div className="mt-3 space-y-1">
+                {todaySessions.sort((a, b) => a.start.localeCompare(b.start)).map((s) => (
+                  <div key={s.id} className="flex items-center gap-3 text-sm">
+                    <span className="w-11 shrink-0 tabular-nums text-muted">{fmt(s.start, 'HH:mm')}</span>
+                    <span className="min-w-0 flex-1 truncate">{sessionLabel(s, graph)}</span>
+                    <span className="shrink-0 tabular-nums text-muted">{minutesLabel(s.durationSec / 60)}</span>
                   </div>
                 ))}
               </div>
-            </Section>
-          </Card>
+            </Card>
+          )}
+        </div>
 
-          {/* 6. Objectifs de la semaine */}
+        {/* Droite : objectifs en bandes de verre, boussole, progression */}
+        <div className="space-y-4 xl:pt-3">
+          <div className="flex items-baseline justify-between gap-3 pb-2">
+            <span className="text-[26px] tracking-tight">Mes objectifs</span>
+            <Link to="/objectifs" className="text-[12.5px] text-muted">Tout voir</Link>
+          </div>
+          {bigGoals.length ? (
+            <div className="overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+              {bigGoals.map((g) => {
+                const p = progress.get(g.id);
+                const v = p ? (p.periodic ? p.ratio : p.capped) : 0;
+                return (
+                  <Link key={g.id} to={`/objectifs/${g.id}`} className="goal-band glass">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="display min-w-0 truncate text-[26px] leading-none sm:text-[30px]">{g.title}</span>
+                      <span className="shrink-0 text-[17px] tabular-nums">{pct(v)}</span>
+                    </div>
+                    <div className="h-[3px] rounded-full bg-ink/15"><div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, Math.max(0, v * 100))}%` }} /></div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="card card-pad text-sm text-muted">
+              Pas encore d’objectifs. <button type="button" className="text-ink underline underline-offset-4" onClick={() => ui.editGoal({ level: 'year' })}>Créer mon premier objectif</button>
+            </div>
+          )}
+
+          <Motivation />
+
+          {weekGoals.length > 0 && (
+            <Card>
+              <span className="h-section">Cette semaine et ce mois</span>
+              <div className="mt-3 space-y-3">
+                {weekGoals.map((g) => {
+                  const p = progress.get(g.id)!;
+                  return (
+                    <Link key={g.id} to={`/objectifs/${g.id}`} className="block">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+                        <span className="truncate">{g.title}</span>
+                        <span className="shrink-0 tabular-nums text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
+                      </div>
+                      <ProgressBar value={p.periodic ? p.ratio : p.capped} height={6} showOver={false} />
+                    </Link>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           <Card>
-            <Section title="📅 Objectifs de la semaine & du mois" action={<Link to="/objectifs" className="btn-ghost btn-sm">Tous</Link>}>
-              {weekGoals.length || bigGoals.length ? (
-                <div className="space-y-3">
-                  {[...weekGoals, ...bigGoals].map((g) => {
-                    const p = progress.get(g.id)!;
-                    return (
-                      <Link key={g.id} to={`/objectifs/${g.id}`} className="block">
-                        <div className="flex items-center justify-between gap-2 text-sm">
-                          <span className="truncate font-bold">{g.emoji ?? LEVEL_EMOJI[g.level]} {g.title}</span>
-                          <span className="shrink-0 font-black" style={{ color: p.ratio > 1 ? '#eab308' : undefined }}>{pct(p.periodic ? p.ratio : p.capped)}</span>
-                        </div>
-                        <ProgressBar value={p.periodic ? p.ratio : p.capped} color={g.color} height={9} />
-                        <div className="mt-0.5 text-xs text-muted">{p.label}</div>
-                      </Link>
-                    );
-                  })}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="h-section">Niveau {lvl.level}</span>
+              <span className="text-[12.5px] text-muted">{levelTitle(lvl.level)} · {lvl.into} / {lvl.need} XP</span>
+            </div>
+            <div className="mt-3"><ProgressBar value={lvl.ratio} height={6} /></div>
+            <div className="mt-4 space-y-2.5">
+              {ms.filter((m) => m.period === 'day').concat(ms.filter((m) => m.period === 'week').slice(0, 1)).map((m) => (
+                <div key={m.id + m.periodKey} className="flex items-center gap-3 text-sm">
+                  {m.manual ? (
+                    <Checkbox size={22} checked={m.progress >= 1} onChange={async () => {
+                      const list = new Set(await getKV<string[]>('manualMissions', []));
+                      const k = `${m.id}:${m.periodKey}`;
+                      if (list.has(k)) list.delete(k); else list.add(k);
+                      await setKV('manualMissions', [...list]);
+                    }} />
+                  ) : (
+                    <span className={clsx('grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full', m.progress >= 1 ? 'bg-good text-white' : 'border-[1.5px] border-ink/30')}>{m.progress >= 1 && <Check size={13} strokeWidth={3} />}</span>
+                  )}
+                  <Link to={m.to ?? '/'} className={clsx('min-w-0 flex-1 truncate', m.progress >= 1 && 'text-muted line-through')}>{m.title}</Link>
+                  <span className="shrink-0 text-[12.5px] tabular-nums text-muted">+{m.xp} XP</span>
                 </div>
-              ) : (
-                <Empty emoji="🧭" title="Pas encore d’objectifs" action={<button className="btn-primary btn-sm" onClick={() => ui.editGoal({ level: 'year' })}>Créer mon premier objectif</button>} />
-              )}
-            </Section>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button type="button" className={clsx('btn-sm', restToday ? 'btn-good' : 'btn-soft')} onClick={() => toggleRest(today)}>
+                <BedDouble size={14} /> {restToday ? 'Jour de repos assumé' : 'Déclarer un jour de repos'}
+              </button>
+              {st.graceDays.length > 0 && <span className="text-[12.5px] text-muted" title="Un jour manqué protégé par un joker">Joker utilisé</span>}
+              <Link to="/progression" className="ml-auto text-[12.5px] text-muted">Tout voir</Link>
+            </div>
           </Card>
         </div>
       </div>

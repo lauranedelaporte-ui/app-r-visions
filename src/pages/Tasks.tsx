@@ -132,7 +132,7 @@ export default function Tasks() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="h-page"><span className="mr-2">✅</span>Mes tâches</h1>
+        <h1 className="h-page">Mes tâches</h1>
         <button className="btn-soft btn-sm" onClick={() => setAuto(true)} title="Caler mes tâches dans l’agenda"><Wand2 size={16} /> <span className="hidden sm:inline">Caler dans l’agenda</span></button>
       </div>
 

@@ -59,7 +59,9 @@ export default function App() {
     return () => mq.removeEventListener('change', apply);
   }, [theme]);
   useEffect(() => {
-    if (accent) document.documentElement.style.setProperty('--accent', accent);
+    // l'ancien violet par défaut n'est pas un choix : on garde la teinte du thème
+    if (accent && accent !== '#7c5cff') document.documentElement.style.setProperty('--accent', accent);
+    else document.documentElement.style.removeProperty('--accent');
   }, [accent]);
   useEffect(() => {
     if (data) configureFeedback({ sound: data.settings.sound, haptics: data.settings.haptics });

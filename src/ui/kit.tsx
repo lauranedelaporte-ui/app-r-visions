@@ -12,12 +12,11 @@ export function Card({ className, children, onClick }: { className?: string; chi
   );
 }
 
-export function PageHeader({ title, emoji, subtitle, actions }: { title: string; emoji?: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; emoji?: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="h-page">
-          {emoji && <span className="mr-2">{emoji}</span>}
           {title}
         </h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
@@ -31,13 +30,8 @@ export function ProgressBar({ value, color, height = 12, showOver = true, classN
   const v = clamp(value, 0, 1);
   const over = value > 1 && showOver;
   return (
-    <div className={clsx('relative w-full overflow-hidden rounded-full bg-line/80', className)} style={{ height }}>
-      <div
-        className="h-full rounded-full transition-[width] duration-700 ease-out"
-        style={{ width: `${v * 100}%`, background: color ?? 'var(--accent)', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.12)' }}
-      >
-        <div className="mx-2 mt-[3px] h-[3px] rounded-full bg-white/35" />
-      </div>
+    <div className={clsx('relative w-full overflow-hidden rounded-full bg-line', className)} style={{ height: Math.max(3, Math.round(height / 2)) }}>
+      <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${v * 100}%`, background: color ?? 'var(--ink)' }} />
       {over && <div className="absolute inset-y-0 right-0 w-2 animate-pulse rounded-full bg-yellow-300" title="Dépassé" />}
     </div>
   );
@@ -95,10 +89,10 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={clsx('anim-slide-up flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-card shadow-2xl sm:rounded-3xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#463a5e]/35 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={clsx('anim-slide-up flex max-h-[92dvh] w-full flex-col rounded-t-[26px] bg-surface shadow-2xl sm:rounded-[26px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div className="text-lg font-black">{title}</div>
+          <div className="text-lg font-medium">{title}</div>
           <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Fermer">
             <X size={18} />
           </button>
@@ -123,7 +117,7 @@ export function Field({ label, children, hint, className }: { label: string; chi
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={clsx('scrollbar-none inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-soft p-1', className)}>
+    <div className={clsx('scrollbar-none inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-soft p-1', className)}>
       {options.map((o) => (
         <button key={o.value} type="button" className={clsx('tab', value === o.value && 'tab-active')} onClick={() => onChange(o.value)}>
           {o.label}
@@ -135,7 +129,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 
 export function Empty({ emoji, title, children, action }: { emoji: string; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-[26px] border border-dashed border-line px-6 py-10 text-center">
       <div className="text-4xl">{emoji}</div>
       <div className="font-black">{title}</div>
       {children && <div className="max-w-sm text-sm text-muted">{children}</div>}

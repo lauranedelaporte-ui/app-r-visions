@@ -1,39 +1,65 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/nunito';
+@import '@fontsource/poppins/latin-300.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/anton/latin-400.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Thème « verre pastel » : fond dégradé, cartes translucides, encre prune (jamais de noir pur). */
 :root {
-  --accent: #7c5cff;
+  --accent: #9a78dc;
   --accent-ink: #ffffff;
-  --bg: #fff8f0;
-  --bg2: #fff1e3;
-  --card: #ffffff;
-  --ink: #1f1b2e;
-  --muted: #6e6a85;
-  --line: #efe6da;
-  --soft: #f6f1ff;
-  --good: #22c55e;
-  --warn: #f59e0b;
-  --bad: #ef4444;
+  --dark: #463a5e;
+  --bg: #e3c6ea;
+  --bg2: #ecd3ef;
+  --page: linear-gradient(135deg, #f3b3c6 0%, #d9bdf0 45%, #b9cdf3 75%, #b7e3d3 100%);
+  --card: rgba(255, 255, 255, 0.8);
+  --glass: rgba(255, 255, 255, 0.36);
+  --glass-line: rgba(255, 255, 255, 0.55);
+  --glass-shadow: rgba(100, 70, 140, 0.45);
+  --surface: #fcf6fc;
+  --dock: rgba(255, 255, 255, 0.5);
+  --dock-on: #ffffff;
+  --ink: #4d4266;
+  --muted: #7d7296;
+  --line: rgba(77, 66, 102, 0.16);
+  --soft: rgba(255, 255, 255, 0.42);
+  --good: #3fae8a;
+  --warn: #e09a3a;
+  --bad: #e2647c;
+  --display-ink: #ffffff;
+  --display-shadow: 0 2px 18px rgba(150, 110, 190, 0.35);
   color-scheme: light;
 }
 .dark {
-  --bg: #13111c;
-  --bg2: #191626;
-  --card: #1e1b2c;
-  --ink: #f4f1ff;
-  --muted: #a7a3bf;
-  --line: #2e2a42;
-  --soft: #262140;
+  --dark: #6a5a8c;
+  --bg: #2b2340;
+  --bg2: #32284a;
+  --page: linear-gradient(135deg, #4a2f4f 0%, #3a2f5e 45%, #2a3558 75%, #24484a 100%);
+  --card: rgba(255, 255, 255, 0.12);
+  --glass: rgba(255, 255, 255, 0.09);
+  --glass-line: rgba(255, 255, 255, 0.16);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+  --surface: #2f2646;
+  --dock: rgba(60, 48, 88, 0.6);
+  --dock-on: rgba(255, 255, 255, 0.2);
+  --ink: #f1ebfa;
+  --muted: #b9afd0;
+  --line: rgba(255, 255, 255, 0.16);
+  --soft: rgba(255, 255, 255, 0.08);
+  --display-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
 @theme inline {
   --color-accent: var(--accent);
+  --color-dark: var(--dark);
   --color-bg: var(--bg);
   --color-bg2: var(--bg2);
   --color-card: var(--card);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -41,7 +67,13 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: 'Nunito Variable', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Poppins', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
+  /* Poppins est déjà large : on allège toutes les graisses (plus de texte « trop gras »). */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 600;
 }
 
 html,
@@ -49,10 +81,39 @@ body,
 #root {
   height: 100%;
 }
+html {
+  background: var(--bg);
+}
 body {
-  @apply bg-bg text-ink font-sans antialiased;
+  @apply text-ink font-sans antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+}
+/* Fond fixe : dégradé + grande sphère + « bassin », derrière tout le contenu. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: var(--page);
+}
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  left: 50%;
+  top: 14vh;
+  width: min(660px, 92vw);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff 0, #f9c9d6 40%, #e6b6e6 75%, #c9b3ee 100%);
+  box-shadow: 0 60px 90px -30px rgba(130, 90, 170, 0.35);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.dark body::after {
+  opacity: 0.16;
 }
 
 /* Un élément de grille ne doit jamais s'élargir à cause d'un texte tronqué (sinon débordement horizontal sur mobile) */
@@ -61,11 +122,31 @@ body {
 }
 
 @layer components {
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 24px 50px -30px var(--glass-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(1.15);
+    backdrop-filter: blur(26px) saturate(1.15);
+  }
   .card {
-    @apply bg-card rounded-3xl border border-line shadow-[0_2px_0_0_var(--line),0_8px_24px_-12px_rgba(60,40,120,0.18)];
+    @apply rounded-[26px];
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 24px 50px -30px var(--glass-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(1.15);
+    backdrop-filter: blur(26px) saturate(1.15);
   }
   .card-pad {
-    @apply p-4 sm:p-5;
+    @apply p-4 sm:p-6;
+  }
+  .card-dark {
+    @apply rounded-[26px] text-white;
+    background: var(--dark);
+    box-shadow: 0 24px 50px -30px var(--glass-shadow);
+    --line: rgba(255, 255, 255, 0.4);
+    --muted: rgba(255, 255, 255, 0.6);
+    --soft: rgba(255, 255, 255, 0.1);
   }
   .btn,
   .btn-primary,
@@ -73,53 +154,120 @@ body {
   .btn-soft,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 font-extrabold text-sm select-none
-      transition-[transform,box-shadow,filter] duration-100 active:translate-y-[3px] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-normal text-sm select-none
+      transition-[transform,background-color,opacity] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
   }
   .btn-primary {
     @apply text-white;
-    background: var(--accent);
-    box-shadow: 0 4px 0 0 color-mix(in oklab, var(--accent) 70%, black);
-  }
-  .btn-primary:active {
-    box-shadow: 0 1px 0 0 color-mix(in oklab, var(--accent) 70%, black);
+    background: var(--dark);
   }
   .btn-good {
-    @apply text-white bg-good shadow-[0_4px_0_0_#16a34a] active:shadow-[0_1px_0_0_#16a34a];
+    @apply text-white bg-good;
   }
   .btn-soft {
-    @apply bg-card border-2 border-line text-ink shadow-[0_3px_0_0_var(--line)] active:shadow-none hover:bg-soft;
+    @apply text-ink;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--glass-line);
+  }
+  .dark .btn-soft {
+    background: rgba(255, 255, 255, 0.12);
   }
   .btn-ghost {
-    @apply bg-transparent text-muted hover:bg-soft hover:text-ink active:translate-y-0;
+    @apply bg-transparent text-muted hover:bg-soft hover:text-ink;
   }
   .btn-danger {
-    @apply text-white bg-bad shadow-[0_4px_0_0_#b91c1c] active:shadow-none;
+    @apply text-white bg-bad;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs rounded-xl;
+    @apply px-3.5 py-1.5 text-xs;
   }
   .input {
-    @apply w-full rounded-2xl border-2 border-line bg-card px-3.5 py-2.5 text-[15px] text-ink outline-none transition
+    @apply w-full rounded-2xl border border-line bg-card px-3.5 py-2.5 text-[15px] text-ink outline-none transition
       placeholder:text-muted/70 focus:border-accent;
   }
   .label {
-    @apply text-xs font-extrabold uppercase tracking-wide text-muted;
+    @apply text-[11.5px] font-medium uppercase tracking-[0.14em] text-muted;
+  }
+  .eyebrow {
+    @apply text-[11.5px] font-medium uppercase tracking-[0.16em];
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-normal;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--display-ink);
+    text-shadow: var(--display-shadow);
+  }
+  .day-card {
+    @apply relative flex items-start gap-3 text-base font-medium;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+    padding: 15px 22px 0;
+    min-height: 96px;
+    margin-top: -26px;
+    padding-bottom: 34px;
+    background: var(--tint, var(--glass));
+  }
+  .dark .day-card {
+    background: color-mix(in srgb, var(--tint, transparent) 22%, transparent);
+  }
+  .day-card:last-child {
+    padding-bottom: 22px;
+  }
+  .day-card small {
+    @apply mb-0.5 block text-[11.5px] font-normal opacity-60;
+  }
+  .day-card .time {
+    @apply shrink-0 text-[15px] font-normal tabular-nums;
+  }
+  .day-now,
+  .dark .day-now {
+    @apply text-white;
+    background: linear-gradient(135deg, rgba(244, 160, 190, 0.85), rgba(190, 160, 240, 0.85));
+    padding-bottom: 48px;
+    --line: rgba(255, 255, 255, 0.7);
+    --card: transparent;
+  }
+  .day-now small {
+    @apply opacity-90;
+  }
+  .goal-band {
+    @apply flex flex-col justify-center gap-3 px-6;
+    min-height: 100px;
+    background: rgba(255, 255, 255, 0.16);
+    border-width: 0 0 1px;
+    box-shadow: none;
+  }
+  .goal-band:last-child {
+    border-bottom-width: 0;
+  }
+  .dock-on {
+    background: var(--dock-on);
   }
   .h-page {
-    @apply text-2xl sm:text-3xl font-black tracking-tight;
+    @apply text-[40px] leading-none sm:text-[56px];
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--display-ink);
+    text-shadow: var(--display-shadow);
   }
   .h-section {
-    @apply text-lg font-black tracking-tight;
+    @apply text-xl font-normal tracking-tight;
   }
   .tab {
-    @apply px-3 py-1.5 rounded-xl text-sm font-extrabold text-muted transition cursor-pointer whitespace-nowrap;
+    @apply px-3.5 py-1.5 rounded-full text-sm font-normal text-muted transition cursor-pointer whitespace-nowrap;
   }
   .tab-active {
-    @apply bg-card text-ink shadow-sm;
+    @apply bg-white/80 text-ink;
+  }
+  .dark .tab-active {
+    @apply bg-white/15;
   }
 }
 

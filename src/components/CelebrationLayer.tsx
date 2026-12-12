@@ -88,7 +88,7 @@ export default function CelebrationLayer() {
 
       {big && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-6 backdrop-blur-sm" onClick={() => setBig(null)}>
-          <div className="anim-pop w-full max-w-sm rounded-[2rem] bg-card p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="anim-pop w-full max-w-sm rounded-[2rem] bg-surface p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
             {big.type === 'level' && (
               <>
                 <div className="mx-auto grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-accent to-pink-400 text-5xl font-black text-white shadow-xl">{big.level}</div>

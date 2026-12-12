@@ -15,7 +15,7 @@ export default function Onboarding() {
   };
   return (
     <div className="grid min-h-full place-items-center bg-gradient-to-br from-accent/20 via-bg to-pink-200/30 p-5">
-      <div className="anim-pop w-full max-w-md rounded-[2rem] bg-card p-7 text-center shadow-2xl">
+      <div className="anim-pop w-full max-w-md rounded-[2rem] bg-surface p-7 text-center shadow-2xl">
         {step === 0 && (
           <div className="space-y-5">
             <img src="./icon.svg" alt="" className="mx-auto h-20 w-20" />

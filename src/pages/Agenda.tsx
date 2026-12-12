@@ -279,7 +279,7 @@ export default function Agenda() {
             <Card className="overflow-hidden p-0 sm:p-0">
               <div className="overflow-x-auto">
                 <div style={{ minWidth: view === 'day' ? undefined : 40 + days.length * colMin }}>
-                  <div className="sticky top-0 z-20 border-b border-line bg-card">
+                  <div className="sticky top-0 z-20 border-b border-line bg-surface">
                     <div className="flex">
                       <div className="w-10 shrink-0" />
                       {days.map((day) => {
