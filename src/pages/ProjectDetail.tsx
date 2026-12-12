@@ -107,6 +107,7 @@ export default function ProjectDetail() {
           <Chip color={PROJECT_STATUS[project.status].color}>{PROJECT_STATUS[project.status].label}</Chip>
           <h1 className="text-2xl font-black">{project.emoji ?? '📁'} {project.title}</h1>
           {project.description && <p className="text-muted">{project.description}</p>}
+          {/tik ?tok/i.test(project.title) && <Link to="/tiktok" className="btn-soft btn-sm mt-2">Mes comptes et relevés d’abonnés</Link>}
           {project.finalGoal && <p className="text-sm"><b>Objectif final :</b> {project.finalGoal}</p>}
           {goal && <Link to={`/objectifs/${goal.id}`} className="text-sm font-bold text-accent">🎯 {goal.title}</Link>}
           <div className="text-sm text-muted">{pr.done}/{pr.total} étapes · {minutesLabel(projectMinutes(project, d.tasks, d.sessions))} chronométrées{project.startDate ? ` · ${fmt(project.startDate, 'd MMM')}` : ''}{project.endDate ? ` → ${fmt(project.endDate, 'd MMM yyyy')}` : ''}</div>
