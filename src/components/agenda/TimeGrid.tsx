@@ -6,7 +6,7 @@ import { useLife } from '@/db/hooks';
 import { blockCategory, sessionCategory, sessionLabel } from '@/domain/time';
 import { dayKey, fmt, minutesLabel, parseDay } from '@/lib/util';
 import { Lock } from 'lucide-react';
-import { BlockDoneButton, useBlockDoneMinutes } from '@/components/BlockDone';
+import { BlockDoneButton, useBlockDone } from '@/components/BlockDone';
 
 export const START_H = 6;
 export const END_H = 24;
@@ -69,8 +69,7 @@ function BlockView({ b, day, onOpen, bg, inset = 0 }: { b: PlanBlock & { col: nu
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: `block:${b.id}`, disabled: !draggable, data: { kind: 'block', block: b } });
   const cat = d.categories.find((c) => c.id === blockCategory(b, graph));
   const color = b.color ?? cat?.color ?? '#7c5cff';
-  const task = b.taskId ? graph.taskById.get(b.taskId) : undefined;
-  const doneMin = useBlockDoneMinutes(b);
+  const { min: doneMin, done: isDone } = useBlockDone(b);
   const HOUR = useContext(HourPx);
   const top = ((Math.max(b.s, START_H * 60) - START_H * 60) / 60) * HOUR;
   const h = Math.max(18, ((Math.min(b.e, END_H * 60) - Math.max(b.s, START_H * 60)) / 60) * HOUR - 2);
@@ -90,7 +89,7 @@ function BlockView({ b, day, onOpen, bg, inset = 0 }: { b: PlanBlock & { col: nu
       title={`${b.title} · ${fmt(b.start, 'HH:mm')}–${fmt(b.end, 'HH:mm')}`}
     >
       <div className="flex items-start gap-1">
-        <div className={clsx('min-w-0 flex-1 font-extrabold', h < 30 ? 'truncate' : h < 54 ? 'line-clamp-2' : 'line-clamp-4', (task?.status === 'done' || doneMin > 0) && 'line-through opacity-60')}>
+        <div className={clsx('min-w-0 flex-1 font-extrabold', h < 30 ? 'truncate' : h < 54 ? 'line-clamp-2' : 'line-clamp-4', isDone && 'line-through opacity-60')}>
           {b.fixed && <Lock size={9} className="mr-0.5 inline opacity-60" />}
           {b.title}
           {h < 54 && <span className="ml-1 font-semibold opacity-60">{fmt(b.start, 'HH:mm')}</span>}

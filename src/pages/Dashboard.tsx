@@ -15,7 +15,7 @@ import { blocksOfDay, sessionsOfDay, sessionLabel } from '@/domain/time';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import type { PlanBlock, Task } from '@/db/types';
-import { BlockDoneButton, useBlockDoneMinutes } from '@/components/BlockDone';
+import { BlockDoneButton, useBlockDone } from '@/components/BlockDone';
 import clsx from 'clsx';
 
 function greeting() {
@@ -66,12 +66,12 @@ function Comeback({ days }: { days: number }) {
 }
 
 function PlanRow({ block: b, color }: { block: PlanBlock; color?: string }) {
-  const done = useBlockDoneMinutes(b);
+  const { min: done, done: isDone } = useBlockDone(b);
   return (
-    <div className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-sm', done ? 'bg-good/10' : 'bg-soft')}>
+    <div className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-sm', isDone ? 'bg-good/10' : 'bg-soft')}>
       <span className="font-mono text-xs font-bold text-muted">{fmt(b.start, 'HH:mm')}</span>
       <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color ?? 'var(--accent)' }} />
-      <span className={clsx('min-w-0 flex-1 truncate font-semibold', done && 'text-muted line-through')}>{b.title}</span>
+      <span className={clsx('min-w-0 flex-1 truncate font-semibold', isDone && 'text-muted line-through')}>{b.title}</span>
       {done > 0 && <span className="shrink-0 text-xs font-bold text-good">{minutesLabel(done)}</span>}
       <BlockDoneButton block={b} size={24} />
     </div>

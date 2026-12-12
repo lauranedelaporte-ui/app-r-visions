@@ -18,18 +18,30 @@ export function useBlockDoneMinutes(b: PlanBlock): number {
   return sum(sessionsForBlock(b, d.sessions, d.blocks, (s) => `${s.label ?? ''} ${sessionLabel(s, graph)}`), (s) => s.durationSec / 60);
 }
 
+/** Un créneau est « fait » si du temps a été noté dessus, ou si la tâche qu'il réalise est cochée. Même règle partout (agenda, accueil). */
+export function useBlockDone(b: PlanBlock): { min: number; done: boolean; taskDone: boolean } {
+  const { graph } = useLife();
+  const min = useBlockDoneMinutes(b);
+  const taskDone = !!b.taskId && graph.taskById.get(b.taskId)?.status === 'done';
+  return { min, done: min > 0 || taskDone, taskDone };
+}
+
 /** Petite case à cocher : « c'est fait », puis on demande combien de temps ça a pris. */
 export function BlockDoneButton({ block, size = 26 }: { block: PlanBlock; size?: number }) {
-  const done = useBlockDoneMinutes(block);
+  const { min: done, done: isDone, taskDone } = useBlockDone(block);
   const [open, setOpen] = useState(false);
   const onClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!done) return setOpen(true);
+    if (!isDone) return setOpen(true);
+    if (!done && taskDone) {
+      if (await ask(`Décocher « ${block.title} » ? La tâche redeviendra « à faire ».`, { ok: 'Décocher' })) await reopenTask(block.taskId!);
+      return;
+    }
     if (await ask(`Décocher « ${block.title} » ? Le temps noté avec cette case sera retiré (une séance chronométrée reste dans ta journée réelle).`, { ok: 'Décocher' })) await unmarkBlockDone(block);
   };
   return (
     <>
-      <RoundCheck done={!!done} size={size} onClick={onClick} label={done ? `Fait en ${minutesLabel(done)} : décocher` : `Marquer « ${block.title} » comme fait`} title={done ? `Fait · ${minutesLabel(done)}` : 'C’est fait'} />
+      <RoundCheck done={isDone} size={size} onClick={onClick} label={isDone ? `Fait${done ? ` en ${minutesLabel(done)}` : ''} : décocher` : `Marquer « ${block.title} » comme fait`} title={isDone ? (done ? `Fait · ${minutesLabel(done)}` : 'Fait') : 'C’est fait'} />
       {open && <DoneDialog block={block} onClose={() => setOpen(false)} />}
     </>
   );
