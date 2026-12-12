@@ -152,7 +152,7 @@ function PlanTab({ goal }: { goal: Goal }) {
             <div className="text-sm font-bold">{result.plan.filter((p) => p.kind === 'work').length} séances · jusqu’à {result.perDay} par jour</div>
             <div className="max-h-64 space-y-1 overflow-y-auto">
               {result.plan.map((p, i) => (
-                <div key={i} className="flex gap-3 rounded-xl bg-card px-3 py-1.5 text-sm">
+                <div key={i} className="flex gap-3 rounded-xl bg-white/25 px-3 py-1.5 text-sm">
                   <span className="w-24 shrink-0 font-bold capitalize text-muted">{fmt(p.date, 'EEE d MMM')}</span>
                   <span className={p.kind === 'rest' ? 'text-good' : p.kind === 'review' ? 'font-bold text-accent' : ''}>{p.title}</span>
                 </div>
@@ -314,7 +314,7 @@ export default function GoalDetail() {
                     </div>
                   </div>
                   {suggestions.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2 rounded-xl bg-card p-2 text-sm">
+                    <div key={s.id} className="flex items-center gap-2 rounded-xl bg-white/25 p-2 text-sm">
                       <Link to={`/objectifs/${s.id}`} className="min-w-0 flex-1 truncate font-bold">{s.title}</Link>
                       <button className="btn-ghost btn-sm px-2" onClick={() => ui.editGoal(s)} title="Modifier"><Pencil size={14} /></button>
                       <button className="btn-good btn-sm px-2" onClick={() => acceptGoal(s.id)} title="Accepter"><Check size={14} /></button>

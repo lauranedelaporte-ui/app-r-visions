@@ -75,7 +75,7 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
           toast('Objectif déplacé — toute sa branche a suivi.', 'good');
         }}
         className={clsx(
-          'group my-1 flex items-center gap-1.5 rounded-2xl border-2 bg-card px-1 py-1.5 transition sm:my-1.5 sm:gap-3 sm:px-3 sm:py-2',
+          'group my-1 flex items-center gap-1.5 rounded-2xl border-2 bg-white/10 px-1 py-1.5 transition sm:my-1.5 sm:gap-3 sm:px-3 sm:py-2',
           over ? 'border-accent bg-accent/5' : 'border-transparent hover:border-line',
           goal.suggested && 'border-dashed border-accent/50 bg-accent/5',
           (goal.status === 'abandoned' || goal.status === 'evolved') && 'opacity-60',

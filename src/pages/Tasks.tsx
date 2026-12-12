@@ -60,7 +60,7 @@ function Row({ task, hint, handle }: { task: Task; hint: string | null; handle?:
   const done = task.status === 'done';
   const cat = d.categories.find((c) => c.id === task.categoryId);
   return (
-    <div className={clsx('flex items-center gap-2 rounded-2xl bg-card py-1.5', handle ? 'px-1' : 'px-2')}>
+    <div className={clsx('flex items-center gap-2 rounded-2xl bg-white/25 py-1.5', handle ? 'px-1' : 'px-2')}>
       {handle}
       <TaskCheck task={task} color={cat?.color} />
       <button className="min-w-0 flex-1 text-left" onClick={() => ui.editTask(task)}>
