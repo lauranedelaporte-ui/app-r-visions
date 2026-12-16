@@ -1,5 +1,6 @@
 import type { PlanBlock, Task } from '@/db/types';
 import { dayKey } from '@/lib/util';
+import { tasksForBlock } from '@/domain/time';
 
 /**
  * Bande du haut de l'agenda (comme les « journée entière » d'Apple) :
@@ -27,14 +28,24 @@ export function topTasks(tasks: Task[], blocks: PlanBlock[], days: string[], wee
   // tâches qui ont déjà un créneau : à venir, ou posé tel jour
   const upcoming = new Set<string>();
   const onDay = new Set<string>();
+  // créneau d'un jour d'avant, pas fait : la tâche revient en haut d'aujourd'hui, même sans date posée
+  const missedOn = new Map<string, string>();
+  const openTasks = tasks.filter(open);
   for (const b of blocks) {
+    const bDay = dayKey(new Date(b.start));
+    if (new Date(b.end) <= now && bDay < today) {
+      for (const t of tasksForBlock(b, openTasks)) if ((missedOn.get(t.id) ?? '') < bDay) missedOn.set(t.id, bDay);
+    }
     if (!b.taskId) continue;
     if (new Date(b.end) > now) upcoming.add(b.taskId);
-    onDay.add(`${b.taskId}|${dayKey(new Date(b.start))}`);
+    onDay.add(`${b.taskId}|${bDay}`);
   }
   for (const t of tasks) {
     if (!open(t) || upcoming.has(t.id)) continue;
-    const date = t.plannedDate ?? t.dueDate;
+    const own = t.plannedDate ?? t.dueDate;
+    const missed = missedOn.get(t.id);
+    // une date à venir garde la main ; sinon le créneau manqué ramène la tâche à aujourd'hui
+    const date = own && (own >= today || !missed) ? own : missed;
     if (!date) continue;
     let item: TopItem;
     let day: string | undefined;

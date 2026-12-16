@@ -515,6 +515,25 @@ describe('bande « sans heure » de l’agenda', () => {
     expect(r.byDay.get('2026-12-08')).toEqual([]);
     expect(r.week.map((x) => x.task.id)).toEqual(['dueSun']);
   });
+  it('ramène en haut d’aujourd’hui une tâche dont le créneau d’un jour d’avant n’a pas été fait', () => {
+    const tasks = [
+      task({ id: 'missed' }),
+      task({ id: 'replanned' }),
+      task({ id: 'doneOne', status: 'done' }),
+      task({ id: 'thisMorning' }),
+    ];
+    const blocks = [
+      block({ taskId: 'missed', start: '2026-12-08T09:00:00', min: 30 }),
+      block({ taskId: 'replanned', start: '2026-12-08T10:00:00', min: 30 }),
+      block({ taskId: 'replanned', start: '2026-12-11T10:00:00', min: 30 }),
+      block({ taskId: 'doneOne', start: '2026-12-08T11:00:00', min: 30 }),
+      block({ taskId: 'thisMorning', start: '2026-12-10T08:00:00', min: 30 }),
+    ];
+    const r = topTasks(tasks, blocks, days, wk, '2026-12-10', now);
+    const today = r.byDay.get('2026-12-10')!;
+    expect(today.map((x) => x.task.id)).toEqual(['missed']);
+    expect(today[0]).toMatchObject({ kind: 'late', date: '2026-12-08' });
+  });
 });
 
 import { toSchedule } from '@/domain/agendaTop';

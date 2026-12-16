@@ -50,6 +50,8 @@ function TopChip({ it, slot, compact }: { it: TopItem; slot: string; compact?: b
 }
 
 const MAX_DAY = 3;
+/** En vue jour il y a la place : on montre plus de tâches d'un coup. */
+const MAX_DAY_WIDE = 10;
 const MAX_WEEK = 6;
 
 /** Bande du haut : par jour, puis « cette semaine ». N'affiche rien s'il n'y a rien. */
@@ -67,7 +69,7 @@ export function TopStrip({ days, byDay, week, narrow }: { days: string[]; byDay:
           <div className="w-10 shrink-0 pr-1 pt-1 text-right text-[10px] font-black uppercase leading-tight text-muted">sans<br />heure</div>
           {days.map((day) => {
             const list = byDay.get(day) ?? [];
-            const shown = all ? list : list.slice(0, MAX_DAY);
+            const shown = all ? list : list.slice(0, narrow ? MAX_DAY : MAX_DAY_WIDE);
             return (
               <div key={day} className="min-w-0 flex-1 space-y-0.5 border-l border-line p-0.5">
                 {shown.map((it) => <TopChip key={it.task.id} it={it} slot={day} compact={narrow} />)}
