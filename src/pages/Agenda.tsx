@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { addDays, addMonths, addWeeks, startOfMonth, startOfWeek, endOfMonth, endOfWeek } from 'date-fns';
 import { DndContext, PointerSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
 import clsx from 'clsx';
@@ -160,6 +160,7 @@ export default function Agenda() {
   const sessions = d.sessions.filter(inRange);
   const rows = comparePlanReal(blocks, sessions, graph, new Date());
   const conflicts = findConflicts(blocks);
+  const [caseQ, setCaseQ] = useState('');
   const notPlanned = d.tasks.filter((t) => (t.status === 'todo' || t.status === 'doing') && !t.suggested && !d.blocks.some((b) => b.taskId === t.id && new Date(b.end) > new Date()));
   // « À planifier » : seulement ce qui est pour maintenant (aujourd'hui, cette semaine, ce mois-ci).
   // Les étapes lointaines (virements PEA dans des années…) et les idées « un jour » restent dans Mes tâches.
@@ -170,7 +171,14 @@ export default function Agenda() {
   const weekEnd = [weekBounds[1], dayKey(endOfWeek(new Date(), WEEK_OPTS))].sort()[1];
   const unscheduled = toSchedule(d.tasks, d.blocks, { weekEnd, soonLimit })
     .filter((t) => !((view === 'day' || view === 'week') && inTop.has(t.id)));
-  const later = notPlanned.length - unscheduled.length - notPlanned.filter((t) => inTop.has(t.id)).length;
+  // tout le reste (plus tard, « un jour », étapes suivantes) : aussi à portée de main pour le caler
+  const soonIds = new Set(unscheduled.map((t) => t.id));
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hit = (t: Task) => !caseQ.trim() || norm(t.title).includes(norm(caseQ.trim()));
+  const soonList = unscheduled.filter(hit);
+  const laterList = notPlanned
+    .filter((t) => !soonIds.has(t.id) && !inTop.has(t.id) && hit(t))
+    .sort((a, b) => (a.dueDate ?? a.plannedDate ?? a.startDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? b.startDate ?? '9999') || a.order - b.order);
 
   const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
   const phone = window.innerWidth < 640;
@@ -325,14 +333,17 @@ export default function Agenda() {
             </Card>
             <Card className="h-fit space-y-3 xl:sticky xl:top-20">
               <div className="flex items-center justify-between">
-                <div className="font-black">📥 À caser ({unscheduled.length})</div>
+                <div className="font-black">À caser ({soonList.length + laterList.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
-              <p className="text-xs text-muted">Le reste du mois, sans jour choisi. Glisse une tâche dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
-              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto xl:max-h-[calc(100dvh-16rem)]">
-                {unscheduled.slice(0, 60).map((t) => <DraggableTask key={t.id} task={t} />)}
-                {!unscheduled.length && <p className="text-sm text-muted">Rien d’urgent à planifier 🎉</p>}
-                {later > 0 && <Link to="/taches" className="block pt-1 text-xs font-semibold text-muted hover:text-accent">+ {later} tâche(s) pour plus tard ou « un jour » → Mes tâches</Link>}
+              <p className="text-xs text-muted">Toutes tes tâches sans créneau. Glisse-en une dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
+              <input className="input !py-2 text-sm" value={caseQ} onChange={(e) => setCaseQ(e.target.value)} placeholder="Chercher une tâche…" aria-label="Chercher une tâche à caser" />
+              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto xl:max-h-[calc(100dvh-19rem)]">
+                {soonList.length > 0 && <div className="label pt-1">À faire bientôt ({soonList.length})</div>}
+                {soonList.map((t) => <DraggableTask key={t.id} task={t} />)}
+                {laterList.length > 0 && <div className="label pt-2">Plus tard ou « un jour » ({laterList.length})</div>}
+                {laterList.map((t) => <DraggableTask key={t.id} task={t} />)}
+                {!soonList.length && !laterList.length && <p className="text-sm text-muted">{caseQ.trim() ? 'Aucune tâche ne correspond.' : 'Tout est déjà casé.'}</p>}
               </div>
             </Card>
           </div>
