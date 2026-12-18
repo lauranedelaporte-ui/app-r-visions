@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Trash2, Play, Check } from 'lucide-react';
+import { Trash2, Play, Check, Undo2 } from 'lucide-react';
 import type { PlanBlock, TimeSession } from '@/db/types';
 import { Field, Modal, Toggle } from '@/ui/kit';
 import { CategorySelect, GoalSelect, TaskSelect } from '../pickers';
 import { useLife } from '@/db/hooks';
-import { addSession, createBlock, deleteBlock, deleteSession, updateBlock, updateSession } from '@/db/actions';
+import { addSession, createBlock, createTask, deleteBlock, deleteSession, updateBlock, updateSession } from '@/db/actions';
 import { useUI } from '../UIProvider';
 import { toast } from '@/lib/events';
 import { format } from 'date-fns';
 import { pushBlockToGoogle, deleteGoogleEvent, googleReady } from '@/lib/google';
 import { ask } from '@/lib/dialog';
 import { minutesLabel, sum } from '@/lib/util';
-import { sessionLabel, sessionsForBlock } from '@/domain/time';
+import { minutesOf, sessionLabel, sessionsForBlock, tasksForBlock } from '@/domain/time';
 import { DoneDialog } from '../BlockDone';
 
 const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
@@ -30,6 +30,16 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
   const set = (p: Partial<PlanBlock>) => setB((x) => (x ? { ...x, ...p } : x));
   const task = b.taskId ? graph.taskById.get(b.taskId) : undefined;
   const readOnly = b.source === 'google';
+  /** Enlève le créneau de l'agenda et garde la chose à faire dans « À caser » (crée la tâche si elle n'existait pas). */
+  const backToTasks = async () => {
+    const full = b as PlanBlock;
+    const had = tasksForBlock({ taskId: b.taskId, title: b.title ?? '' }, d.tasks).length > 0;
+    if (!had) await createTask({ title: (b.title ?? '').trim() || 'Sans titre', goalId: b.goalId, categoryId: b.categoryId, estimateMin: Math.max(5, Math.round(minutesOf(full))) });
+    await deleteBlock(b.id!);
+    if (b.externalId && googleReady()) await deleteGoogleEvent(full).catch(() => {});
+    toast('Retiré de l’agenda : la tâche est dans « À caser » ✓', 'good');
+    onClose();
+  };
   const save = async () => {
     const title = b.title?.trim() || task?.title || graph.goalById.get(b.goalId ?? '')?.title || d.categories.find((c) => c.id === b.categoryId)?.name;
     if (!title) return toast('Donne un titre au bloc ou choisis une tâche.', 'warn');
@@ -57,6 +67,9 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
               toast(`Impossible de supprimer dans Google : ${(e as Error).message}`, 'warn');
             }
           }}><Trash2 size={16} /> Supprimer</button>
+        )}
+        {b.id && !readOnly && !b.habitId && doneMin === 0 && (
+          <button className="btn-soft" onClick={backToTasks} title="Enlever de l’agenda et remettre dans mes tâches à caser"><Undo2 size={16} /> Remettre en tâche</button>
         )}
         {b.id && (
           <button className="btn-soft" onClick={() => { ui.start({ taskId: b.taskId, goalId: b.goalId, categoryId: b.categoryId, label: b.taskId || b.goalId ? undefined : b.title }); onClose(); }}>
