@@ -162,4 +162,30 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
   4. Méthode « institutionnelle » : investir chaque année dans un nouveau millésime pour diversifier les cycles et réutiliser les distributions des anciens fonds pour financer les nouveaux appels de capital.
   5. Simulation citée (programme Re-up) : 100 000 € engagés par an pendant 6 ans, décaissement net max ~310 000 €, revenu moyen visé ~70 000 € brut / 49 000 € net de flat tax à partir de l'année 10, rendement cible, non garanti ; accessible dès ~100 000 € d'engagement par millésime.
 <!-- /video:XyhGCpWCKak -->
+
+<!-- video:WgEYlRWBF0g -->
+### [14 APPARTEMENTS sur 14 de LOUÉS! (1er impayé on fait le bilan)](https://youtu.be/WgEYlRWBF0g)
+- **Chaîne :** Audace
+- **Lien :** https://youtu.be/WgEYlRWBF0g
+- **Transcription :** [videos/14-appartements-sur-14-de-loues-1er-impaye-on-fait-le-bilan--WgEYlRWBF0g.md](videos/14-appartements-sur-14-de-loues-1er-impaye-on-fait-le-bilan--WgEYlRWBF0g.md)
+- **5 idées clés :**
+  1. Bilan de mai d'un couple d'investisseurs (14 appartements) : loyers de 275 € à 680 € par logement, meublé non professionnel, colocation à ~1 100 € et un Airbnb (court séjour) qui a rapporté ~1 657 € sur 29 nuits sur 31 ; autre Airbnb ~2 340 € de revenus pour ~1 878 € nets avec un crédit de 1 100 €.
+  2. Gestion d'un impayé : attendre la première semaine du mois, relancer, distinguer retard de paiement mis en place plus tard, locataire sous curatelle (relancer l'organisme qui gère ses comptes) et impayé de 288 € lié à un employeur qui n'avait pas versé le salaire ; proposer des solutions (CAF, organismes).
+  3. Financement : après plusieurs refus (dont une banque qui avait dit oui puis non), insistance jusqu'à obtenir 63 000 € ; message : ne rien lâcher, négocier avec plusieurs banques ; l'effet de levier de la banque est présenté comme plus enrichissant que la Bourse quand on part de peu d'apport.
+  4. Marchand de biens : un projet qui stagne « pourrit » ; mise en concurrence de deux agences, mandat signé, objectif de vente sous 3-4 mois pour dégager ~10 000 € ; colocation vs location à un seul locataire (parfois plus rentable avec un seul locataire).
+  5. Activité du couple : objectif de faire investir 30 M€ à leurs membres avant 30 ans, tour de France des clients, logiciel de suivi d'enrichissement immobilier (cash-flow, plus-value, capital remboursé) en test ; investissement boursier régulier cité (419 € injectés).
+<!-- /video:WgEYlRWBF0g -->
+
+<!-- video:7J9RFBogRF0 -->
+### [#314 - De 1 à 14 lots immobiliers en 5 ans : le parcours d'un investisseur du Nord (David Vasseur)](https://youtu.be/7J9RFBogRF0)
+- **Chaîne :** Artae immobilier
+- **Lien :** https://youtu.be/7J9RFBogRF0
+- **Transcription :** [videos/314-de-1-a-14-lots-immobiliers-en-5-ans-le-parcours-d-un-inv--7J9RFBogRF0.md](videos/314-de-1-a-14-lots-immobiliers-en-5-ans-le-parcours-d-un-inv--7J9RFBogRF0.md)
+- **5 idées clés :**
+  1. Parcours : résidence principale à 27 ans, premier investissement à 29 ans, puis 13 lots de 31 à 36 ans ; premier bien = maison à rénover avec son père (stratégie patrimoniale, plus-value gardée « par affect » alors qu'il vaudrait mieux arbitrer).
+  2. Deuxième achat : petit immeuble à Bully-les-Mines (147 000 €, ~147 m², ~10 % de rendement brut, ~11 % après gros travaux d'assainissement) ; troisième : maison de 55 m² à 87 000 € louée 700 €/mois dans le Nord.
+  3. Points de vigilance : assainissement et raccordement au tout-à-l'égout (demander un audit conforme, ~150 €, au vendeur), DPE, permis de louer, encadrement des loyers ; le cash-flow à court terme peut rassurer à tort si on n'amortit pas bien l'emprunt.
+  4. Choix de zone : un projet hybride (peu d'effort d'épargne, bien liquide, divisible) justifie d'écarter une ville à 8 % de rendement mais peu liquide ; délai moyen cité ~2 mois pour signer un compromis ; loyers annoncés prudemment (650 € plutôt que plus).
+  5. Le permis de louer et les DPE font fuir les amateurs : des biens à 8-9 % de rendement peuvent monter à 10-11 % ; remarque de l'invité sur les formations coûteuses vs un accompagnement terrain (à relativiser : il en vend un).
+<!-- /video:7J9RFBogRF0 -->
 <!-- VIDEOS:FIN -->
