@@ -7,5 +7,107 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
 > Avant de les utiliser, les recouper (loi, impots.gouv.fr, notaires.fr…) et reporter le résultat dans [`SYNTHESE.md`](SYNTHESE.md).
 
 <!-- VIDEOS:DEBUT -->
-_Aucune vidéo pour l'instant._
+<!-- video:AkDPW1zOg2M -->
+### [70 000 € en 6 mois sur un simple studio : ma méthode complète](https://youtu.be/AkDPW1zOg2M)
+- **Chaîne :** Mission Achat Revente
+- **Lien :** https://youtu.be/AkDPW1zOg2M
+- **Transcription :** [videos/70-000-en-6-mois-sur-un-simple-studio-ma-methode-complete--AkDPW1zOg2M.md](videos/70-000-en-6-mois-sur-un-simple-studio-ma-methode-complete--AkDPW1zOg2M.md)
+- **5 idées clés :**
+  1. Méthode d'achat-revente de petites surfaces (9-27 m²) dans des quartiers chers, en 3 piliers : acquisition, valorisation, revente.
+  2. Le bénéfice se fait à l'achat : volume (33 visites, ~10 offres), offres agressives, prix visé d'après les ventes dans l'immeuble et le secteur (exemple : 27 m² Paris 18e, affiché 225 k€, acheté 195 k€).
+  3. Valoriser : du beau sans matériaux chers, agencement optimisé, travailler le DPE (viser D) avec seulement les travaux qui rapportent des points ; chiffrage de départ cité : ~1 200 €/m² à Paris.
+  4. Calcul de marge avec 3 scénarios de revente (pessimiste / réaliste / optimiste) ; seuils cités : <15 % risqué, 15-19,9 % correct, >20 % très bien (exemple : ~70 k€ de marge, 23,2 %).
+  5. Frais de notaire cités : ~3 % en marchand de biens contre ~8 % en particulier (chiffres à vérifier).
+<!-- /video:AkDPW1zOg2M -->
+
+<!-- video:Y1d58joP1F0 -->
+### [5 ETF à garder toute sa vie (quoi qu’il arrive)](https://youtu.be/Y1d58joP1F0)
+- **Chaîne :** Matthieu Louvet - S'investir
+- **Lien :** https://youtu.be/Y1d58joP1F0
+- **Transcription :** [videos/5-etf-a-garder-toute-sa-vie-quoi-quil-arrive--Y1d58joP1F0.md](videos/5-etf-a-garder-toute-sa-vie-quoi-quil-arrive--Y1d58joP1F0.md)
+- **5 idées clés :**
+  1. Critère de choix : un ETF doit rester pertinent dans 50 ans, ce qui exclut les ETF thématiques (ex. IA) ; les ETF larges ont une fonction « autonettoyante » (sortie des entreprises en déclin, entrée de celles en croissance).
+  2. Exemple S&P 500 : fonds Vanguard 500 depuis 1976, 11,72 % par an annualisé net de frais selon la vidéo (1 000 € → ~255 000 €) ; étude SPIVA citée : 98 % des gérants européens actions monde font moins bien qu'un ETF monde sur 10 ans.
+  3. Les 5 types cités : ETF monde très large (SPDR MSCI ACWI IMI 0,17 %, nouveau Vanguard FTSE Global All Cap 0,07 %), fonds à date cible (iShares LifePath 2070, non commercialisable en France), MSCI World éligible PEA (Amundi PEA Monde 0,2 %), MSCI ACWI éligible PEA (Amundi PEA Global 0,3 %), or et crypto via ETC/ETN (Amundi Physical Gold 0,12 %, 21Shares ALTS 10 cryptos 0,49 %).
+  4. Limites relevées : 62 % USA et 30 % tech dans l'ETF monde large, 100 % actions donc une seule classe d'actifs, PEA : plus d'impôt sur le revenu sur les gains après 5 ans (à vérifier).
+  5. Vidéo pédagogique, pas un conseil : adapter à son profil, horizon et tolérance au risque ; l'or ne produit pas plus de richesse que les actions à long terme selon la vidéo.
+<!-- /video:Y1d58joP1F0 -->
+
+<!-- video:cldQGU6XZC4 -->
+### [IMMOBILIER: Comment Investir en Partant de Zéro (Formation Gratuite)](https://youtu.be/cldQGU6XZC4)
+- **Chaîne :** Yomi Denzel
+- **Lien :** https://youtu.be/cldQGU6XZC4
+- **Transcription :** [videos/immobilier-comment-investir-en-partant-de-zero-formation-gra--cldQGU6XZC4.md](videos/immobilier-comment-investir-en-partant-de-zero-formation-gra--cldQGU6XZC4.md)
+- **5 idées clés :**
+  1. Méthode en 5 étapes pour l'investissement locatif : comprendre comment on gagne de l'argent, trouver un bien rentable, négocier, financer par la banque avec un apport minimal, louer en sécurité.
+  2. Capacité d'emprunt citée : mensualité max 33 % du revenu ; formule du budget = revenu × 33 % × 12 × 25 ans (ex. 2 000 €/mois → ~198 000 €).
+  3. Recherche d'un bien : comparer le prix au m² de l'annonce au prix moyen du secteur (meilleursagents), estimer le loyer au m² (seloger), calculer rentabilité brute = loyer annuel / prix d'achat × 100, viser > 8 % (seuil cité), puis la mensualité et le cash-flow.
+  4. Négociation en 4 étapes : prix cible, rassurer le vendeur (volonté d'acheter + financement), le « faire redescendre » en pointant les défauts, puis 3 offres (−25 %, −15 %, prix cible).
+  5. Sécurisation citée : locataire avec revenus ≥ 3 × le loyer, ou garant, ou Visale, ou garantie loyers impayés ; clause suspensive d'obtention de prêt dans le compromis ; loyers impayés ~2 % selon l'Insee (à vérifier).
+<!-- /video:cldQGU6XZC4 -->
+
+<!-- video:Z9kp1FZNXE4 -->
+### [Achat-revente immobilier : J'AI ACHETÉ UN APPARTEMENT EN BLUFFANT L'AGENT (+70k de benef)](https://youtu.be/Z9kp1FZNXE4)
+- **Chaîne :** Mission Achat Revente
+- **Lien :** https://youtu.be/Z9kp1FZNXE4
+- **Transcription :** [videos/achat-revente-immobilier-j-ai-achete-un-appartement-en-bluff--Z9kp1FZNXE4.md](videos/achat-revente-immobilier-j-ai-achete-un-appartement-en-bluff--Z9kp1FZNXE4.md)
+- **5 idées clés :**
+  1. Vlog d'un marchand de biens débutant : point sur ses dossiers (vente de son 1er appartement sous offre, réparations promises à l'acheteuse, deux biens écartés dont un à Aubervilliers jugé trop risqué pour la revente).
+  2. Critères de prudence cités : privilégier des zones à forte demande et prix au m² élevé pour que le bien soit liquide ; vérifier PV d'AG, parties communes et règlement de copropriété.
+  3. Négociation : il offre 195 000 € sur un 27 m² affiché 215 000 € (budget prévu 200 000 €) malgré la pression de l'agente qui évoque une autre offre ; il estime qu'elle bluffait.
+  4. L'agente justifie l'acceptation par le fait qu'il achète en société (pas de délai de rétractation de 10 jours) et par la perspective d'autres affaires (à vérifier : le délai de rétractation ne s'applique qu'aux particuliers non professionnels).
+  5. Méthode : continuer à visiter et garder des offres en cours en parallèle ; objectif de 2 acquisitions dans l'année ; faire des plans (AutoCAD) pour résoudre un agencement difficile (long couloir de 3 m², évacuation en bas à droite).
+<!-- /video:Z9kp1FZNXE4 -->
+
+<!-- video:TdUosDhQmwQ -->
+### [Si je commençais à investir en 2026, je ferais exactement ça](https://youtu.be/TdUosDhQmwQ)
+- **Chaîne :** Matthieu Louvet - S'investir
+- **Lien :** https://youtu.be/TdUosDhQmwQ
+- **Transcription :** [videos/si-je-commencais-a-investir-en-2026-je-ferais-exactement-ca--TdUosDhQmwQ.md](videos/si-je-commencais-a-investir-en-2026-je-ferais-exactement-ca--TdUosDhQmwQ.md)
+- **5 idées clés :**
+  1. Plan en 5 étapes cité : 1) clarifier profil de risque et objectifs, 2) choisir l'enveloppe fiscale (assurance vie, PER, PEA ; éviter le compte-titre selon lui), 3) choisir les bons placements (ETF monde dans un PEA, mais aussi fonds euro, monétaire, obligataire, private equity, or…), 4) automatiser des versements réguliers, 5) laisser le temps travailler.
+  2. Constat : une épargne placée en livrets / fonds euros perd du pouvoir d'achat avec l'inflation ; garder 3 à 6 mois de dépenses en épargne de précaution.
+  3. Critique des placements bancaires : fonds maison (architecture fermée) aux frais élevés qui sous-performent (exemples personnels depuis 2003).
+  4. Argument central : 99 % des actions ne battent pas l'inflation à long terme (étude Bessembinder citée), donc détenir tout le marché via des ETF indiciels plutôt que choisir des actions ; SPIVA : 94 % à 98 % des gérants font moins bien que leur indice sur 10 ans.
+  5. Chiffres de la vidéo à vérifier : 11,61 %/an pour le premier fonds indiciel Vanguard depuis 1976, intérêts composés (200 €/mois à 10 % : ~40 000 € à 10 ans, ~416 000 € à 30 ans), investisseur moyen 3,6 %/an contre 9,5 % pour le marché (étude citée de JP Morgan).
+<!-- /video:TdUosDhQmwQ -->
+
+<!-- video:yyT5MbPusZA -->
+### [8 857€ DE LOYER depuis l'île MAURICE + Achat du 17eme Appart' (Notre bilan de Juin)](https://youtu.be/yyT5MbPusZA)
+- **Chaîne :** Audace
+- **Lien :** https://youtu.be/yyT5MbPusZA
+- **Transcription :** [videos/8-857-de-loyer-depuis-l-ile-maurice-achat-du-17eme-appart-no--yyT5MbPusZA.md](videos/8-857-de-loyer-depuis-l-ile-maurice-achat-du-17eme-appart-no--yyT5MbPusZA.md)
+- **5 idées clés :**
+  1. Bilan mensuel d'un couple d'investisseurs : 8 857 € de revenus locatifs en juin (immeuble en location longue durée 3 211 €, colocation 1 100 €, 3 LMNP 1 485 €, plus Airbnb) ; ils disent posséder ~15 appartements.
+  2. Financement d'un studio de 63 000 € alors qu'ils avaient déjà 137 000 € de prêts : mise en avant de l'hypothèque, 22 000 € d'apport, bien acheté ~20 000 € sous le prix de marché (affirmations de la vidéo).
+  3. Airbnb : un grand appartement très loué mais à cash-flow de −16 € (ménage et rotations), le plus petit performe mieux.
+  4. Leçons citées : ne pas mélanger immobilier et activité professionnelle dans la même société (bien détenu par la SAS, donc obligé de vendre), la relation bancaire n'est jamais acquise (départ du banquier), « zéro offre » sur une maison à vendre = une information pour ajuster le prix.
+  5. Risque cité : refus de l'assurance emprunteur pouvant bloquer un financement déjà accordé.
+<!-- /video:yyT5MbPusZA -->
+
+<!-- video:iBVEZvjpbfE -->
+### [Comment devenir rentier grâce à ses investissements ? Analyse Patrimoine d'1M€](https://youtu.be/iBVEZvjpbfE)
+- **Chaîne :** Matthieu Louvet - S'investir
+- **Lien :** https://youtu.be/iBVEZvjpbfE
+- **Transcription :** [videos/comment-devenir-rentier-grace-a-ses-investissements-analyse--iBVEZvjpbfE.md](videos/comment-devenir-rentier-grace-a-ses-investissements-analyse--iBVEZvjpbfE.md)
+- **5 idées clés :**
+  1. Analyse du patrimoine d'un investisseur de 52 ans (~1 M€, sans dette, objectif : 2 000 €/mois nets de rente sans entamer le capital) : bonne diversification (immobilier locatif, assurance vie, SCPI, PEA, private equity…), taux d'épargne ~38 %.
+  2. Points critiqués par l'auteur : épargne de précaution jugée faible (viser 3 à 6 mois de dépenses), ETF trop thématiques (Nasdaq, techno), actions françaises « bon père de famille » (concentration, PER élevés), empilement de frais dans les SCI / produits structurés.
+  3. SCPI en assurance vie : vérifier les frais en plus, le pourcentage de loyers reversés (certains contrats ~85 %) et la qualité des SCPI ; préférer les « pure players » (SCPI directe, ETF direct).
+  4. Vivre de son capital : éviter les rentes via dividendes (fiscalité), pratiquer des retraits dynamiques (retirer moins quand les marchés baissent), arbitrer vers des produits de rendement en phase de rente.
+  5. Taxe Puma (chiffres cités, à vérifier) : revenus du capital > 50 % du PASS (23 184 €) et revenus d'activité < 20 % du PASS (9 273 €) ; solutions citées : garder une activité ou passer par une holding patrimoniale.
+<!-- /video:iBVEZvjpbfE -->
+
+<!-- video:eYdO38c6jm0 -->
+### [IMMOBILIER : CE QUI VA SE PASSER DANS LES 10 PROCHAINES ANNÉES](https://youtu.be/eYdO38c6jm0)
+- **Chaîne :** Thomas Mayol
+- **Lien :** https://youtu.be/eYdO38c6jm0
+- **Transcription :** [videos/immobilier-ce-qui-va-se-passer-dans-les-10-prochaines-annees--eYdO38c6jm0.md](videos/immobilier-ce-qui-va-se-passer-dans-les-10-prochaines-annees--eYdO38c6jm0.md)
+- **5 idées clés :**
+  1. Contexte 2025-2026 cité : 925 000 transactions immobilières en 2025 (+8,2 %), 1er trimestre 2026 « très mauvais » en immobilier commercial, incertitude sur les taux ; l'invité dit que les meilleures affaires se font quand les taux sont élevés et la concurrence faible.
+  2. Crise des SCPI de 2022 expliquée : remontée des taux (1 % → 4 %), immeubles achetés ~4 % de rendement donc baisses de valeur (prix de part de 200 € ramené à 130-140 € chez certains), puis liquidité bloquée à cause des gros investisseurs institutionnels (assureurs vie) qui sortent en premier.
+  3. Critères de choix d'une SCPI selon l'invité : la qualité du gérant d'abord, puis taux d'occupation, équipes locales, performances ; ne pas choisir une SCPI pour l'avantage fiscal ; diversification Europe (Corum ~90 % hors France) et lancement d'une SCPI aux États-Unis.
+  4. Structure de frais : classique ~10 % de souscription + ~10 % de gestion sur les loyers ; les « néo-SCPI » sans frais de souscription ont des frais d'acquisition (pris sur l'actif investi, dette incluse) et des frais de gestion plus élevés (15-18 %) ; ces frais ne seraient pas inclus dans le prix de retrait (risque en cas de crise de liquidité).
+  5. Liquidité : une SCPI n'est pas liquide (horizon recommandé 8-10 ans) ; l'invité recommande de vérifier la part d'institutionnels et d'assureurs vie au capital (20 % « énorme »). Tout est à recouper : l'invité présente ses propres produits.
+<!-- /video:eYdO38c6jm0 -->
 <!-- VIDEOS:FIN -->

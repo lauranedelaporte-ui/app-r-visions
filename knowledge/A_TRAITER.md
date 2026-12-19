@@ -8,14 +8,6 @@ pip install -r tools/requirements.txt
 grep -oE '^- https://youtu.be/[A-Za-z0-9_-]{11}' knowledge/A_TRAITER.md | cut -c3- | while read u; do python3 tools/ajout_video.py "$u"; done
 ```
 
-- https://youtu.be/AkDPW1zOg2M
-- https://youtu.be/Y1d58joP1F0
-- https://youtu.be/cldQGU6XZC4
-- https://youtu.be/Z9kp1FZNXE4
-- https://youtu.be/TdUosDhQmwQ
-- https://youtu.be/yyT5MbPusZA
-- https://youtu.be/iBVEZvjpbfE
-- https://youtu.be/eYdO38c6jm0
 - https://youtu.be/Wl5zraAF6Sw
 - https://youtu.be/xS4JWTAQqnE
 - https://youtu.be/Ei1c59hUNU0
