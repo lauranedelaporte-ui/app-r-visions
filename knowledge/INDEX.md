@@ -136,4 +136,30 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
   4. Banque = commerçant : elle gagne aussi sur les produits annexes (assurance emprunteur, frais de dossier) ; il peut être utile de lui laisser « manger » un peu pour négocier ; se renseigner sur la délégation du directeur d'agence (jusqu'à quel montant il peut décider seul).
   5. Crédit : emprunter plutôt que payer cash pour investir (idée défendue par l'invitée) ; effets des taux bas (prix en hausse, marché de vendeurs) puis de la hausse des taux (moins de transactions, marché d'acheteurs) ; location meublée/non meublée et courte durée/atypique évoquées, avec des changements fiscaux en 2025 à vérifier.
 <!-- /video:xS4JWTAQqnE -->
+
+<!-- video:Ei1c59hUNU0 -->
+### [Le guide pour devenir rentier immobilier sans héritage | Julien Calamote | Finary Talk #44](https://youtu.be/Ei1c59hUNU0)
+- **Chaîne :** Finary
+- **Lien :** https://youtu.be/Ei1c59hUNU0
+- **Transcription :** [videos/le-guide-pour-devenir-rentier-immobilier-sans-heritage-julie--Ei1c59hUNU0.md](videos/le-guide-pour-devenir-rentier-immobilier-sans-heritage-julie--Ei1c59hUNU0.md)
+- **5 idées clés :**
+  1. Parcours : premier achat d'un studio en hypercentre de Toulouse avec un CDI et peu d'apport, puis enchaînement via le crédit ; le CDI facilite l'accès au crédit, « emprunter tant qu'on peut ».
+  2. L'immobilier est très local (rue, quartier, étage) : l'emplacement prime ; attention à acheter des biens trop rénovés dans une petite ville : le prix au m² dépasse le marché et la revente devient difficile.
+  3. Structure : mix de biens en nom propre, en indivision et en SCI ; SCI à l'IS choisie pour éviter le « cash squeeze » (impôt à payer sur un loyer qui sert à rembourser le crédit) ; intérêts communs et rôles clairs entre associés.
+  4. Banque : l'encours par tête est limité (ordre de 800 000 € à 1 M€ selon lui, délégation d'agence et garantie type Crédit Logement) ; fiche patrimoniale cohérente ; multiplier les banques ; sonder avant un premier locatif sans résidence principale.
+  5. Fiscalité et exploitation cités : déficit foncier avec travaux (plafond ~10 700 €/an à vérifier), LMNP et choix réel/micro-BIC, Airbnb/Booking (commissions 20-25 %, dégradations, assurance Airbnb), marchand de biens ; conseil final : ne pas écouter ceux qui n'ont pas atteint les objectifs qu'on vise.
+<!-- /video:Ei1c59hUNU0 -->
+
+<!-- video:XyhGCpWCKak -->
+### [Le placement qui ÉCRASE la Bourse (12,4% par an depuis 10 ans)](https://youtu.be/XyhGCpWCKak)
+- **Chaîne :** Matthieu Louvet - S'investir
+- **Lien :** https://youtu.be/XyhGCpWCKak
+- **Transcription :** [videos/le-placement-qui-ecrase-la-bourse-12-4-par-an-depuis-10-ans--XyhGCpWCKak.md](videos/le-placement-qui-ecrase-la-bourse-12-4-par-an-depuis-10-ans--XyhGCpWCKak.md)
+- **5 idées clés :**
+  1. Thèse présentée : le private equity (capital-investissement non coté) aurait surperformé la Bourse (12,4 %/an sur 10 ans en France, 25,7 %/an pour les fonds de 1er quartile depuis l'origine, chiffres cités à l'oral et non vérifiés), pour moins de 1 % des Français détenteurs.
+  2. Contreparties avouées : illiquidité (capital bloqué ~10 ans), appels de fonds imprévisibles ; l'invité est directeur des investissements d'Altaroc, qui vend ce type de produit via des partenaires dont la chaîne.
+  3. Création de valeur d'un fonds de PE : temps long (pas de pression trimestrielle), effet de levier (LBO) ou croissance, accélération de la croissance/amélioration des marges, arbitrage de multiples (acheter 5 fois l'EBITDA, revendre 10 fois).
+  4. Méthode « institutionnelle » : investir chaque année dans un nouveau millésime pour diversifier les cycles et réutiliser les distributions des anciens fonds pour financer les nouveaux appels de capital.
+  5. Simulation citée (programme Re-up) : 100 000 € engagés par an pendant 6 ans, décaissement net max ~310 000 €, revenu moyen visé ~70 000 € brut / 49 000 € net de flat tax à partir de l'année 10, rendement cible, non garanti ; accessible dès ~100 000 € d'engagement par millésime.
+<!-- /video:XyhGCpWCKak -->
 <!-- VIDEOS:FIN -->
