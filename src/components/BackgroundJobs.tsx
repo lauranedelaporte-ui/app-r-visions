@@ -6,6 +6,7 @@ import { emit } from '@/lib/events';
 import { chime, notify, buzz } from '@/lib/feedback';
 import { dayKey } from '@/lib/util';
 import { autoSyncGoogle } from '@/lib/google';
+import SignalsJobs from './SignalsJobs';
 
 /** Tâches de fond : badges, missions, instantanés de progression, Pomodoro, rappels. */
 export default function BackgroundJobs() {
@@ -116,5 +117,5 @@ export default function BackgroundJobs() {
     return () => clearInterval(id);
   }, [d.settings.reminders, d.sessions, d.journal]);
 
-  return null;
+  return <SignalsJobs />;
 }

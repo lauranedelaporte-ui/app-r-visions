@@ -17,6 +17,7 @@ const Projects = lazy(() => import('@/pages/Projects'));
 const Tasks = lazy(() => import('@/pages/Tasks'));
 const Gifts = lazy(() => import('@/pages/Gifts'));
 const TikTok = lazy(() => import('@/pages/TikTok'));
+const Signals = lazy(() => import('@/pages/Signals'));
 const Income = lazy(() => import('@/pages/Income'));
 const ProjectDetail = lazy(() => import('@/pages/ProjectDetail'));
 const Agenda = lazy(() => import('@/pages/Agenda'));
@@ -92,6 +93,7 @@ export default function App() {
               <Route path="/taches" element={<Tasks />} />
               <Route path="/cadeaux" element={<Gifts />} />
               <Route path="/tiktok" element={<TikTok />} />
+              <Route path="/signaux" element={<Signals />} />
               <Route path="/projets/:id" element={<ProjectDetail />} />
               <Route path="/agenda" element={<Agenda />} />
               <Route path="/chrono" element={<TimerPage />} />
