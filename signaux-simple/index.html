@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signaux d’actualité</title>
+<meta name="claude:search" content="Outil simple de paper trading en français : on colle une info ou un post, la page donne un score sur 100 avec une phrase d’explication et des alertes contre les fausses infos et le pump and dump. Un journal note le prix à la réception et une heure après, frais compris, et dit pour chaque type de signal s’il y a un vrai avantage ou si c’est du bruit. Présentation sobre façon bulletin financier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6168,#9aa7ab);--line:light-dark(#dde1e4,#25343a);--teal:light-dark(#0b5d63,#5fc3c9);--soft:light-dark(#f2f6f6,#132125);--good:light-dark(#18794e,#5ad08f);--bad:light-dark(#b42318,#ff8a7a);--warn:light-dark(#a15c07,#f3b35b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:light-dark(#fff,#0d1416)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header .wrap{padding-top:28px;padding-bottom:24px}
+h1{font:400 clamp(32px,6vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 8px}
+header p{margin:0;max-width:62ch;opacity:.92}
+.note{margin-top:14px;font-size:14px;padding:8px 12px;border-radius:8px;background:light-dark(rgba(255,255,255,.14),rgba(0,0,0,.12));display:inline-block}
+h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+section{padding:32px 0;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+input,select,textarea{width:100%;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+textarea{min-height:92px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in oklab,var(--teal) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.check{display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--teal)}
+button{font:600 15px Inter,system-ui,sans-serif;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0d1416);padding:10px 18px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:var(--teal)}
+button.small{min-height:36px;padding:6px 12px;font-size:14px}
+.result{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--soft)}
+.score{display:flex;align-items:baseline;gap:10px}
+.score b{font:400 64px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.score span{color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 14px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.verdict{font-weight:700;padding:8px 12px;border-radius:8px;margin:12px 0}
+.v-ok{background:color-mix(in oklab,var(--good) 15%,transparent);color:var(--good)}
+.v-no{background:color-mix(in oklab,var(--bad) 13%,transparent);color:var(--bad)}
+.v-wait{background:color-mix(in oklab,var(--warn) 15%,transparent);color:var(--warn)}
+ul.warn{margin:8px 0 0;padding-left:20px;color:var(--bad);font-size:15px}
+.muted{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:middle}
+td input{min-height:36px;padding:6px 8px;width:110px}
+.pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 6px;font-size:16px}
+.big{font:400 30px/1.1 "Libre Caslon Text",Georgia,serif}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 4px}
+.stats div{font-size:13px;color:var(--mute)}
+.stats div b{display:block;font-size:20px;color:var(--ink);font-weight:600}
+footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Signaux d’actualité</h1>
+  <p>Colle une info, regarde son score, note le prix. Au bout de 30 exemples, la page te dit si ce type d’info fait vraiment bouger le marché, ou si c’est du bruit.</p>
+  <div class="note">Entraînement uniquement : aucun ordre réel. La décision finale t’appartient.</div>
+</div></header>
+
+<main class="wrap">
+
+<section>
+  <h2>1. Analyser une info</h2>
+  <p class="sub">Un article, un post d’un compte connu ou un chiffre économique (inflation, taux, emploi).</p>
+  <div class="grid">
+    <form id="form">
+      <label for="text">L’info</label>
+      <textarea id="text" placeholder="Ex. : La SEC approuve un nouvel ETF Bitcoin, le cours grimpe"></textarea>
+      <div class="row">
+        <div><label for="asset">Actif</label>
+          <select id="asset"><option>Bitcoin</option><option>Ethereum</option><option>Tesla</option><option>Nvidia</option><option>Apple</option><option>S&amp;P 500</option><option>CAC 40</option><option>Or</option><option>Autre</option></select></div>
+        <div><label for="kind">Type de source</label>
+          <select id="kind"><option value="media">Média</option><option value="influ">Compte influent</option><option value="eco">Chiffre économique</option></select></div>
+        <div><label for="dir">Sens</label>
+          <select id="dir"><option value="auto">Deviner pour moi</option><option value="up">Plutôt hausse</option><option value="down">Plutôt baisse</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="sources">Nombre de sources qui le disent</label>
+          <select id="sources"><option value="1">1 seule</option><option value="2">2</option><option value="3">3 ou plus</option></select></div>
+        <div><label for="age">Publié il y a (minutes)</label><input id="age" type="number" min="0" value="2" inputmode="numeric"></div>
+        <div><label for="price">Prix maintenant</label><input id="price" type="number" step="any" min="0" inputmode="decimal" placeholder="ex. 64250"></div>
+      </div>
+      <label class="check"><input id="verified" type="checkbox"> Source vérifiée (agence de presse, site officiel, compte authentifié)</label>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button type="submit">Analyser</button>
+        <button type="button" class="ghost" id="save" disabled>Ajouter au journal</button>
+      </div>
+    </form>
+    <div class="result" id="result" aria-live="polite">
+      <p class="muted">Le score apparaîtra ici.</p>
+      <p class="muted">Il tient compte de 4 choses : la fiabilité de la source, la confirmation par d’autres sources, la fraîcheur, et la force du message.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Mon journal</h2>
+  <p class="sub">Une heure après, note le nouveau prix. Chaque ligne est un ordre virtuel de 1 000 € avec un stop-loss à −2 % ; les frais (0,3 % aller-retour) sont déduits.</p>
+  <div class="stats" id="totals"></div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Reçu le</th><th>Info</th><th>Actif</th><th>Sens</th><th>Score</th><th>Prix à la réception</th><th>Prix 1 h après</th><th>Résultat</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="muted" id="empty">Rien pour l’instant. Analyse une info puis clique sur « Ajouter au journal ».</p>
+</section>
+
+<section>
+  <h2>3. Est-ce que ça marche ?</h2>
+  <p class="sub">Pour chaque type de signal (source + actif + sens). Règle : il faut au moins 30 exemples, un gain moyen positif après frais, plus de 55 % de gagnants, et un résultat qui ne s’explique pas par le hasard. Sinon, on reste en observation.</p>
+  <div class="cards" id="study"></div>
+  <p class="muted" id="studyEmpty">Les résultats s’afficheront quand des lignes du journal auront leur prix « 1 h après ».</p>
+</section>
+
+<footer class="wrap" id="status">Sauvegarde : connexion…</footer>
+</main>
+
+<script type="module">
+{
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FEES = 0.003, STOP = -0.02, STAKE = 1000, MIN = 30;
+const KIND = { media: 'Média', influ: 'Compte influent', eco: 'Chiffre économique' };
+
+// --- Petit dictionnaire pour deviner le sens ---
+const UP = ['hausse', 'grimpe', 'bondit', 'envole', 'record', 'approuve', 'approbation', 'partenariat', 'achat', 'rebond', 'baisse des taux', 'surge', 'soar', 'rally', 'jump', 'beat', 'approve', 'approved', 'bullish', 'upgrade', 'buy', 'record high', 'rate cut'];
+const DOWN = ['chute', 'plonge', 'effondre', 'recul', 'piratage', 'proces', 'enquete', 'faillite', 'fraude', 'interdiction', 'rejet', 'amende', 'hausse des taux', 'licenciements', 'crash', 'plunge', 'drop', 'fall', 'hack', 'lawsuit', 'probe', 'fraud', 'bankrupt', 'ban', 'reject', 'bearish', 'downgrade', 'sell-off', 'rate hike'];
+const HYPE = ['100x', '1000x', 'to the moon', 'moon', 'garanti', 'guaranteed', 'derniere chance', 'last chance', 'achetez maintenant', 'buy now', 'ne ratez pas', 'pepite', 'gem', 'presale', 'airdrop', 'argent facile', 'easy money', 'prochain bitcoin'];
+const RUMOR = ['rumeur', 'rumor', 'non confirme', 'unconfirmed', 'il parait', 'selon des sources', 'leaked', 'fuite'];
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const has = (t, w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(t);
+
+function analyse(v) {
+  const t = norm(v.text);
+  const up = UP.filter((w) => has(t, w)).length, down = DOWN.filter((w) => has(t, w)).length;
+  const dir = v.dir !== 'auto' ? v.dir : up > down ? 'up' : down > up ? 'down' : 'neutral';
+  const strength = Math.min(1, Math.abs(up - down) / 2 + (v.dir !== 'auto' ? 0.5 : 0));
+  const reliab = v.verified ? 1 : v.kind === 'eco' ? 0.9 : v.kind === 'media' ? 0.5 : 0.3;
+  const confirm = v.verified ? 1 : v.sources === 1 ? 0 : v.sources === 2 ? 0.6 : 1;
+  const fresh = Math.pow(0.5, Math.max(0, v.age) / 20);
+
+  const warnings = [];
+  const hype = HYPE.filter((w) => has(t, w));
+  if (hype.length || (v.text.match(/🚀/gu) || []).length >= 3) warnings.push(`Vocabulaire de « pump and dump » (${hype[0] ?? '🚀🚀🚀'}) : quelqu’un cherche peut-être à faire monter le prix pour revendre.`);
+  if (/\$[a-z]{2,10}\b/i.test(v.text) && v.asset === 'Autre') warnings.push('Petit actif peu connu : terrain classique des manipulations.');
+  const rum = RUMOR.find((w) => has(t, w));
+  if (rum) warnings.push(`Formulation de rumeur (« ${rum} »).`);
+  if (!v.verified && (v.text.replace(/[^A-Z]/g, '').length > v.text.replace(/[^A-Za-z]/g, '').length * 0.5 && v.text.length > 25 || (v.text.match(/!/g) || []).length >= 3)) warnings.push('Ton sensationnaliste d’une source non vérifiée.');
+  if (v.age > 48 * 60) warnings.push('Info ancienne remise en circulation.');
+
+  let score = Math.round(100 * (0.4 * reliab + 0.3 * confirm + 0.2 * fresh + 0.1 * strength));
+  let status = 'ok';
+  if (warnings.length && (hype.length || warnings.length >= 2)) { status = 'blocked'; score = Math.min(score, 20); }
+  else if (!v.verified && v.sources === 1) { status = 'single'; score = Math.min(score, 49); }
+  else if (dir === 'neutral') { status = 'neutral'; score = Math.min(score, 30); }
+
+  const dirTxt = dir === 'up' ? 'plutôt positive' : dir === 'down' ? 'plutôt négative' : 'sans sens clair';
+  const relTxt = reliab >= 0.9 ? 'source fiable' : reliab >= 0.5 ? 'source moyenne' : 'source peu fiable';
+  const confTxt = v.verified ? 'vérifiée' : v.sources === 1 ? 'une seule source' : `confirmée par ${v.sources === 3 ? '3 sources ou plus' : '2 sources'}`;
+  const sentence = `Info ${dirTxt} pour ${v.asset === 'Autre' ? 'cet actif' : v.asset}, ${relTxt}, ${confTxt}, publiée il y a ${v.age} min.`;
+  return { dir, score, status, warnings, sentence, type: `${KIND[v.kind]} · ${v.asset} · ${dir === 'up' ? 'hausse' : 'baisse'}` };
+}
+
+// --- Résultat d'une ligne du journal (dans le sens du signal, frais et stop compris) ---
+function outcome(e) {
+  if (!(e.p0 > 0) || !(e.p1 > 0)) return null;
+  let r = (e.dir === 'up' ? 1 : -1) * (e.p1 - e.p0) / e.p0;
+  if (r < STOP) r = STOP; // le stop-loss coupe la perte
+  return r - FEES;
+}
+
+// --- Statistiques par type ---
+function study(entries) {
+  const by = {};
+  for (const e of entries) { const r = outcome(e); if (r != null) (by[e.type] ??= []).push(r); }
+  return Object.entries(by).map(([type, rs]) => {
+    const n = rs.length, mean = rs.reduce((a, b) => a + b, 0) / n;
+    const sd = n > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
+    const t = sd > 0 ? mean / (sd / Math.sqrt(n)) : 0;
+    const win = rs.filter((x) => x > 0).length / n;
+    const verdict = n < MIN ? 'wait' : mean > 0 && win > 0.55 && t >= 2 ? 'edge' : 'noise';
+    return { type, n, mean, win, verdict };
+  }).sort((a, b) => b.n - a.n);
+}
+
+// --- Stockage : en ligne (privé) si possible, sinon dans ce navigateur ---
+let entries = [], col = null;
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem('signaux') || '[]'); } catch { return []; } };
+const saveLocal = () => { try { localStorage.setItem('signaux', JSON.stringify(entries)); } catch {} };
+async function put(e) {
+  entries = [...entries.filter((x) => x.id !== e.id), e];
+  setTimeout(render, 0); // après la sortie du champ en cours d'édition
+  if (col) await col.doc(e.id).set(e).catch(() => setStatus('Sauvegarde en ligne impossible pour le moment.'));
+  else saveLocal();
+}
+async function remove(id) {
+  entries = entries.filter((x) => x.id !== id);
+  render();
+  if (col) await col.doc(id).delete().catch(() => {}); else saveLocal();
+}
+const setStatus = (t) => { $('status').textContent = t; };
+
+// --- Affichage ---
+const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)} %`;
+const eur = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const when = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+let current = null, stats = [];
+
+function showResult(a, v) {
+  const st = stats.find((s) => s.type === a.type);
+  const verdict = a.status === 'blocked' ? ['v-no', 'Bloqué : risque de fausse info ou de manipulation. Pas de signal.']
+    : a.status === 'single' ? ['v-wait', 'Pas de signal : une seule source non vérifiée. Attends une confirmation.']
+    : a.status === 'neutral' ? ['v-wait', 'Pas de signal : le sens n’est pas clair.']
+    : st?.verdict === 'edge' ? ['v-ok', `Signal ${a.dir === 'up' ? 'd’achat' : 'de vente'} — ce type d’info a déjà montré un avantage. À toi de décider.`]
+    : ['v-wait', `Signal en observation : ce type n’a que ${st?.n ?? 0} exemple(s) mesuré(s) sur ${MIN}. Note-le pour apprendre, sans parier.`];
+  $('result').innerHTML = `
+    <div class="score"><b>${a.score}</b><span>/ 100</span></div>
+    <div class="bar"><i style="width:${a.score}%"></i></div>
+    <p style="margin:0">${esc(a.sentence)}</p>
+    <div class="verdict ${verdict[0]}">${esc(verdict[1])}</div>
+    ${a.warnings.length ? `<ul class="warn">${a.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    <p class="muted">Type : ${esc(a.type)}${v.price ? ` · prix noté : ${esc(v.price)}` : ' · pense à noter le prix pour le journal'}</p>`;
+}
+
+function render() {
+  stats = study(entries);
+  const list = [...entries].sort((a, b) => b.at.localeCompare(a.at));
+  $('empty').hidden = list.length > 0;
+  $('rows').innerHTML = list.map((e) => {
+    const r = outcome(e);
+    return `<tr data-id="${esc(e.id)}">
+      <td>${esc(when(e.at))}</td>
+      <td title="${esc(e.text)}">${esc(e.text.length > 60 ? e.text.slice(0, 60) + '…' : e.text)}</td>
+      <td>${esc(e.asset)}</td>
+      <td>${e.dir === 'up' ? '↑ hausse' : '↓ baisse'}</td>
+      <td>${e.score}</td>
+      <td>${e.p0 ? esc(e.p0) : '–'}</td>
+      <td><input type="number" step="any" min="0" inputmode="decimal" aria-label="Prix 1 h après" value="${e.p1 ?? ''}" data-p1></td>
+      <td class="${r == null ? '' : r > 0 ? 'pos' : 'neg'}">${r == null ? '…' : `${pct(r)} (${eur(r * STAKE)})`}</td>
+      <td><button class="ghost small" data-del aria-label="Supprimer">Suppr.</button></td>
+    </tr>`;
+  }).join('');
+  const done = entries.map(outcome).filter((x) => x != null);
+  const total = done.reduce((a, b) => a + b * STAKE, 0);
+  $('totals').innerHTML = `<div><b>${entries.length}</b>signaux notés</div><div><b>${done.length}</b>mesurés</div><div><b class="${total >= 0 ? 'pos' : 'neg'}">${eur(total)}</b>gain virtuel total</div><div><b>${done.length ? Math.round(done.filter((x) => x > 0).length / done.length * 100) : 0} %</b>gagnants</div>`;
+  $('studyEmpty').hidden = stats.length > 0;
+  $('study').innerHTML = stats.map((s) => {
+    const [cls, label] = s.verdict === 'edge' ? ['v-ok', 'Avantage réel : stratégie active'] : s.verdict === 'noise' ? ['v-no', 'Du bruit : on ne suit pas'] : ['v-wait', `En observation (${s.n}/${MIN} exemples)`];
+    return `<div class="card"><h3>${esc(s.type)}</h3><div class="verdict ${cls}">${label}</div>
+      <div class="stats"><div><b class="${s.mean >= 0 ? 'pos' : 'neg'}">${pct(s.mean)}</b>en moyenne, frais compris</div><div><b>${Math.round(s.win * 100)} %</b>gagnants</div><div><b>${s.n}</b>exemples</div></div></div>`;
+  }).join('');
+}
+
+// --- Formulaire ---
+const values = () => ({ text: $('text').value.trim(), asset: $('asset').value, kind: $('kind').value, dir: $('dir').value, sources: +$('sources').value, age: Math.max(0, +$('age').value || 0), price: +$('price').value || null, verified: $('verified').checked });
+$('form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const v = values();
+  if (!v.text) { $('text').focus(); return; }
+  const a = analyse(v);
+  current = { v, a };
+  showResult(a, v);
+  $('save').disabled = a.dir === 'neutral';
+});
+$('save').addEventListener('click', async () => {
+  if (!current) return;
+  const { v, a } = current;
+  const now = new Date();
+  await put({ id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), at: now.toISOString(), postedAt: new Date(now - v.age * 60000).toISOString(), text: v.text, asset: v.asset, kind: v.kind, dir: a.dir, score: a.score, status: a.status, type: a.type, p0: v.price, p1: null });
+  $('save').disabled = true;
+  $('text').value = '';
+  $('price').value = '';
+  current = null;
+  $('result').innerHTML = '<p class="muted">Ajouté au journal. Reviens dans une heure noter le prix.</p>';
+});
+$('rows').addEventListener('change', (ev) => {
+  const tr = ev.target.closest('tr');
+  if (!tr || !ev.target.matches('[data-p1]')) return;
+  const e = entries.find((x) => x.id === tr.dataset.id);
+  if (e) put({ ...e, p1: +ev.target.value || null });
+});
+$('rows').addEventListener('click', (ev) => {
+  const tr = ev.target.closest('tr');
+  if (tr && ev.target.matches('[data-del]')) remove(tr.dataset.id);
+});
+
+// --- Démarrage ---
+entries = loadLocal();
+render();
+setStatus('Données gardées dans ce navigateur.');
+(async () => {
+  const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]).catch(() => [null, null]);
+  if (!db || !user) return;
+  const id = await user.id().catch(() => null);
+  if (!id) return;
+  col = db.collection('data/users/' + id);
+  const timer = setTimeout(() => setStatus('La sauvegarde en ligne ne répond pas : données gardées dans ce navigateur.'), 10000);
+  col.onSnapshot((snap) => {
+    clearTimeout(timer);
+    entries = snap.docs.map((d) => d.data());
+    render();
+    setStatus('Sauvegarde en ligne privée active.');
+  }, () => { clearTimeout(timer); col = null; setStatus('Sauvegarde en ligne indisponible : données gardées dans ce navigateur.'); });
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#form input,#form textarea,#form select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
