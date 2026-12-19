@@ -5,7 +5,7 @@ Liens reçus mais pas encore transcrits : YouTube bloque les demandes venant du 
 
 ```
 pip install -r tools/requirements.txt
-grep -o 'https://youtu.be/[A-Za-z0-9_-]*' knowledge/A_TRAITER.md | while read u; do python3 tools/ajout_video.py "$u"; done
+grep -oE '^- https://youtu.be/[A-Za-z0-9_-]{11}' knowledge/A_TRAITER.md | cut -c3- | while read u; do python3 tools/ajout_video.py "$u"; done
 ```
 
 - https://youtu.be/AkDPW1zOg2M
