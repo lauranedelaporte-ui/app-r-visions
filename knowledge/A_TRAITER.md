@@ -21,3 +21,4 @@ grep -oE '^- https://youtu.be/[A-Za-z0-9_-]{11}' knowledge/A_TRAITER.md | cut -c
 - https://youtu.be/Ei1c59hUNU0
 - https://youtu.be/XyhGCpWCKak
 - https://youtu.be/WgEYlRWBF0g
+- https://youtu.be/7J9RFBogRF0
