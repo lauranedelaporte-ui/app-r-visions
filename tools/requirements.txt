@@ -1,0 +1,3 @@
+# Dépendances de tools/ajout_video.py (une seule suffit, les deux sont conseillées)
+youtube-transcript-api>=1.0
+yt-dlp
