@@ -9,6 +9,7 @@
  *   titre     (ou title)
  *   source    (ou compte, author)       — nom de la source / du compte
  *   url, actif (ou asset), type (news | social)
+ *   prix_reception, prix_1m, prix_5m, prix_1h, prix_24h — facultatifs : prix connus (sinon mesurés si possible)
  */
 import { ASSETS, type RawItem } from './signals';
 
@@ -55,12 +56,19 @@ const COLS: Record<string, string[]> = {
   url: ['url', 'lien', 'link'],
   asset: ['actif', 'asset', 'ticker'],
   kind: ['type', 'kind'],
+  p0: ['prix_reception', 'prix', 'price', 'price_0', 'p0'],
+  '1m': ['prix_1m', 'price_1m'],
+  '5m': ['prix_5m', 'price_5m'],
+  '1h': ['prix_1h', 'price_1h'],
+  '24h': ['prix_24h', 'price_24h'],
 };
 
 export interface ImportRow {
   item: Omit<RawItem, 'id' | 'sourceId'>;
   sourceName: string;
   kind: 'news' | 'social';
+  /** Prix fournis dans le fichier (réception, puis 1 min, 5 min, 1 h, 24 h après). */
+  prices?: { p0: number; after: Partial<Record<'1m' | '5m' | '1h' | '24h', number>> };
 }
 
 export function importRows(text: string): { rows: ImportRow[]; errors: string[] } {
@@ -91,7 +99,18 @@ export function importRows(text: string): { rows: ImportRow[]; errors: string[] 
     const a = get('asset').toUpperCase();
     const kindRaw = get('kind').toLowerCase();
     const kind = kindRaw.startsWith('n') || kindRaw.startsWith('a') ? 'news' : 'social';
+    const num = (k: string) => {
+      const x = Number(get(k).replace(/\s/g, '').replace(',', '.'));
+      return get(k) !== '' && Number.isFinite(x) && x > 0 ? x : undefined;
+    };
+    const p0 = num('p0');
+    const after: NonNullable<ImportRow['prices']>['after'] = {};
+    for (const h of ['1m', '5m', '1h', '24h'] as const) {
+      const x = num(h);
+      if (x != null) after[h] = x;
+    }
     rows.push({
+      prices: p0 != null ? { p0, after } : undefined,
       sourceName: get('source') || 'Import',
       kind,
       item: {

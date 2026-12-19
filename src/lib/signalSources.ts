@@ -12,6 +12,7 @@
  * jamais exportées ni synchronisées.
  */
 import { local } from './util';
+import { embedded } from './host';
 import { assetById, domainOf, type RawItem, type SourceDef } from '@/domain/signals';
 
 export interface Secrets {
@@ -183,6 +184,8 @@ export const fetchable = (s: SourceDef) => ['rss', 'gdelt', 'newsapi', 'bluesky'
 export interface Candle { t: number; o: number; h: number; l: number; c: number }
 
 export const hasPriceFeed = (assetId?: string): boolean => {
+  // Dans un artefact claude.ai, aucune requête vers un autre site n'est permise : prix à saisir à la main.
+  if (embedded) return false;
   const a = assetById(assetId);
   return !!a && (!!a.binance || (!!a.twelve && !!getSecrets().twelveKey));
 };

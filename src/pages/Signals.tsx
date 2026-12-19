@@ -19,6 +19,7 @@ import {
   type SignalStore, type StoredItem,
 } from '@/lib/signalsEngine';
 import { getSecrets, hashId, hasPriceFeed, setSecret } from '@/lib/signalSources';
+import { embedded } from '@/lib/host';
 
 type Tab = 'alertes' | 'flux' | 'etude' | 'journal' | 'reglages';
 
@@ -59,7 +60,7 @@ export default function Signals() {
       <PageHeader
         title="Signaux d’actualité"
         subtitle="Actualités, posts de comptes influents et calendrier économique → score, étude d’événements, ordres virtuels."
-        actions={<button className="btn-soft" onClick={collect} disabled={busy}><RefreshCw size={16} className={busy ? 'animate-spin' : ''} /> Collecter maintenant</button>}
+        actions={embedded ? undefined : <button className="btn-soft" onClick={collect} disabled={busy}><RefreshCw size={16} className={busy ? 'animate-spin' : ''} /> Collecter maintenant</button>}
       />
       <div className="mb-5 flex items-start gap-3 rounded-[20px] border border-line bg-soft px-4 py-3 text-sm">
         <ShieldAlert size={18} className="mt-0.5 shrink-0 text-warn" />
@@ -69,6 +70,13 @@ export default function Signals() {
         </div>
       </div>
 
+      {embedded && (
+        <div className="mb-5 rounded-[20px] border border-line bg-soft px-4 py-3 text-sm">
+          <b>Dans claude.ai, la page ne peut joindre aucun site extérieur</b> : pas de collecte automatique ni de prix en direct ici. Ajoute les posts et
+          publications à la main, importe un historique CSV avec ses prix, et saisis les prix dans le Journal. Tout le reste (score, garde-fous, étude
+          d’événements, ordres virtuels) fonctionne, et tes données sont sauvegardées en ligne, en privé.
+        </div>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Capital virtuel" value={money(stats.equity)} sub={`${pctS(stats.pnl / s.cfg.paper.capital)} depuis le début`} color={stats.pnl >= 0 ? 'var(--good)' : 'var(--bad)'} />
         <Stat label="Ordres virtuels" value={`${stats.open} ouverts`} sub={`${stats.closed} clôturés · ${stats.closed ? Math.round((stats.wins / stats.closed) * 100) : 0} % gagnants`} />
@@ -348,9 +356,14 @@ function ImportCard({ s }: { s: SignalStore }) {
           src = { id: uid(), name: r.sourceName, kind: r.kind, type: 'manual', reliability: r.kind === 'news' ? 0.6 : 0.35, verified: false, enabled: true };
           sources.push(src);
         }
-        return { ...r.item, id: hashId(`${src.id}|${r.item.url ?? `${r.item.title}|${r.item.publishedAt}`}`), sourceId: src.id };
+        return { ...r.item, id: hashId(`${src.id}|${r.item.url ?? `${r.item.title}|${r.item.publishedAt}`}`), sourceId: src.id, prices: r.prices };
       });
-      const res = addItems({ ...cur, sources }, items);
+      const res = addItems({ ...cur, sources }, items.map(({ prices: _p, ...x }) => x));
+      const priced = new Map(items.filter((x) => x.prices).map((x) => [x.id, x]));
+      res.store.items = res.store.items.map((i) => {
+        const x = priced.get(i.id);
+        return x?.prices && res.added.includes(i.id) ? { ...i, p0: x.prices.p0, p0At: i.receivedAt, after: x.prices.after } : i;
+      });
       added = res.added;
       return res.store;
     });
@@ -363,7 +376,7 @@ function ImportCard({ s }: { s: SignalStore }) {
         <div className="min-w-0">
           <div className="h-section">Importer un historique (CSV)</div>
           <p className="text-sm text-muted">
-            Pour nourrir l’étude d’événements avec des signaux passés. Colonnes : <code>publie_le</code>, <code>recu_le</code> (facultatif), <code>source</code>, <code>texte</code>, <code>url</code>, <code>actif</code>, <code>type</code> (news / social).
+            Pour nourrir l’étude d’événements avec des signaux passés. Colonnes : <code>publie_le</code>, <code>recu_le</code> (facultatif), <code>source</code>, <code>texte</code>, <code>url</code>, <code>actif</code>, <code>type</code> (news / social), et si tu les as : <code>prix_reception</code>, <code>prix_1m</code>, <code>prix_5m</code>, <code>prix_1h</code>, <code>prix_24h</code>.
             Sans <code>recu_le</code>, on suppose une réception à l’heure de publication. {s.sources.length} sources connues.
           </p>
         </div>
@@ -506,13 +519,15 @@ function Journal({ s, d }: { s: SignalStore; d: D }) {
 
 function TradeRow({ t, item }: { t: Trade; item?: StoredItem }) {
   const live = t.status === 'ouvert' ? unrealized(t) : t.pnl ?? 0;
+  const [exitInput, setExitInput] = useState<string | null>(null);
   const close = async () => {
-    let p = hasPriceFeed(t.asset) ? await lastPrice(t.asset).catch(() => null) : null;
-    if (p == null) {
-      const v = window.prompt(`Prix de sortie pour ${assetName(t.asset)} ?`, String(t.lastPrice ?? t.entry));
-      p = v ? Number(v.replace(',', '.')) : null;
-    }
+    const p = hasPriceFeed(t.asset) ? await lastPrice(t.asset).catch(() => null) : null;
     if (p && p > 0) await closeManual(t.id, p);
+    else setExitInput(String(+(t.lastPrice ?? t.entry).toPrecision(6)));
+  };
+  const confirmExit = async () => {
+    const p = Number((exitInput ?? '').replace(',', '.'));
+    if (p > 0) { await closeManual(t.id, p); setExitInput(null); }
   };
   return (
     <Card>
@@ -523,8 +538,16 @@ function TradeRow({ t, item }: { t: Trade; item?: StoredItem }) {
         <span className="text-muted">score {t.score}</span>
         <span className="flex-1" />
         <b style={{ color: live >= 0 ? 'var(--good)' : 'var(--bad)' }}>{money(live)}{t.status === 'ouvert' ? ' (latent)' : ''}</b>
-        {t.status === 'ouvert' && <button className="btn-ghost btn-sm" onClick={close}>Clôturer</button>}
+        {t.status === 'ouvert' && exitInput == null && <button className="btn-ghost btn-sm" onClick={close}>Clôturer</button>}
       </div>
+      {exitInput != null && (
+        <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void confirmExit(); }}>
+          <span className="text-[12.5px] text-muted">Prix de sortie :</span>
+          <input className="input !w-36" inputMode="decimal" value={exitInput} onChange={(e) => setExitInput(e.target.value)} aria-label={`Prix de sortie pour ${assetName(t.asset)}`} />
+          <button className="btn-primary btn-sm" type="submit">Clôturer</button>
+          <button className="btn-ghost btn-sm" type="button" onClick={() => setExitInput(null)}>Annuler</button>
+        </form>
+      )}
       <p className="mt-1 text-[12.5px] text-muted">{t.explanation}</p>
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[12px] text-muted sm:grid-cols-4">
         <span>Heure du post : {dt(t.postedAt)}</span>
