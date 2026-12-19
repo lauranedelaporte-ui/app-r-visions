@@ -214,4 +214,17 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
   4. Limites reconnues : la génération de leads est un vrai métier (angle, texte, cadence), il faut relier les briques (paiement, numéro de téléphone) ; l'agent vocal annonce qu'il est une IA.
   5. Conseil final : passer au moins une heure par jour à tester l'IA, la barrière est la curiosité plus que la technique.
 <!-- /video:pGNxrDzwngU -->
+
+<!-- video:N9WTZFw-WhU -->
+### [10 Ans de Business en 59 Minutes](https://youtu.be/N9WTZFw-WhU)
+- **Chaîne :** Yomi Denzel
+- **Lien :** https://youtu.be/N9WTZFw-WhU
+- **Transcription :** [videos/10-ans-de-business-en-59-minutes--N9WTZFw-WhU.md](videos/10-ans-de-business-en-59-minutes--N9WTZFw-WhU.md)
+- **5 idées clés :**
+  1. Le cadre en 9 étapes pour atteindre 1 M€ en partant de zéro (selon l'auteur) : apprendre à apprendre, mindset, productivité, bonne idée, marketing/offre, vente, produit de qualité, équipe/process, gestion de l'argent ; en cas de blocage, chercher à quelle étape on échoue.
+  2. Apprendre : se demander pourquoi une idée marche plutôt que pourquoi elle ne marche pas, et appliquer vraiment les conseils avant de les juger (argument de l'auteur ; ne remplace pas l'esprit critique).
+  3. Productivité : identifier les tâches les plus importantes (métaphore des cocotiers), time boxing dans l'agenda, travailler plus dur et faire plus de sacrifices ; changer d'identité (« je suis quelqu'un qui… ») et prendre ses responsabilités.
+  4. Idée et marché : choisir une idée croisant ce qu'on sait faire, ce qu'on aime et ce qui rapporte, rester dessus au moins 6 mois ; arbitrer entre forte probabilité de réussite (ex. coaching individuel) et fort potentiel d'échelle (logiciels) ; résoudre le bon problème (prospecter plus ou mieux vendre).
+  5. Produit et gestion : suivre le NPS pour fidéliser (le marketing seul est un entonnoir percé) ; rendre le service scalable ; recruter vite et licencier vite en cas de doute ; ne pas réinvestir tout ce qu'on gagne dans des projets risqués ; l'auteur évoque un placement passif en indice S&P 500 (à vérifier, pas un conseil).
+<!-- /video:N9WTZFw-WhU -->
 <!-- VIDEOS:FIN -->
