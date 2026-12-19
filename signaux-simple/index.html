@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signaux d’actualité</title>
-<meta name="claude:search" content="Outil simple de paper trading en français : on colle une info ou un post, la page donne un score sur 100 avec une phrase d’explication et des alertes contre les fausses infos et le pump and dump. Un journal note le prix à la réception et une heure après, frais compris, et dit pour chaque type de signal s’il y a un vrai avantage ou si c’est du bruit. Présentation sobre façon bulletin financier.">
+<meta name="claude:search" content="Outil simple de paper trading en français : une collecte automatique cherche les dernières actualités sur le web, ou on colle une info ou un post, la page donne un score sur 100 avec une phrase d’explication et des alertes contre les fausses infos et le pump and dump. Un journal note le prix à la réception et une heure après, frais compris, et dit pour chaque type de signal s’il y a un vrai avantage ou si c’est du bruit. Présentation sobre façon bulletin financier.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +58,14 @@ td input{min-height:36px;padding:6px 8px;width:110px}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 4px}
 .stats div{font-size:13px;color:var(--mute)}
 .stats div b{display:block;font-size:20px;color:var(--ink);font-weight:600}
+#news{display:grid;gap:12px;margin-top:16px}
+.news{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.news .sc{font:400 34px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal);grid-row:span 4}
+.news a{color:var(--ink);font-weight:600;text-decoration:none}.news a:hover{text-decoration:underline}
+.news .verdict{margin:4px 0;padding:5px 10px;font-size:14px}
+.news form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.news form input{width:150px;min-height:38px;padding:6px 10px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -108,7 +116,18 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
 </section>
 
 <section>
-  <h2>2. Mon journal</h2>
+  <h2>2. Collecte automatique</h2>
+  <p class="sub">Claude cherche sur le web les dernières infos sur Bitcoin, Ethereum, Tesla, Nvidia, Apple, le S&amp;P 500, le CAC 40 et l’or, et les chiffres économiques (inflation, taux, emploi). Chaque info reçoit son score. Ça tourne toutes les 30 minutes tant que cette page est ouverte.</p>
+  <div class="toolbar">
+    <button type="button" id="collect">Chercher maintenant</button>
+    <label class="check" style="margin:0"><input id="auto" type="checkbox"> Collecte automatique toutes les 30 min</label>
+  </div>
+  <p class="muted" id="collectStatus">Pas encore de recherche.</p>
+  <div id="news"></div>
+</section>
+
+<section>
+  <h2>3. Mon journal</h2>
   <p class="sub">Une heure après, note le nouveau prix. Chaque ligne est un ordre virtuel de 1 000 € avec un stop-loss à −2 % ; les frais (0,3 % aller-retour) sont déduits.</p>
   <div class="stats" id="totals"></div>
   <div class="scroll"><table class="stack">
@@ -119,7 +138,7 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
 </section>
 
 <section>
-  <h2>3. Est-ce que ça marche ?</h2>
+  <h2>4. Est-ce que ça marche ?</h2>
   <p class="sub">Pour chaque type de signal (source + actif + sens). Règle : il faut au moins 30 exemples, un gain moyen positif après frais, plus de 55 % de gagnants, et un résultat qui ne s’explique pas par le hasard. Sinon, on reste en observation.</p>
   <div class="cards" id="study"></div>
   <p class="muted" id="studyEmpty">Les résultats s’afficheront quand des lignes du journal auront leur prix « 1 h après ».</p>
@@ -257,12 +276,113 @@ function render() {
   const total = done.reduce((a, b) => a + b * STAKE, 0);
   $('totals').innerHTML = `<div><b>${entries.length}</b>signaux notés</div><div><b>${done.length}</b>mesurés</div><div><b class="${total >= 0 ? 'pos' : 'neg'}">${eur(total)}</b>gain virtuel total</div><div><b>${done.length ? Math.round(done.filter((x) => x > 0).length / done.length * 100) : 0} %</b>gagnants</div>`;
   $('studyEmpty').hidden = stats.length > 0;
+  if (typeof renderNews === 'function' && news) renderNews();
   $('study').innerHTML = stats.map((s) => {
     const [cls, label] = s.verdict === 'edge' ? ['v-ok', 'Avantage réel : stratégie active'] : s.verdict === 'noise' ? ['v-no', 'Du bruit : on ne suit pas'] : ['v-wait', `En observation (${s.n}/${MIN} exemples)`];
     return `<div class="card"><h3>${esc(s.type)}</h3><div class="verdict ${cls}">${label}</div>
       <div class="stats"><div><b class="${s.mean >= 0 ? 'pos' : 'neg'}">${pct(s.mean)}</b>en moyenne, frais compris</div><div><b>${Math.round(s.win * 100)} %</b>gagnants</div><div><b>${s.n}</b>exemples</div></div></div>`;
   }).join('');
 }
+
+
+// --- Collecte automatique (recherche web faite par Claude) ---
+const ASSETS = ['Bitcoin', 'Ethereum', 'Tesla', 'Nvidia', 'Apple', 'S&P 500', 'CAC 40', 'Or'];
+const EVERY = 30 * 60000;
+let news = [], newsCol = null, sample = null, timer = null, busy = false, lastRun = null;
+const PROMPT = () => `Nous sommes le ${new Date().toLocaleString('fr-FR')} (heure de Paris).
+Cherche sur le web les actualités des 3 dernières heures qui peuvent faire bouger ces actifs : ${ASSETS.join(', ')}.
+Inclus : articles de presse, posts de comptes influents rapportés par la presse, publications économiques (inflation, taux, emploi).
+Règles : n'invente rien ; une info = un fait précis et daté ; si tu n'es pas sûr de l'heure, mets null ; maximum 8 infos.
+Réponds UNIQUEMENT avec ce JSON, sans texte autour :
+{"items":[{"title":"titre court en français","summary":"une phrase","url":"https://…","source":"nom du média ou du compte","published_at":"date ISO 8601 ou null","asset":"un de : ${ASSETS.join(' | ')}","kind":"media | influ | eco","direction":"up | down | neutral","sources_count":"nombre de médias différents qui rapportent la même info (1, 2, 3…)","verified":"true si agence de presse majeure, site officiel ou compte authentifié, sinon false","price":"dernier prix de l'actif trouvé dans tes sources, nombre, ou null"}]}`;
+
+function newsToValues(n) {
+  const pub = Date.parse(n.published_at);
+  const asset = ASSETS.includes(n.asset) ? n.asset : 'Autre';
+  return {
+    text: `${n.title}. ${n.summary ?? ''}`.trim(), asset, kind: ['media', 'influ', 'eco'].includes(n.kind) ? n.kind : 'media',
+    dir: n.direction === 'up' || n.direction === 'down' ? n.direction : 'auto',
+    sources: Math.min(3, Math.max(1, parseInt(n.sources_count, 10) || 1)),
+    age: Number.isFinite(pub) ? Math.max(0, Math.round((Date.parse(n.foundAt) - pub) / 60000)) : 60,
+    price: n.price > 0 ? n.price : null, verified: n.verified === true || n.verified === 'true',
+  };
+}
+
+async function saveNews(list) {
+  news = list.sort((a, b) => b.foundAt.localeCompare(a.foundAt)).slice(0, 40);
+  renderNews();
+  if (newsCol) for (const n of list.filter((x) => x._new)) { delete n._new; await newsCol.doc(n.id).set(n).catch(() => {}); }
+  else try { localStorage.setItem('signaux-news', JSON.stringify(news)); } catch {}
+}
+
+async function collect() {
+  if (busy) return;
+  if (!sample) { $('collectStatus').textContent = 'La recherche web n’est pas disponible dans cet affichage (ouvre la page dans claude.ai, connectée).'; return; }
+  busy = true;
+  $('collect').disabled = true;
+  $('collectStatus').textContent = 'Recherche en cours… (30 à 60 secondes)';
+  try {
+    const r = await sample(PROMPT(), { webSearch: true });
+    const m = r.text.match(/\{[\s\S]*\}/);
+    const items = m ? JSON.parse(m[0]).items ?? [] : [];
+    const now = new Date().toISOString();
+    const seen = new Set(news.map((n) => n.url || n.title));
+    const fresh = items.filter((n) => n?.title && !seen.has(n.url || n.title)).map((n) => ({
+      ...n, url: /^https:\/\//.test(n.url ?? '') ? n.url : null, foundAt: now,
+      id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), _new: true,
+    }));
+    lastRun = new Date();
+    await saveNews([...fresh, ...news]);
+    const strong = fresh.map((n) => ({ n, a: analyse(newsToValues(n)) })).filter(({ a }) => a.status === 'ok' && a.score >= 60);
+    $('collectStatus').textContent = `Dernière recherche à ${lastRun.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : ${fresh.length} nouvelle(s) info(s)${strong.length ? `, dont ${strong.length} signal(aux) fort(s) — à toi de décider` : ''}.${$('auto').checked ? ' Prochaine dans 30 min.' : ''}`;
+    if (strong.length) document.title = `(${strong.length}) Signaux d’actualité`;
+  } catch (e) {
+    const code = e?.code;
+    $('collectStatus').textContent = code === 'not_granted' ? 'Tu n’as pas autorisé la recherche. Clique à nouveau sur « Chercher maintenant » pour accepter.'
+      : code === 'rate_limited' ? 'Limite d’utilisation de Claude atteinte : on réessaiera plus tard.'
+      : 'La recherche n’a pas abouti. Réessaie dans un moment.';
+  } finally {
+    busy = false;
+    $('collect').disabled = false;
+  }
+}
+
+function renderNews() {
+  $('news').innerHTML = news.map((n) => {
+    const v = newsToValues(n), a = analyse(v);
+    const st = stats.find((x) => x.type === a.type);
+    const [cls, label] = a.status === 'blocked' ? ['v-no', 'Bloqué : fausse info ou manipulation possible']
+      : a.status === 'single' ? ['v-wait', 'Une seule source non vérifiée : pas de signal']
+      : a.status === 'neutral' ? ['v-wait', 'Sens pas clair : pas de signal']
+      : st?.verdict === 'edge' ? ['v-ok', `Signal ${a.dir === 'up' ? 'd’achat' : 'de vente'} — avantage déjà prouvé. À toi de décider.`]
+      : ['v-wait', `Signal en observation (${st?.n ?? 0}/${MIN} exemples)`];
+    const inJournal = entries.some((e) => e.newsId === n.id);
+    return `<div class="news" data-id="${esc(n.id)}">
+      <div class="sc">${a.score}</div>
+      <div>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>` : `<b>${esc(n.title)}</b>`}</div>
+      <div class="muted">${esc(n.source ?? 'Source inconnue')} · ${esc(v.asset)} · ${esc(a.sentence)}</div>
+      <div class="verdict ${cls}">${esc(label)}</div>
+      <div>${a.warnings.length ? `<ul class="warn">${a.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+        ${a.dir === 'neutral' || a.status === 'blocked' ? '' : inJournal ? '<p class="muted">Dans le journal.</p>' : `<form data-add><input type="number" step="any" min="0" inputmode="decimal" aria-label="Prix à la réception" placeholder="Prix maintenant" value="${n.price > 0 ? esc(n.price) : ''}"><button class="ghost small" type="submit">Ajouter au journal</button>${n.price > 0 ? '<span class="muted">prix trouvé par la recherche : vérifie-le</span>' : ''}</form>`}</div>
+    </div>`;
+  }).join('');
+}
+
+$('news').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const box = ev.target.closest('.news');
+  const n = news.find((x) => x.id === box?.dataset.id);
+  if (!n) return;
+  const v = newsToValues(n), a = analyse(v);
+  const now = new Date();
+  await put({ id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), newsId: n.id, at: now.toISOString(), postedAt: Number.isFinite(Date.parse(n.published_at)) ? new Date(n.published_at).toISOString() : null, text: n.title, asset: v.asset, kind: v.kind, dir: a.dir, score: a.score, status: a.status, type: a.type, p0: +ev.target.querySelector('input').value || null, p1: null });
+});
+$('collect').addEventListener('click', collect);
+$('auto').addEventListener('change', () => {
+  clearInterval(timer);
+  try { localStorage.setItem('signaux-auto', $('auto').checked ? '1' : ''); } catch {}
+  if ($('auto').checked) { timer = setInterval(collect, EVERY); if (!lastRun || Date.now() - lastRun > EVERY) collect(); }
+});
 
 // --- Formulaire ---
 const values = () => ({ text: $('text').value.trim(), asset: $('asset').value, kind: $('kind').value, dir: $('dir').value, sources: +$('sources').value, age: Math.max(0, +$('age').value || 0), price: +$('price').value || null, verified: $('verified').checked });
@@ -301,11 +421,27 @@ $('rows').addEventListener('click', (ev) => {
 entries = loadLocal();
 render();
 setStatus('Données gardées dans ce navigateur.');
+try { news = JSON.parse(localStorage.getItem('signaux-news') || '[]'); } catch { news = []; }
+renderNews();
+(async () => {
+  sample = await window.claude?.use?.('sample').catch(() => null) ?? null;
+  const web = sample ? await sample.limits?.().then((l) => l?.webSearch).catch(() => false) : false;
+  if (!sample || !web) {
+    sample = web ? sample : null;
+    $('collectStatus').textContent = 'La recherche web n’est pas disponible dans cet affichage : ouvre la page dans claude.ai, connectée. Tu peux toujours analyser une info à la main.';
+    $('collect').disabled = true; $('auto').disabled = true;
+    return;
+  }
+  // la collecte automatique reprend si elle était activée (la première recherche demande ton accord)
+  try { if (localStorage.getItem('signaux-auto') === '1') { $('auto').checked = true; timer = setInterval(collect, EVERY); } } catch {}
+})();
 (async () => {
   const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]).catch(() => [null, null]);
   if (!db || !user) return;
   const id = await user.id().catch(() => null);
   if (!id) return;
+  newsCol = db.collection('data/users/' + id + '/lists/news');
+  newsCol.onSnapshot((snap) => { news = snap.docs.map((d) => d.data()).sort((a, b) => b.foundAt.localeCompare(a.foundAt)).slice(0, 40); renderNews(); }, () => { newsCol = null; });
   col = db.collection('data/users/' + id);
   const timer = setTimeout(() => setStatus('La sauvegarde en ligne ne répond pas : données gardées dans ce navigateur.'), 10000);
   col.onSnapshot((snap) => {
