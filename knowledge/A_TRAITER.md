@@ -1,0 +1,15 @@
+# Vidéos à traiter
+
+Liens reçus mais pas encore transcrits : YouTube bloque les demandes venant du serveur cloud de Claude.
+À lancer depuis un ordinateur personnel (puis retirer la ligne une fois la vidéo dans INDEX.md) :
+
+```
+pip install -r tools/requirements.txt
+grep -o 'https://youtu.be/[A-Za-z0-9_-]*' knowledge/A_TRAITER.md | while read u; do python3 tools/ajout_video.py "$u"; done
+```
+
+- https://youtu.be/AkDPW1zOg2M
+- https://youtu.be/Y1d58joP1F0
+- https://youtu.be/cldQGU6XZC4
+- https://youtu.be/Z9kp1FZNXE4
+- https://youtu.be/TdUosDhQmwQ
