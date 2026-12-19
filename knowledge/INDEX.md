@@ -188,4 +188,30 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
   4. Choix de zone : un projet hybride (peu d'effort d'épargne, bien liquide, divisible) justifie d'écarter une ville à 8 % de rendement mais peu liquide ; délai moyen cité ~2 mois pour signer un compromis ; loyers annoncés prudemment (650 € plutôt que plus).
   5. Le permis de louer et les DPE font fuir les amateurs : des biens à 8-9 % de rendement peuvent monter à 10-11 % ; remarque de l'invité sur les formations coûteuses vs un accompagnement terrain (à relativiser : il en vend un).
 <!-- /video:7J9RFBogRF0 -->
+
+<!-- video:pkAQWt7_2Wc -->
+### [J'ai perdu 4M€, j'ai vécu l'enfer… et je t'ai menti.](https://youtu.be/pkAQWt7_2Wc)
+- **Chaîne :** Christopher Wangen
+- **Lien :** https://youtu.be/pkAQWt7_2Wc
+- **Transcription :** [videos/j-ai-perdu-4m-j-ai-vecu-l-enfer-et-je-t-ai-menti--pkAQWt7_2Wc.md](videos/j-ai-perdu-4m-j-ai-vecu-l-enfer-et-je-t-ai-menti--pkAQWt7_2Wc.md)
+- **5 idées clés :**
+  1. Récit d'un entrepreneur-investisseur qui dit avoir perdu environ 4 M€ sur 2 ans (événement, festival, token, projets immobiliers, immobilier à l'étranger, fraudes d'associés) après avoir été proche de vendre son entreprise (valorisation évoquée ~30 M€ en 2020).
+  2. Leçons évoquées : bon timing et bon endroit comptent autant que le talent (même idée, événement lancé 2 ans trop tard = perte) ; mauvais modèle économique en période défavorable ne se rattrape pas, un mauvais modèle en bon marché peut se rattraper.
+  3. Risques de l'immobilier à l'étranger : change (construction au Mexique avec le peso passé de ~25 à ~16 puis ~18-20 pour 1 €, coûts de travaux +50-60 %), marché qui se retourne.
+  4. Risques humains/juridiques : associés qui mélangent les dépenses entre sociétés (factures vidéo répercutées), saisie de compte de la société (76 000 €), procédure judiciaire, importance de surveiller les comptes même quand on ne gère pas l'opérationnel.
+  5. Message final : la réussite dépend aussi du contexte, ne pas se juger uniquement à l'argent ni à l'image, ne pas se laisser brosser dans le sens du poil quand on a de la notoriété.
+<!-- /video:pkAQWt7_2Wc -->
+
+<!-- video:pGNxrDzwngU -->
+### [On a lancé une startup en 30 min avec l'IA avec Hugo Renaudin, entrepreneur à New York](https://youtu.be/pGNxrDzwngU)
+- **Chaîne :** The Roum
+- **Lien :** https://youtu.be/pGNxrDzwngU
+- **Transcription :** [videos/on-a-lance-une-startup-en-30-min-avec-l-ia-avec-hugo-renaudi--pGNxrDzwngU.md](videos/on-a-lance-une-startup-en-30-min-avec-l-ia-avec-hugo-renaudi--pGNxrDzwngU.md)
+- **5 idées clés :**
+  1. Démo en direct : créer en ~30 minutes un service B2B fictif de livraison de baguettes et petits déjeuners à New York (« La boulangerie de Tonton Hugo ») avec Claude Code : contexte, marque, site, génération de leads, agent vocal.
+  2. Méthode : un dossier de projet avec un document de contexte (fichier Markdown) qui sert de source de vérité à tous les agents ; demander un plan avant d'exécuter ; lancer plusieurs agents en parallèle sur de petites tâches bien délimitées.
+  3. Outils cités : dictée vocale (Whisper Flow), Claude Code, Vercel (site), Apollo (enrichissement de contacts), ElevenLabs (agent vocal SDR), Lovable ; l'invité utilise le mode qui désactive les demandes de permission (« mode yolo »), ce qui est risqué à ne pas reproduire sans comprendre les conséquences.
+  4. Limites reconnues : la génération de leads est un vrai métier (angle, texte, cadence), il faut relier les briques (paiement, numéro de téléphone) ; l'agent vocal annonce qu'il est une IA.
+  5. Conseil final : passer au moins une heure par jour à tester l'IA, la barrière est la curiosité plus que la technique.
+<!-- /video:pGNxrDzwngU -->
 <!-- VIDEOS:FIN -->
