@@ -110,4 +110,30 @@ Ajout : `python3 tools/ajout_video.py <lien YouTube>` (voir [`tools/ajout_video.
   4. Structure de frais : classique ~10 % de souscription + ~10 % de gestion sur les loyers ; les « néo-SCPI » sans frais de souscription ont des frais d'acquisition (pris sur l'actif investi, dette incluse) et des frais de gestion plus élevés (15-18 %) ; ces frais ne seraient pas inclus dans le prix de retrait (risque en cas de crise de liquidité).
   5. Liquidité : une SCPI n'est pas liquide (horizon recommandé 8-10 ans) ; l'invité recommande de vérifier la part d'institutionnels et d'assureurs vie au capital (20 % « énorme »). Tout est à recouper : l'invité présente ses propres produits.
 <!-- /video:eYdO38c6jm0 -->
+
+<!-- video:Wl5zraAF6Sw -->
+### [De Larbin à Millionnaire avec 80 Biens Immobiliers - L'Histoire folle de Timothée Moiroux](https://youtu.be/Wl5zraAF6Sw)
+- **Chaîne :** Yomi Denzel
+- **Lien :** https://youtu.be/Wl5zraAF6Sw
+- **Transcription :** [videos/de-larbin-a-millionnaire-avec-80-biens-immobiliers-l-histoir--Wl5zraAF6Sw.md](videos/de-larbin-a-millionnaire-avec-80-biens-immobiliers-l-histoir--Wl5zraAF6Sw.md)
+- **5 idées clés :**
+  1. Parcours d'un étudiant en médecine devenu investisseur (80 biens, ~30 000 €/mois de bénéfice, ~5 M€ de patrimoine selon lui) : premier achat après ~6 mois de formation (livres, cours en ligne).
+  2. Premier bien cité : T2 en province acheté 45 000 € + 15 000 € de travaux (~65 000 € avec frais ~8 %), crédit ~300 €/mois, loyer 600 €, cash-flow ~250 €/mois ; conseil : commencer près de chez soi pour connaître le prix du marché.
+  3. Méthode d'analyse : comparer le prix d'achat au prix au m² du secteur (meilleursagents), estimer la mensualité et le loyer (seloger, Leboncoin), viser un cash-flow positif ; dossier bancaire avec business plan et attestation d'agent immobilier sur le loyer.
+  4. Financement cité : règles de 33 % d'endettement et ~10 % d'apport, dérogations possibles pour ~20 % des dossiers ; achat via sociétés à l'IS jugé moins limité par les 33 % ; arbitrer (revendre certains biens) pour recréer de l'apport.
+  5. Opérations « off market » citées : ex. plateau commercial (ancienne salle de sport) 125 000 € + 125 000 € de travaux, divisé en 4 appartements revendus ~145-150 k€ chacun (affirmations à vérifier) ; rachat de SCI en difficulté via des liquidateurs judiciaires.
+<!-- /video:Wl5zraAF6Sw -->
+
+<!-- video:xS4JWTAQqnE -->
+### [Experte en immobilier : Les pièges à éviter lors de l'achat d'un bien immobilier - Tanja Miletic](https://youtu.be/xS4JWTAQqnE)
+- **Chaîne :** Là On Discute
+- **Lien :** https://youtu.be/xS4JWTAQqnE
+- **Transcription :** [videos/experte-en-immobilier-les-pieges-a-eviter-lors-de-l-achat-d--xS4JWTAQqnE.md](videos/experte-en-immobilier-les-pieges-a-eviter-lors-de-l-achat-d--xS4JWTAQqnE.md)
+- **5 idées clés :**
+  1. Le temps compte plus que le montant : commencer à investir tôt, même avec peu (50-100 €/mois), avec de la discipline, vaut mieux que commencer tard avec plus.
+  2. Retraite par répartition : les actifs paient les retraites actuelles ; l'invitée juge le système fragile (pyramide des âges) et voit l'investissement comme une question de sécurité financière plutôt que de confort (opinion).
+  3. Avant une demande de crédit : soigner ses comptes (pas de jeux d'argent, peu de dépenses futiles sur les relevés des ~3 derniers mois) car le scoring bancaire en tient compte ; arriver avec un projet ficelé et négocier d'égal à égal.
+  4. Banque = commerçant : elle gagne aussi sur les produits annexes (assurance emprunteur, frais de dossier) ; il peut être utile de lui laisser « manger » un peu pour négocier ; se renseigner sur la délégation du directeur d'agence (jusqu'à quel montant il peut décider seul).
+  5. Crédit : emprunter plutôt que payer cash pour investir (idée défendue par l'invitée) ; effets des taux bas (prix en hausse, marché de vendeurs) puis de la hausse des taux (moins de transactions, marché d'acheteurs) ; location meublée/non meublée et courte durée/atypique évoquées, avec des changements fiscaux en 2025 à vérifier.
+<!-- /video:xS4JWTAQqnE -->
 <!-- VIDEOS:FIN -->
