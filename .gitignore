@@ -6,3 +6,7 @@ dev-dist
 coverage
 test-results
 dist-artifact
+
+# ruflo skill: keep only SKILL.md in git (the installer copies the whole upstream repo)
+.agents/skills/ruflo/*
+!.agents/skills/ruflo/SKILL.md

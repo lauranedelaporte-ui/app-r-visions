@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "ruflo": {
+      "commit": "9c032d260830b225d9c75e995d664b1a8cdfe625",
+      "computedHash": "1417c7a7791a4d18d005acae464c7d9d85b7b655bed5b1d8b5aebef7a4038e05",
+      "skillPath": "SKILL.md",
+      "source": "ruvnet/ruflo",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
