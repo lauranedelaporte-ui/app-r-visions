@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon portefeuille virtuel</title>
+<meta name="claude:search" content="Portefeuille d’entraînement de 1 000 € virtuels réparti entre le S&amp;P 500, le Bitcoin, l’or et Nvidia, avec les prix d’achat réels du marché. On y voit d’un coup d’œil la répartition en barres, le prix d’achat de chaque ligne et le résultat jour après jour. Aucun argent réel : c’est une simulation, façon tableau de bord boursier sobre.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6168,#9aa7ab);--line:light-dark(#dde1e4,#25343a);--teal:light-dark(#0b5d63,#5fc3c9);--soft:light-dark(#f2f6f6,#132125);--good:light-dark(#18794e,#5ad08f);--bad:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+header{background:var(--teal);color:light-dark(#fff,#0d1416);padding:30px 0 34px}
+h1{font:400 clamp(32px,6vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 6px}
+.total{font:400 clamp(52px,12vw,84px)/1 "Libre Caslon Text",Georgia,serif;margin:18px 0 6px}
+.delta{font-size:20px;font-weight:600}
+.tag{display:inline-block;margin-top:14px;font-size:14px;padding:6px 12px;border-radius:8px;background:light-dark(rgba(255,255,255,.15),rgba(0,0,0,.14))}
+main{padding:28px 0 40px}
+h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 14px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.line b{font-size:18px}
+.line .money{text-align:right;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.small{color:var(--mute);font-size:14px}
+.right{text-align:right}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.why{margin-top:28px;padding:18px 20px;border-radius:12px;background:var(--soft)}
+.why p{margin:6px 0}
+button{font:600 15px Inter,system-ui,sans-serif;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0d1416);padding:10px 18px;min-height:44px;cursor:pointer;margin-top:18px}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible{outline:3px solid color-mix(in oklab,var(--teal) 45%,transparent);outline-offset:2px}
+.hist{margin-top:28px}
+#hist div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Mon portefeuille virtuel</h1>
+  <div class="small" style="color:inherit;opacity:.9">1 000 € placés le dimanche 20 décembre 2026, aux vrais prix du marché</div>
+  <div class="total" id="total">1 000,00 €</div>
+  <div class="delta" id="delta">Résultat : demain soir</div>
+  <div class="tag">Argent virtuel : aucun ordre réel n’a été passé.</div>
+</div></header>
+
+<main class="wrap">
+  <h2>Où sont les 1 000 €</h2>
+  <div id="lines"></div>
+  <button id="refresh" type="button">Voir les prix maintenant</button>
+  <p class="small" id="status">Le bouton demande à Claude de chercher les derniers prix sur le web.</p>
+
+  <div class="why">
+    <b>Pourquoi ce choix ?</b>
+    <p>Aucune stratégie « signaux d’actualité » n’a encore prouvé d’avantage (il faut 30 exemples mesurés). Donc pas de pari sur une news : un portefeuille simple et réparti.</p>
+    <p>40 % sur les 500 plus grandes entreprises américaines, 25 % sur le Bitcoin, 20 % sur l’or (qui tient souvent quand le reste baisse), 15 % sur Nvidia.</p>
+    <p class="small">Pour rester simple, on ignore le taux de change euro/dollar. Frais comptés : 0,15 % à l’achat et 0,15 % à la vente.</p>
+  </div>
+
+  <div class="hist">
+    <h2>Suivi jour par jour</h2>
+    <div id="hist"></div>
+  </div>
+</main>
+
+<script type="module">
+{
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FEE = 0.0015;
+
+// Achat du 20 décembre 2026 (prix relevés sur le web)
+const LINES = [
+  { name: 'S&P 500', what: '500 grandes entreprises américaines', amount: 400, buy: 7301.33, buyNote: 'clôture du vendredi 18 déc.', color: '#0b5d63' },
+  { name: 'Bitcoin', what: 'cryptomonnaie', amount: 250, buy: 47175, buyNote: 'prix du 20 déc., 0 h', color: '#e08a1e' },
+  { name: 'Or', what: 'valeur refuge', amount: 200, buy: 3668.61, buyNote: 'prix du vendredi 19 déc. au soir', color: '#c9a227' },
+  { name: 'Nvidia', what: 'puces pour l’IA', amount: 150, buy: 141.22, buyNote: 'clôture du vendredi 18 déc.', color: '#5b8c2a' },
+];
+
+// Relevés suivants : ajoutés au fil des jours { date, prices: [S&P, BTC, Or, NVDA] }
+const HISTORY = [];
+
+const eur = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)} %`;
+const num = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+
+// valeur d'une ligne si on revendait maintenant, frais d'achat et de vente compris
+const value = (l, p) => l.amount * (1 - FEE) * (p / l.buy) * (1 - FEE);
+
+function render(prices, when) {
+  const vals = LINES.map((l, i) => (prices?.[i] > 0 ? value(l, prices[i]) : null));
+  const known = vals.every((v) => v != null);
+  const total = known ? vals.reduce((a, b) => a + b, 0) : null;
+  $('total').textContent = known ? eur(total) : '1 000,00 €';
+  $('delta').innerHTML = known
+    ? `<span>${total >= 1000 ? 'Gagné' : 'Perdu'} : ${esc(eur(total - 1000))} (${esc(pct(total / 1000 - 1))})</span> <span style="font-weight:400;opacity:.85">· ${esc(when)}</span>`
+    : 'Résultat : demain soir';
+  $('lines').innerHTML = LINES.map((l, i) => {
+    const v = vals[i];
+    const ch = v != null ? v / l.amount - 1 : null;
+    return `<div class="line">
+      <div><b>${esc(l.name)}</b> <span class="small">· ${esc(l.what)}</span></div>
+      <div class="money">${v != null ? esc(eur(v)) : esc(eur(l.amount))}</div>
+      <div class="bar" role="img" aria-label="${l.amount / 10} % du portefeuille"><i style="width:${l.amount / 10}%;background:${l.color}"></i></div>
+      <div class="small">${l.amount / 10} % · acheté à ${esc(num(l.buy))} $ (${esc(l.buyNote)})${prices?.[i] > 0 ? ` · maintenant ${esc(num(prices[i]))} $` : ''}</div>
+      <div class="small right ${ch == null ? '' : ch >= 0 ? 'pos' : 'neg'}">${ch == null ? '' : esc(pct(ch))}</div>
+    </div>`;
+  }).join('');
+  $('hist').innerHTML = [{ date: 'Dim. 20 déc. (achat)', total: 1000 }, ...HISTORY.map((h) => ({ date: h.date, total: LINES.reduce((a, l, i) => a + value(l, h.prices[i]), 0) }))]
+    .map((h) => `<div><span>${esc(h.date)}</span><b class="${h.total >= 1000 ? 'pos' : 'neg'}">${esc(eur(h.total))}</b></div>`).join('');
+}
+
+const last = HISTORY[HISTORY.length - 1];
+render(last?.prices, last ? `relevé du ${last.date}` : '');
+
+// Bouton : derniers prix par une recherche web de Claude
+let sample = null;
+(async () => {
+  sample = await window.claude?.use?.('sample').catch(() => null) ?? null;
+  const web = sample ? await sample.limits?.().then((l) => l?.webSearch).catch(() => false) : false;
+  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai. Sinon, je mets les résultats à jour moi-même demain soir.'; }
+})();
+$('refresh').addEventListener('click', async () => {
+  if (!sample) return;
+  $('refresh').disabled = true;
+  $('status').textContent = 'Recherche des prix… (30 à 60 secondes)';
+  try {
+    const r = await sample(`Nous sommes le ${new Date().toLocaleString('fr-FR')}. Cherche sur le web le dernier prix connu, en dollars, de : 1) l'indice S&P 500, 2) le Bitcoin, 3) l'once d'or, 4) l'action Nvidia (NVDA). Réponds UNIQUEMENT avec ce JSON : {"prices":[sp500,bitcoin,or,nvidia],"time":"heure du relevé"}. N'invente rien : null si tu ne trouves pas.`, { webSearch: true });
+    const m = r.text.match(/\{[\s\S]*\}/);
+    const d = m ? JSON.parse(m[0]) : null;
+    const prices = (d?.prices ?? []).map(Number);
+    if (prices.length !== 4 || prices.some((p) => !(p > 0))) throw new Error('incomplet');
+    // garde-fou : un prix qui bouge de plus de 30 % est sûrement une erreur de recherche
+    if (prices.some((p, i) => Math.abs(p / LINES[i].buy - 1) > 0.3)) throw new Error('douteux');
+    render(prices, `prix trouvés ${d.time ? `(${String(d.time)})` : 'à l’instant'}`);
+    const src = (r.sources ?? []).filter((s) => /^https?:\/\//.test(s.url)).slice(0, 4);
+    $('status').innerHTML = `Prix trouvés par recherche web, à vérifier.${src.length ? ' Sources : ' + src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>`).join(', ') : ''}`;
+  } catch (e) {
+    $('status').textContent = e?.code === 'not_granted' ? 'Autorise la recherche puis réessaie.' : e?.code === 'rate_limited' ? 'Limite d’utilisation atteinte : réessaie plus tard.' : 'Prix introuvables ou douteux pour le moment. Réessaie un peu plus tard.';
+  } finally {
+    $('refresh').disabled = false;
+  }
+});
+}
+</script>
+</body>
+</html>
