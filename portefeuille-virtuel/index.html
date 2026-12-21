@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid color-mix(in oklab,var(--teal) 45%,transp
   <h1>Mon portefeuille virtuel</h1>
   <div class="small" style="color:inherit;opacity:.9">1 000 € placés le dimanche 20 décembre 2026, aux vrais prix du marché</div>
   <div class="total" id="total">1 000,00 €</div>
-  <div class="delta" id="delta">Résultat : demain soir</div>
+  <div class="delta" id="delta">Résultat : à venir</div>
   <div class="tag">Argent virtuel : aucun ordre réel n’a été passé.</div>
 </div></header>
 
@@ -79,7 +79,9 @@ const LINES = [
 ];
 
 // Relevés suivants : ajoutés au fil des jours { date, prices: [S&P, BTC, Or, NVDA] }
-const HISTORY = [];
+const HISTORY = [
+  { date: 'Lun. 21 déc.', prices: [7349.16, 44762, 3618, 141.47] },
+];
 
 const eur = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)} %`;
@@ -95,7 +97,7 @@ function render(prices, when) {
   $('total').textContent = known ? eur(total) : '1 000,00 €';
   $('delta').innerHTML = known
     ? `<span>${total >= 1000 ? 'Gagné' : 'Perdu'} : ${esc(eur(total - 1000))} (${esc(pct(total / 1000 - 1))})</span> <span style="font-weight:400;opacity:.85">· ${esc(when)}</span>`
-    : 'Résultat : demain soir';
+    : 'Résultat : à venir';
   $('lines').innerHTML = LINES.map((l, i) => {
     const v = vals[i];
     const ch = v != null ? v / l.amount - 1 : null;
@@ -119,7 +121,7 @@ let sample = null;
 (async () => {
   sample = await window.claude?.use?.('sample').catch(() => null) ?? null;
   const web = sample ? await sample.limits?.().then((l) => l?.webSearch).catch(() => false) : false;
-  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai. Sinon, je mets les résultats à jour moi-même demain soir.'; }
+  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai. Sinon, regarde le suivi jour par jour plus bas.'; }
 })();
 $('refresh').addEventListener('click', async () => {
   if (!sample) return;
