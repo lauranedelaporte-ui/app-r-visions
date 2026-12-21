@@ -51,6 +51,18 @@ export function capability<T>(name: string): Promise<T | null> {
   return p as Promise<T | null>;
 }
 
+const rawCache = new Map<string, Promise<unknown>>();
+/** Même chose sans limite de temps : claude.ai met parfois plus d'une minute à répondre. */
+export function capabilityRaw<T>(name: string, fresh = false): Promise<T | null> {
+  let p = fresh ? undefined : rawCache.get(name);
+  if (!p) {
+    const use = claudeUse();
+    p = use ? use(name).catch(() => null) : Promise.resolve(null);
+    rawCache.set(name, p);
+  }
+  return p as Promise<T | null>;
+}
+
 /** Hook : `undefined` pendant la résolution, puis l'objet de la capacité ou `null`. */
 export function useCapability<T>(name: string): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);

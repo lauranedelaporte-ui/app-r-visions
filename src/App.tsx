@@ -1,11 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { LifeContext, useLifeQuery, useLifeValue, useNow } from '@/db/hooks';
 import { ensureDefaults, mergeDuplicateCategories } from '@/db/actions';
 import Layout from '@/components/Layout';
 import { UIProvider } from '@/components/UIProvider';
 import { configureFeedback } from '@/lib/feedback';
-import { cloudHasRows, initCloud } from '@/lib/cloud';
+import { cloudHasRows, cloudLoaded, initCloud, retryCloud } from '@/lib/cloud';
+import { hosted } from '@/lib/host';
+import { TABLE_FR, useCloudStatus } from '@/components/CloudStatus';
 import LockScreen from '@/components/LockScreen';
 import Onboarding from '@/pages/Onboarding';
 import Dashboard from '@/pages/Dashboard';
@@ -38,13 +40,31 @@ const Shortcut = lazy(() => import('@/pages/Shortcut'));
 export default function App() {
   const [ready, setReady] = useState(false);
   const [unlocked, setUnlocked] = useState(() => session.get('unlocked') === '1');
-  useEffect(() => {
-    // Dans un artefact claude.ai : récupère d'abord les données en ligne (nouvel appareil, autres changements)
-    initCloud()
-      .catch(() => {})
-      .then(() => ensureDefaults(cloudHasRows))
+  // 'wait' : la sauvegarde en ligne n'est pas (toute) arrivée. On n'ouvre pas une app vide sans le dire.
+  const [phase, setPhase] = useState<'load' | 'wait' | 'go'>('load');
+  const cloud = useCloudStatus();
+  const begun = useRef(false);
+  const start = useCallback(() => {
+    if (begun.current) return;
+    begun.current = true;
+    setPhase('go');
+    void ensureDefaults(cloudHasRows)
       .then(() => mergeDuplicateCategories().catch(() => 0))
       .then(() => setReady(true));
+  }, []);
+  useEffect(() => {
+    // Dans un artefact claude.ai : récupère d'abord les données en ligne (nouvel appareil, autres changements)
+    void initCloud()
+      .catch(() => {})
+      .then(() => (hosted() && !cloudLoaded() ? setPhase('wait') : start()));
+  }, [start]);
+  useEffect(() => {
+    if (phase === 'wait' && cloudLoaded(cloud)) start();
+  }, [phase, cloud, start]);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(t);
   }, []);
   const data = useLifeQuery();
   const now = useNow(30000);
@@ -68,10 +88,32 @@ export default function App() {
     if (data) configureFeedback({ sound: data.settings.sound, haptics: data.settings.haptics });
   }, [data?.settings.sound, data?.settings.haptics]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (phase === 'wait') {
+    const names = [...new Set((cloud.pending ?? []).map((t) => TABLE_FR[t]).filter(Boolean))];
+    return (
+      <div className="grid h-full place-items-center p-6">
+        <div className="card max-w-md space-y-3 text-center">
+          <div className="text-4xl">🌱</div>
+          <div className="text-lg font-bold">Tes données sont en sécurité</div>
+          <p className="text-sm text-muted">
+            Elles sont bien dans ta sauvegarde en ligne, mais je n’arrive pas encore à {names.length ? `charger ici tes ${names.join(', ')}` : 'les charger ici'}. Je réessaie tout seul : l’app s’ouvrira dès que tout est là.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button className="btn-primary btn-sm" onClick={() => void retryCloud()}>Réessayer maintenant</button>
+            <button className="btn-soft btn-sm" onClick={start}>Ouvrir quand même</button>
+          </div>
+          <p className="text-xs text-muted">Si tu ouvres quand même, il peut manquer des choses à l’écran. Elles ne sont pas perdues.</p>
+        </div>
+      </div>
+    );
+  }
   if (!ready || !value) {
     return (
       <div className="grid h-full place-items-center">
-        <div className="anim-pop text-5xl">🌱</div>
+        <div className="text-center">
+          <div className="anim-pop text-5xl">🌱</div>
+          {slow && <p className="mt-4 text-sm text-muted">Je récupère tes données en ligne…</p>}
+        </div>
       </div>
     );
   }

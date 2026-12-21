@@ -17,7 +17,7 @@
 import Dexie from 'dexie';
 import { db, DATA_TABLES } from '@/db/db';
 import { local } from './util';
-import { capability, type DocRef, type HostDB, type HostUser } from './host';
+import { capability, capabilityRaw, hosted, type DocRef, type HostDB, type HostUser } from './host';
 import { lostRows, salvageRows } from './syncmerge';
 
 const CHUNK = 40_000; // caractères par morceau : < 256 Kio même dans le pire cas d'échappement
@@ -223,7 +223,7 @@ async function fetchRemote(t: string, k: Known): Promise<{ rows: Row[]; exact: b
   let readable: Row[] | null = null;
   let raw = '';
   for (let attempt = 0; attempt < 3; attempt++) {
-    const snaps = await Promise.all(Array.from({ length: k.n }, (_, i) => chunkDoc(t, i).get()));
+    const snaps = await Promise.all(Array.from({ length: k.n }, (_, i) => withRetry(() => timed(chunkDoc(t, i).get()), 3)));
     const parts = snaps.map((s) => s.data() as { s?: string } | undefined);
     raw = parts.map((p) => (p && typeof p.s === 'string' ? p.s : '')).join('');
     if (parts.every((p) => p && typeof p.s === 'string')) {
@@ -271,6 +271,11 @@ async function withRetry<T>(f: () => Promise<T>, tries = 4): Promise<T> {
       await new Promise((r) => setTimeout(r, 1200 * n));
     }
   }
+}
+
+/** Une lecture qui ne répond jamais bloquait tout le chargement : on la coupe pour réessayer. */
+function timed<T>(p: Promise<T>, ms = 15000): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('Le stockage en ligne ne répond pas.')), ms))]);
 }
 
 async function writeMeta(changed: string[]) {
@@ -416,11 +421,41 @@ function errText(e: unknown) {
  * À appeler une fois au démarrage, AVANT de lire la base : récupère les données en ligne
  * (nouvel appareil, changements faits ailleurs), puis active l'envoi automatique.
  */
-export async function initCloud(): Promise<void> {
+export async function initCloud(waitMs = 40000): Promise<void> {
   if (started) return;
   started = true;
-  const [store, user] = await Promise.all([capability<HostDB>('db'), capability<HostUser>('user')]);
-  if (!store || !user) return setStatus({ mode: status.memoryOnly ? 'unavailable' : 'off' });
+  if (!hosted()) return setStatus({ mode: status.memoryOnly ? 'unavailable' : 'off' });
+  setStatus({ mode: 'connecting', error: undefined });
+  // claude.ai répond parfois lentement : on attend vraiment la sauvegarde avant d'ouvrir l'app,
+  // sinon elle s'ouvrait vide (ou avec une vieille copie) sans jamais se reconnecter.
+  const pair = Promise.all([capabilityRaw<HostDB>('db', retried), capabilityRaw<HostUser>('user', retried)]);
+  const got = await Promise.race([pair, new Promise<null>((r) => setTimeout(() => r(null), waitMs))]);
+  if (!got) {
+    setStatus({ mode: 'unavailable', error: 'claude.ai met du temps à donner accès à ta sauvegarde.' });
+    void pair.then(([s, u]) => (s && u ? connect(s, u) : undefined));
+    return;
+  }
+  if (!got[0] || !got[1]) return setStatus({ mode: 'unavailable', error: 'Sauvegarde en ligne inaccessible depuis cette page.' });
+  await connect(got[0], got[1]);
+}
+
+let retried = false;
+/** Nouvel essai demandé par la personne (écran d'attente, bandeau). */
+export function retryCloud(): Promise<unknown> {
+  if (hdb) return syncNow();
+  started = false;
+  retried = true;
+  return initCloud(20000);
+}
+
+/** La sauvegarde en ligne est-elle branchée et entièrement lue ? */
+export function cloudLoaded(s: CloudStatus = status): boolean {
+  return s.mode === 'on' && !s.pending?.length;
+}
+
+let watching = false;
+async function connect(store: HostDB, user: HostUser): Promise<void> {
+  if (hdb) return;
   setStatus({ mode: 'connecting' });
   try {
     const uid = await user.id();
@@ -436,37 +471,43 @@ export async function initCloud(): Promise<void> {
     known = {};
     let pending = [...TABLES];
     let lastErr: unknown = null;
-    for (let attempt = 1; pending.length; attempt++) {
-      try {
-        const metaSnap = await Promise.race([metaDoc().get(), new Promise<null>((r) => setTimeout(() => r(null), 10000))]);
-        if (!metaSnap) throw new Error('Le stockage en ligne ne répond pas.');
-        const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
-        remoteTables = meta?.tables ?? {};
-        const failed: string[] = [];
-        for (const t of pending) {
-          try {
-            if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
-          } catch (e) {
-            failed.push(t);
-            lastErr = e;
+    try {
+      for (let attempt = 1; pending.length; attempt++) {
+        try {
+          const metaSnap = await timed(metaDoc().get(), 10000);
+          const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
+          remoteTables = meta?.tables ?? {};
+          const failed: string[] = [];
+          for (const t of pending) {
+            try {
+              if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+            } catch (e) {
+              failed.push(t);
+              lastErr = e;
+            }
           }
+          pending = failed;
+        } catch (e) {
+          lastErr = e;
+          if (attempt >= 4) throw e;
         }
-        pending = failed;
-      } catch (e) {
-        lastErr = e;
-        if (attempt >= 4) throw e;
+        if (!pending.length || attempt >= 4) break;
+        await new Promise((r) => setTimeout(r, 2000 * attempt));
       }
-      if (!pending.length || attempt >= 4) break;
-      await new Promise((r) => setTimeout(r, 2000 * attempt));
+      saveState();
+      setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: pending.length ? errText(lastErr) : undefined, pending: pending.length ? pending : undefined });
+      if (pending.length) retryPending(pending, last);
+      await flush();
+    } catch (e) {
+      // Sauvegarde injoignable : on continue d'essayer en fond au lieu de rester avec un écran vide.
+      setStatus({ mode: 'error', error: errText(e), pending: [...pending] });
+      retryPending(pending, last);
     }
-    saveState();
-    setStatus({ mode: 'on', lastSync: new Date().toISOString(), error: pending.length ? errText(lastErr) : undefined, pending: pending.length ? pending : undefined });
-    if (pending.length) retryPending(pending, last);
-    await flush();
   } catch (e) {
     setStatus({ mode: 'error', error: errText(e) });
   }
-  if (!hdb) return;
+  if (!hdb || watching) return;
+  watching = true;
   watchDeletes();
   watchLocal();
   watchRemote();
@@ -481,8 +522,9 @@ function retryPending(tables: string[], last: Record<string, Known>) {
     chain = chain.then(async () => {
       tries++;
       try {
-        const snap = await metaDoc().get();
+        const snap = await timed(metaDoc().get(), 10000);
         const meta = snap.exists ? (snap.data() as unknown as Meta) : null;
+        if (meta?.tables) remoteTables = meta.tables;
         const still: string[] = [];
         for (const t of left) {
           try {
@@ -496,7 +538,7 @@ function retryPending(tables: string[], last: Record<string, Known>) {
         /* réseau : on réessaiera */
       }
       saveState();
-      setStatus(left.length ? { pending: left } : { pending: undefined, error: undefined, lastSync: new Date().toISOString() });
+      setStatus(left.length ? { pending: left } : { mode: 'on', pending: undefined, error: undefined, lastSync: new Date().toISOString() });
       if (dirty.size) schedule();
       if (left.length) setTimeout(tick, Math.min(60000, 5000 * tries));
     });

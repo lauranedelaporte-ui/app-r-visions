@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { syncNow, getCloudStatus, onCloudStatus, type CloudStatus } from '@/lib/cloud';
+import { syncNow, retryCloud, getCloudStatus, onCloudStatus, type CloudStatus } from '@/lib/cloud';
+import { hosted } from '@/lib/host';
 import { fmt } from '@/lib/util';
 
 export function useCloudStatus(): CloudStatus {
@@ -8,7 +9,7 @@ export function useCloudStatus(): CloudStatus {
   return s;
 }
 
-const TABLE_FR: Record<string, string> = {
+export const TABLE_FR: Record<string, string> = {
   tasks: 'tâches', blocks: 'agenda', sessions: 'temps réel', goals: 'objectifs', categories: 'catégories', kv: 'réglages',
   habits: 'habitudes', habitLogs: 'habitudes', contributions: 'finances', projects: 'projets', journal: 'journal',
 };
@@ -20,8 +21,16 @@ export function MemoryWarning() {
     const names = [...new Set(s.pending.map((t) => TABLE_FR[t]).filter(Boolean))];
     return (
       <div className="mb-4 flex items-center gap-3 rounded-2xl bg-accent/10 p-3 text-sm font-semibold">
-        <span className="flex-1">⏳ Je récupère encore {names.length ? `tes ${names.join(', ')}` : 'une partie de tes données'} depuis ta sauvegarde : ça va apparaître tout seul.</span>
-        <button className="btn-soft btn-sm" onClick={() => void syncNow()}>Réessayer</button>
+        <span className="flex-1">⏳ Je récupère encore {names.length ? `tes ${names.join(', ')}` : 'une partie de tes données'} depuis ta sauvegarde : rien n’est perdu, ça va apparaître tout seul.</span>
+        <button className="btn-soft btn-sm" onClick={() => void retryCloud()}>Réessayer</button>
+      </div>
+    );
+  }
+  if (hosted() && s.mode !== 'on' && s.mode !== 'connecting') {
+    return (
+      <div className="mb-4 flex items-center gap-3 rounded-2xl bg-warn/15 p-3 text-sm font-semibold">
+        <span className="flex-1">⚠️ Ta sauvegarde en ligne n’est pas branchée sur cette page : ce que tu vois n’est peut-être pas complet. Rien n’est perdu, tout est en ligne.</span>
+        <button className="btn-soft btn-sm" onClick={() => void retryCloud()}>Réessayer</button>
       </div>
     );
   }
