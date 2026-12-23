@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff6fae"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="150" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="28"/><path d="M256 106a150 150 0 0 1 150 150" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/><path d="M256 170l24 52 57 6-43 38 13 56-51-29-51 29 13-56-43-38 57-6z" fill="#ffd84d"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b2ff"/><stop offset=".55" stop-color="#a78bf5"/><stop offset="1" stop-color="#f29ac4"/></linearGradient>
+<radialGradient id="glow" cx=".28" cy=".12" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fdeaf6"/></linearGradient>
+<linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f6e9ff"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5b3fa8" flood-opacity=".28"/></filter>
+<clipPath id="c"><rect width="512" height="512" rx="115"/></clipPath>
+</defs>
+<g clip-path="url(#c)">
+<rect width="512" height="512" fill="url(#bg)"/>
+<rect width="512" height="512" fill="url(#glow)"/>
+<circle cx="256" cy="256" r="138" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="40"/>
+<g filter="url(#sh)">
+<path d="M256 118a138 138 0 1 1-119.5 69" fill="none" stroke="url(#ring)" stroke-width="40" stroke-linecap="round"/>
+<path d="M256 186c5 0 9 3 11 7l17 36 39 5c10 1 14 13 7 20l-29 27 8 39c2 10-9 17-17 12l-36-20-36 20c-8 5-19-2-17-12l8-39-29-27c-7-7-3-19 7-20l39-5 17-36c2-4 6-7 11-7z" fill="url(#star)"/>
+</g>
+</g></svg>

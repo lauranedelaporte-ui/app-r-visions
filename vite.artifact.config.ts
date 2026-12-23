@@ -12,6 +12,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
+const dataUri = (f: string) => 'data:image/png;base64,' + readFileSync(fileURLToPath(new URL(f, import.meta.url))).toString('base64');
+
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
@@ -30,9 +32,12 @@ export default defineConfig({
       name: 'artifact-html',
       transformIndexHtml: (html) =>
         html
-          // icônes et méta d'installation : sans objet dans un artefact
+          // icône de l'app : intégrée à la page (un artefact ne charge pas d'image à côté)
           .replace(/\s*<link rel="(icon|apple-touch-icon)"[^>]*>/g, '')
-          .replace(/\s*<meta name="apple-mobile-web-app[^>]*>/g, '')
+          .replace(
+            '</title>',
+            `</title>\n    <link rel="icon" type="image/png" href="${dataUri('public/icon-192.png')}" />\n    <link rel="apple-touch-icon" href="${dataUri('public/apple-touch-icon.png')}" />`,
+          )
           .replace(
             '</title>',
             '</title>\n    <meta name="claude:search" content="Application personnelle de pilotage de vie en français : vision, objectifs imbriqués, projets, agenda idéal et réel, chronomètre, habitudes, journal, bilans et finances. On y planifie ses semaines, chronomètre son temps et suit sa progression avec XP, niveaux et badges, et un assistant Claude analyse ses vraies données. Interface douce et colorée, pensée pour l’iPhone, façon tableau de bord personnel ou bullet journal numérique." />',
