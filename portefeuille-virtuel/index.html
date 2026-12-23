@@ -4,79 +4,95 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon portefeuille virtuel</title>
-<meta name="claude:search" content="Portefeuille de trading virtuel de 1 000 € géré activement par Claude : achats et ventes datés aux vrais prix du marché, avec la raison de chaque décision, une réserve d’argent liquide et des règles de prudence (stop à −5 %, 40 % maximum par actif). On y voit la répartition en barres, le journal des décisions et le résultat jour après jour. Aucun argent réel.">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Portefeuille de trading virtuel de 1 000 € géré par Claude, expliqué simplement : combien il vaut, une courbe de sa valeur jour après jour, où est l’argent en une barre de couleurs, et chaque achat ou vente avec sa raison en une phrase. Mise en page sobre façon article de journal, blanc et bleu outremer. Aucun argent réel.">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6168,#9aa7ab);--line:light-dark(#dde1e4,#25343a);--teal:light-dark(#0b5d63,#5fc3c9);--soft:light-dark(#f2f6f6,#132125);--good:light-dark(#18794e,#5ad08f);--bad:light-dark(#b42318,#ff8a7a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e4ea,#262838);--blue:light-dark(#1d2bd8,#8b94ff);--soft:light-dark(#f3f4fb,#161828);--good:light-dark(#137a46,#5ad08f);--bad:light-dark(#c0271b,#ff8a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:900px;margin:0 auto;padding:0 18px}
-header{background:var(--teal);color:light-dark(#fff,#0d1416);padding:30px 0 34px}
-h1{font:400 clamp(32px,6vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 6px}
-.total{font:400 clamp(52px,12vw,84px)/1 "Libre Caslon Text",Georgia,serif;margin:18px 0 6px}
-.delta{font-size:20px;font-weight:600}
-.tag{display:inline-block;margin-top:14px;font-size:14px;padding:6px 12px;border-radius:8px;background:light-dark(rgba(255,255,255,.15),rgba(0,0,0,.14))}
-main{padding:28px 0 40px}
-h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 14px}
-.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line)}
-.line b{font-size:18px}
-.line .money{text-align:right;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.bar{grid-column:1/-1;height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px}
-.small{color:var(--mute);font-size:14px}
-.right{text-align:right}
+.band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
+.in{max-width:860px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,50px)}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
+.lead{font-size:18px;color:var(--mute);margin:10px 0 0}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:var(--soft);color:var(--blue);margin-bottom:14px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 8px}
+.fig{padding:14px 16px;border-radius:12px;background:var(--soft)}
+.fig span{display:block;font-size:13px;color:var(--mute)}
+.fig b{font:500 clamp(24px,5vw,34px)/1.1 Spectral,Georgia,serif;font-variant-numeric:tabular-nums}
 .pos{color:var(--good)}.neg{color:var(--bad)}
-.why{margin-top:28px;padding:18px 20px;border-radius:12px;background:var(--soft)}
-.why p{margin:6px 0}
-button{font:600 15px Inter,system-ui,sans-serif;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0d1416);padding:10px 18px;min-height:44px;cursor:pointer;margin-top:18px}
-button:disabled{opacity:.6;cursor:wait}
-button:focus-visible{outline:3px solid color-mix(in oklab,var(--teal) 45%,transparent);outline-offset:2px}
-.hist{margin-top:28px}
-#hist div,.log div.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.log .row{display:block!important}
-.log .act{font-weight:700}.log .act.buy{color:var(--good)}.log .act.sell{color:var(--bad)}.log .act.dep{color:var(--teal)}
-.rules li{margin:4px 0}
+#chart{display:block;width:100%;height:230px;margin-top:10px}
+.note{margin-top:18px;padding:16px 18px;border-left:4px solid var(--blue);background:var(--soft);border-radius:0 12px 12px 0}
+.note small{display:block;color:var(--mute);font-size:13px}
+.stackbar{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:16px 0 4px}
+.stackbar i{display:block;height:100%}
+.row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:4px;align-self:center}
+.row b{font-size:17px}
+.row .val{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.row .sub{grid-column:2/-1;font-size:14px;color:var(--mute)}
+.alt{background:var(--soft)}
+.step{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.step .when{font-size:13px;color:var(--mute);padding-top:3px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:6px;margin-right:6px}
+.tag.buy{background:light-dark(#e1f3e9,#14301f);color:var(--good)}
+.tag.sell{background:light-dark(#fbe4e1,#3a1714);color:var(--bad)}
+.tag.dep{background:light-dark(#e4e6fc,#1d2140);color:var(--blue)}
+.step p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin-top:16px}
+.rule{padding:16px;border-radius:12px;background:var(--soft)}
+.rule b{display:block;font:500 26px/1.1 Spectral,Georgia,serif;color:var(--blue);margin-bottom:4px}
+button{font:600 15px Inter,system-ui,sans-serif;border-radius:10px;border:0;background:var(--blue);color:light-dark(#fff,#0d0e18);padding:11px 18px;min-height:44px;cursor:pointer;margin-top:18px}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible{outline:3px solid color-mix(in oklab,var(--blue) 40%,transparent);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .fig:first-child{grid-column:1/-1}.step{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>Mon portefeuille virtuel</h1>
-  <div class="small" style="color:inherit;opacity:.9">Trading actif par Claude, aux vrais prix du marché · <span id="deposited"></span></div>
-  <div class="total" id="total"></div>
-  <div class="delta" id="delta"></div>
-  <div class="tag">Argent virtuel : aucun ordre réel n’est passé.</div>
-</div></header>
+<section class="band"><div class="in">
+  <span class="pill">Argent virtuel · aucun ordre réel</span>
+  <h1 id="title">Mon portefeuille virtuel</h1>
+  <p class="lead" id="lead"></p>
+  <div class="figs">
+    <div class="fig"><span>Il vaut</span><b id="fTotal"></b></div>
+    <div class="fig"><span>Gagné ou perdu</span><b id="fDelta"></b></div>
+    <div class="fig"><span>Gardé de côté</span><b id="fCash"></b></div>
+  </div>
+  <svg id="chart" role="img" aria-label="Valeur du portefeuille à chaque relevé"></svg>
+  <div class="note"><small id="noteWhen"></small><span id="note"></span></div>
+</div></section>
 
-<main class="wrap">
-  <h2>Où est l’argent maintenant</h2>
+<section class="band"><div class="in">
+  <h2>Où est l’argent</h2>
+  <p class="small">Chaque couleur, c’est une partie de l’argent. Le gris est gardé de côté, prêt pour une bonne occasion.</p>
+  <div class="stackbar" id="bar" role="img"></div>
   <div id="lines"></div>
   <button id="refresh" type="button">Voir les prix maintenant</button>
   <p class="small" id="status">Le bouton demande à Claude de chercher les derniers prix sur le web.</p>
+</div></section>
 
-  <div class="hist log">
-    <h2>Mes décisions</h2>
-    <div id="log"></div>
-  </div>
+<section class="band alt"><div class="in">
+  <h2>Ce que j’ai fait</h2>
+  <p class="small">Du plus récent au plus ancien, avec la raison en une phrase.</p>
+  <div id="log"></div>
+</div></section>
 
-  <div class="why rules">
-    <b>Mes règles de trader</b>
-    <ul>
-      <li>Je regarde le marché 3 fois par jour en semaine (10 h 47, 15 h 47 et 21 h 47, heure de Paris).</li>
-      <li>Je garde toujours au moins 10 % en liquide, pour pouvoir saisir une occasion.</li>
-      <li>Jamais plus de 40 % sur un seul actif au moment d’acheter.</li>
-      <li>Je vends une ligne qui perd 5 % depuis l’achat (stop). Je prends la moitié du gain vers +8 %.</li>
-      <li>Je vends ce qui a une mauvaise nouvelle sérieuse et j’achète ce qui a une bonne raison de monter, vérifiée par plusieurs sources.</li>
-      <li>2 opérations maximum à chaque fois, et uniquement des actifs très échangés (indices, Bitcoin, or, grandes entreprises).</li>
-    </ul>
-    <p class="small">Honnêtement : aucune de ces règles n’a encore prouvé qu’elle bat le marché. Quelques jours ne prouvent rien. Frais comptés : 0,15 % à chaque achat et à chaque vente. Pour rester simple, on ignore le taux de change euro/dollar. Tu veux ajouter de l’argent virtuel ? Dis-le-moi dans la conversation.</p>
+<section class="band"><div class="in">
+  <h2>Mes règles</h2>
+  <p class="small">Je regarde le marché 3 fois par jour en semaine : 10 h 47, 15 h 47 et 21 h 47.</p>
+  <div class="rules">
+    <div class="rule"><b>−5 %</b>Si une ligne perd 5 % depuis l’achat, je la vends pour limiter la perte.</div>
+    <div class="rule"><b>+8 %</b>Si une ligne gagne 8 %, j’en vends la moitié pour mettre le gain à l’abri.</div>
+    <div class="rule"><b>10 %</b>Je garde toujours au moins 10 % de côté.</div>
+    <div class="rule"><b>40 %</b>Jamais plus de 40 % dans une seule chose au moment d’acheter.</div>
+    <div class="rule"><b>2</b>Deux opérations maximum à chaque fois, et seulement sur de grands actifs très échangés.</div>
+    <div class="rule"><b>2 sources</b>J’agis seulement sur une info confirmée par plusieurs sources.</div>
   </div>
-
-  <div class="hist">
-    <h2>Suivi jour par jour</h2>
-    <div id="hist"></div>
-  </div>
-</main>
+  <p class="small" style="margin-top:18px">Pour être honnête : rien ne prouve encore que ces règles font mieux que de ne rien toucher. Frais comptés : 0,15 % à chaque achat et vente. Le taux euro/dollar est ignoré pour rester simple. Tu veux ajouter de l’argent virtuel ? Dis-le-moi dans la conversation.</p>
+</div></section>
 
 <script type="module">
 {
@@ -85,36 +101,37 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const FEE = 0.0015;
 
 const ASSETS = {
-  sp: { name: 'S&P 500', what: '500 grandes entreprises américaines', color: '#0b5d63', q: "l'indice S&P 500" },
-  btc: { name: 'Bitcoin', what: 'cryptomonnaie', color: '#e08a1e', q: 'le Bitcoin' },
+  sp: { name: 'S&P 500', what: 'les 500 plus grandes entreprises américaines', color: '#1d2bd8', q: "l'indice S&P 500" },
+  btc: { name: 'Bitcoin', what: 'la plus grande cryptomonnaie', color: '#e8861a', q: 'le Bitcoin' },
   gold: { name: 'Or', what: 'valeur refuge', color: '#c9a227', q: "l'once d'or" },
-  nvda: { name: 'Nvidia', what: 'puces pour l’IA', color: '#5b8c2a', q: "l'action Nvidia (NVDA)" },
+  nvda: { name: 'Nvidia', what: 'puces pour l’intelligence artificielle', color: '#2f9e6a', q: "l'action Nvidia (NVDA)" },
 };
 const KEYS = Object.keys(ASSETS);
 
 // Journal : dépôts, achats, ventes (dans l'ordre). vente : part = fraction de la ligne vendue.
 const EVENTS = [
-  { date: 'Dim. 20 déc.', type: 'depot', eur: 1000, why: 'Départ : 1 000 € virtuels.' },
-  { date: 'Dim. 20 déc.', type: 'achat', a: 'sp', eur: 400, price: 7301.33, why: 'Base solide et répartie.' },
-  { date: 'Dim. 20 déc.', type: 'achat', a: 'btc', eur: 250, price: 47175, why: 'Part plus risquée, peut rebondir fort.' },
-  { date: 'Dim. 20 déc.', type: 'achat', a: 'gold', eur: 200, price: 3668.61, why: 'Valeur refuge si le reste baisse.' },
-  { date: 'Dim. 20 déc.', type: 'achat', a: 'nvda', eur: 150, price: 141.22, why: 'Leader des puces pour l’IA.' },
-  { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'nvda', part: 1, price: 135.44, why: 'Le Congrès américain a voté une loi qui limite les ventes de puces à la Chine, et la Chine menace de répondre. Nvidia chute d’environ 4 % avant l’ouverture et frôle mon stop de −5 %. Je sors avant que ça empire.' },
-  { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'gold', part: 1, price: 3596.15, why: 'Les taux américains à 10 ans dépassent 5 % : ça rend l’or moins intéressant. Il est au plus bas depuis 3 semaines. Je préfère garder cet argent en liquide.' },
+  { date: 'Dim. 20 déc.', type: 'depot', eur: 1000, why: 'Départ avec 1 000 € virtuels.' },
+  { date: 'Dim. 20 déc.', type: 'achat', a: 'sp', eur: 400, price: 7301.33, why: 'La base : solide et bien répartie.' },
+  { date: 'Dim. 20 déc.', type: 'achat', a: 'btc', eur: 250, price: 47175, why: 'Plus risqué, mais peut remonter fort.' },
+  { date: 'Dim. 20 déc.', type: 'achat', a: 'gold', eur: 200, price: 3668.61, why: 'Tient souvent quand le reste baisse.' },
+  { date: 'Dim. 20 déc.', type: 'achat', a: 'nvda', eur: 150, price: 141.22, why: 'Le leader des puces pour l’IA.' },
+  { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'nvda', part: 1, price: 135.44, why: 'Les États-Unis limitent la vente de puces à la Chine. L’action chutait et allait toucher ma limite de −5 % : je suis sortie avant.' },
+  { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'gold', part: 1, price: 3596.15, why: 'Les taux d’intérêt américains montent, ce qui fait baisser l’or. Je préfère garder cet argent de côté.' },
 ];
 
-// Relevés de prix : n = nombre de lignes du journal déjà appliquées
+// Relevés : n = nombre de lignes du journal déjà appliquées ; note = mon avis à ce moment-là
 const SNAPS = [
-  { date: 'Dim. 20 déc. (achat)', n: 5, prices: { sp: 7301.33, btc: 47175, gold: 3668.61, nvda: 141.22 } },
-  { date: 'Lun. 21 déc.', n: 5, prices: { sp: 7349.16, btc: 44762, gold: 3618, nvda: 141.47 } },
-  { date: 'Mar. 22 déc., 15 h 45', n: 7, prices: { sp: 7349.16, btc: 45347.89, gold: 3596.15, nvda: 135.44 } },
-  { date: 'Mar. 22 déc., 21 h 50', n: 7, prices: { sp: 7294, btc: 45302, gold: 3596.15, nvda: 134.93 } },
-  { date: 'Mer. 23 déc., 10 h 50', n: 7, prices: { sp: 7318.07, btc: 47165, gold: 3596.15, nvda: 134.93 } },
-  { date: 'Mer. 23 déc., 15 h 50', n: 7, prices: { sp: 7318, btc: 47199, gold: 3596.15, nvda: 134.93 } },
+  { date: 'Dim. 20 déc.', n: 5, prices: { sp: 7301.33, btc: 47175, gold: 3668.61, nvda: 141.22 }, note: 'Premier placement : 1 000 € répartis sur 4 choses.' },
+  { date: 'Lun. 21 déc.', n: 5, prices: { sp: 7349.16, btc: 44762, gold: 3618, nvda: 141.47 }, note: 'La Bourse monte, le Bitcoin et l’or baissent.' },
+  { date: 'Mar. 22 déc., 15 h 45', n: 7, prices: { sp: 7349.16, btc: 45347.89, gold: 3596.15, nvda: 135.44 }, note: 'Mauvaises nouvelles pour Nvidia et l’or : je les vends.' },
+  { date: 'Mar. 22 déc., 21 h 50', n: 7, prices: { sp: 7294, btc: 45302, gold: 3596.15, nvda: 134.93 }, note: 'Nvidia a encore baissé : bien vu de l’avoir vendu.' },
+  { date: 'Mer. 23 déc., 10 h 50', n: 7, prices: { sp: 7318.07, btc: 47165, gold: 3596.15, nvda: 134.93 }, note: 'Le Bitcoin remonte de 4 %. J’attends les chiffres de l’inflation avant d’acheter.' },
+  { date: 'Mer. 23 déc., 15 h 50', n: 7, prices: { sp: 7318, btc: 47199, gold: 3596.15, nvda: 134.93 }, note: 'Inflation un peu forte aux États-Unis : pas le bon moment pour acheter. Je garde mon argent de côté.' },
 ];
 
 const eur = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
-const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)} %`;
+const eur0 = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const pct = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`;
 const num = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
 // Rejoue le journal : liquide + positions (unités, montant investi, dernier prix d'achat)
@@ -140,53 +157,88 @@ function replay(n = EVENTS.length) {
   return st;
 }
 const worth = (st, prices) => st.cash + Object.entries(st.pos).reduce((a, [k, p]) => a + p.units * prices[k] * (1 - FEE), 0);
+const series = SNAPS.map((s) => { const r = replay(s.n); return { date: s.date, v: worth(r, s.prices), dep: r.dep }; });
 
 function render(prices, when) {
   const st = replay();
   const vals = Object.entries(st.pos).map(([k, p]) => ({ k, p, v: p.units * prices[k] * (1 - FEE) }));
   const total = st.cash + vals.reduce((a, x) => a + x.v, 0);
-  $('deposited').textContent = `${eur(st.dep)} déposés`;
-  $('total').textContent = eur(total);
-  $('delta').innerHTML = `<span>${total >= st.dep ? 'Gagné' : 'Perdu'} : ${esc(eur(total - st.dep))} (${esc(pct(total / st.dep - 1))})</span> <span style="font-weight:400;opacity:.85">· ${esc(when)}</span>`;
-  const share = (v) => Math.max(0, Math.round((v / total) * 100));
+  const d = total - st.dep;
+  $('title').textContent = d >= 0 ? `Tu as gagné ${eur(d)}` : `Tu as perdu ${eur(-d)} pour l’instant`;
+  $('lead').textContent = `Sur ${eur0(st.dep)} de départ, le portefeuille vaut ${eur(total)} (${when}).`;
+  $('fTotal').textContent = eur(total);
+  $('fDelta').textContent = pct(total / st.dep - 1);
+  $('fDelta').className = d >= 0 ? 'pos' : 'neg';
+  $('fCash').textContent = eur0(st.cash);
+  const share = (v) => (v / total) * 100;
+  const parts = [...vals.map(({ k, v }) => ({ c: ASSETS[k].color, v, n: ASSETS[k].name })), { c: '#9a9db0', v: st.cash, n: 'De côté' }];
+  $('bar').innerHTML = parts.map((x) => `<i style="width:${share(x.v).toFixed(2)}%;background:${x.c}" title="${esc(x.n)}"></i>`).join('');
+  $('bar').setAttribute('aria-label', parts.map((x) => `${x.n} ${Math.round(share(x.v))} %`).join(', '));
   $('lines').innerHTML = vals.map(({ k, p, v }) => {
     const a = ASSETS[k];
     const ch = v / p.cost - 1;
-    return `<div class="line">
-      <div><b>${esc(a.name)}</b> <span class="small">· ${esc(a.what)}</span></div>
-      <div class="money">${esc(eur(v))}</div>
-      <div class="bar" role="img" aria-label="${share(v)} % du portefeuille"><i style="width:${share(v)}%;background:${a.color}"></i></div>
-      <div class="small">${share(v)} % · acheté à ${esc(num(p.buy))} $ · maintenant ${esc(num(prices[k]))} $ · stop à ${esc(num(p.buy * 0.95))} $</div>
-      <div class="small right ${ch >= 0 ? 'pos' : 'neg'}">${esc(pct(ch))}</div>
+    return `<div class="row">
+      <i class="dot" style="background:${a.color}"></i>
+      <b>${esc(a.name)}</b>
+      <div class="val">${esc(eur(v))}</div>
+      <div class="sub">${esc(a.what)} · ${Math.round(share(v))} % · <span class="${ch >= 0 ? 'pos' : 'neg'}">${esc(pct(ch))} depuis l’achat</span></div>
+      <div class="sub">Acheté à ${esc(num(p.buy))} $, maintenant ${esc(num(prices[k]))} $. Je vends s’il passe sous ${esc(num(p.buy * 0.95))} $.</div>
     </div>`;
-  }).join('') + `<div class="line">
-      <div><b>Liquide</b> <span class="small">· en réserve, prêt pour la prochaine occasion</span></div>
-      <div class="money">${esc(eur(st.cash))}</div>
-      <div class="bar" role="img" aria-label="${share(st.cash)} % du portefeuille"><i style="width:${share(st.cash)}%;background:#8a949b"></i></div>
+  }).join('') + `<div class="row">
+      <i class="dot" style="background:#9a9db0"></i>
+      <b>De côté</b>
+      <div class="val">${esc(eur(st.cash))}</div>
+      <div class="sub">${Math.round(share(st.cash))} % · en attente d’une bonne occasion</div>
     </div>`;
+}
+
+function drawChart() {
+  const svg = $('chart');
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 230;
+  const pad = { l: 8, r: 8, t: 30, b: 30 };
+  const vs = series.map((s) => s.v), dep = series[series.length - 1].dep;
+  const lo = Math.min(dep, ...vs), hi = Math.max(dep, ...vs), span = Math.max(hi - lo, 10);
+  const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(series.length - 1, 1);
+  const y = (v) => pad.t + ((hi + span * 0.15 - v) * (H - pad.t - pad.b)) / (span * 1.3);
+  const pts = series.map((s, i) => `${x(i).toFixed(1)},${y(s.v).toFixed(1)}`).join(' ');
+  const last = series[series.length - 1], lx = x(series.length - 1), ly = y(last.v);
+  const fill = last.v >= dep ? 'var(--good)' : 'var(--bad)';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `
+    <polygon points="${x(0)},${y(dep)} ${pts} ${lx},${y(dep)}" fill="${fill}" opacity=".10"/>
+    <line x1="${pad.l}" x2="${W - pad.r}" y1="${y(dep)}" y2="${y(dep)}" stroke="var(--mute)" stroke-dasharray="4 5"/>
+    <text x="${pad.l}" y="${y(dep) - 8}" fill="var(--mute)" font-size="13">Départ : ${esc(eur0(dep))}</text>
+    <polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${series.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.v)}" r="${i === series.length - 1 ? 6 : 3.5}" fill="var(--blue)"><title>${esc(s.date)} : ${esc(eur(s.v))}</title></circle>`).join('')}
+    <text x="${lx}" y="${ly - 14}" text-anchor="end" fill="var(--ink)" font-size="15" font-weight="700">${esc(eur(last.v))}</text>
+    <text x="${pad.l}" y="${H - 6}" fill="var(--mute)" font-size="13">${esc(series[0].date)}</text>
+    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" fill="var(--mute)" font-size="13">${esc(last.date)}</text>`;
+}
+
+function renderLog() {
   $('log').innerHTML = EVENTS.slice().reverse().map((e) => {
     const a = ASSETS[e.a];
-    const what = e.type === 'depot' ? `<span class="act dep">Dépôt</span> ${esc(eur(e.eur))}`
-      : e.type === 'achat' ? `<span class="act buy">Achat</span> ${esc(a.name)} · ${esc(eur(e.eur))} à ${esc(num(e.price))} $`
-      : `<span class="act sell">Vente</span> ${esc(a.name)}${e.part < 1 ? ` (${Math.round(e.part * 100)} %)` : ''} · ${esc(eur(e.got))} récupérés à ${esc(num(e.price))} $`;
-    return `<div class="row"><span class="small">${esc(e.date)}</span><br>${what}<br><span class="small">${esc(e.why)}</span></div>`;
-  }).join('');
-  $('hist').innerHTML = SNAPS.map((s) => {
-    const r = replay(s.n);
-    const t = worth(r, s.prices);
-    return `<div><span>${esc(s.date)}</span><b class="${t >= r.dep ? 'pos' : 'neg'}">${esc(eur(t))}</b></div>`;
+    const what = e.type === 'depot' ? `<span class="tag dep">Dépôt</span><b>${esc(eur0(e.eur))}</b>`
+      : e.type === 'achat' ? `<span class="tag buy">Acheté</span><b>${esc(a.name)}</b> pour ${esc(eur0(e.eur))}`
+      : `<span class="tag sell">Vendu</span><b>${esc(a.name)}</b>${e.part < 1 ? ` (${Math.round(e.part * 100)} %)` : ''}, récupéré ${esc(eur(e.got))}`;
+    return `<div class="step"><div class="when">${esc(e.date)}</div><div>${what}<p>${esc(e.why)}</p></div></div>`;
   }).join('');
 }
 
 const last = SNAPS[SNAPS.length - 1];
 render(last.prices, `relevé du ${last.date}`);
+renderLog();
+$('note').textContent = last.note ?? '';
+$('noteWhen').textContent = `Mon avis · ${last.date}`;
+const ro = new ResizeObserver(drawChart);
+ro.observe($('chart'));
 
 // Bouton : derniers prix par une recherche web de Claude
 let sample = null;
 (async () => {
   sample = await window.claude?.use?.('sample').catch(() => null) ?? null;
   const web = sample ? await sample.limits?.().then((l) => l?.webSearch).catch(() => false) : false;
-  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai. Sinon, regarde le suivi jour par jour plus bas.'; }
+  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai.'; }
 })();
 $('refresh').addEventListener('click', async () => {
   if (!sample) return;
