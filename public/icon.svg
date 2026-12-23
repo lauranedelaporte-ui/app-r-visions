@@ -1,18 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b2ff"/><stop offset=".55" stop-color="#a78bf5"/><stop offset="1" stop-color="#f29ac4"/></linearGradient>
-<radialGradient id="glow" cx=".28" cy=".12" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fdeaf6"/></linearGradient>
-<linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f6e9ff"/></linearGradient>
-<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5b3fa8" flood-opacity=".28"/></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8466ff"/><stop offset=".55" stop-color="#b867e6"/><stop offset="1" stop-color="#ff74b0"/></linearGradient>
+<radialGradient id="glow" cx=".25" cy=".1" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffc93a"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#4a2a9a" flood-opacity=".3"/></filter>
 <clipPath id="c"><rect width="512" height="512" rx="115"/></clipPath>
 </defs>
 <g clip-path="url(#c)">
-<rect width="512" height="512" fill="url(#bg)"/>
-<rect width="512" height="512" fill="url(#glow)"/>
-<circle cx="256" cy="256" r="138" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="40"/>
+<rect width="512" height="512" fill="url(#bg)"/><rect width="512" height="512" fill="url(#glow)"/>
+<circle cx="256" cy="256" r="146" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="32"/>
 <g filter="url(#sh)">
-<path d="M256 118a138 138 0 1 1-119.5 69" fill="none" stroke="url(#ring)" stroke-width="40" stroke-linecap="round"/>
-<path d="M256 186c5 0 9 3 11 7l17 36 39 5c10 1 14 13 7 20l-29 27 8 39c2 10-9 17-17 12l-36-20-36 20c-8 5-19-2-17-12l8-39-29-27c-7-7-3-19 7-20l39-5 17-36c2-4 6-7 11-7z" fill="url(#star)"/>
-</g>
-</g></svg>
+<path d="M256 110a146 146 0 0 1 146 146" fill="none" stroke="#fff" stroke-width="32" stroke-linecap="round"/>
+<path transform="translate(256 260) scale(1.12) translate(-256 -262)" d="M256 186c5 0 9 3 11 7l17 36 39 5c10 1 14 13 7 20l-29 27 8 39c2 10-9 17-17 12l-36-20-36 20c-8 5-19-2-17-12l8-39-29-27c-7-7-3-19 7-20l39-5 17-36c2-4 6-7 11-7z" fill="url(#star)"/>
+</g></g></svg>
