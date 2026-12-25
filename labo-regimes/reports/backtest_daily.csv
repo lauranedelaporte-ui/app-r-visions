@@ -1,0 +1,6 @@
+,rendement_%,acheter_garder_%,max_drawdown_%,trades,trades_gagnants_%,temps_en_marché_%,occasions_sautées
+entraînement,-6.61,-17.95,-8.98,1.0,0.0,9.62,20.0
+test,7.42,-36.99,-7.13,2.0,100.0,6.8,14.0
+"test, frais doublés",6.79,-37.18,-7.27,2.0,100.0,6.8,14.0
+"test, walk-forward",-3.13,-36.99,-13.6,2.0,50.0,12.62,10.0
+"walk-forward, frais doublés",-3.73,-37.18,-14.01,2.0,50.0,12.62,10.0

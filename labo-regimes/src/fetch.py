@@ -22,7 +22,8 @@ MODES = {
 }
 
 
-def load_key() -> str:
+def load_key() -> str | None:
+    """Clé Demo facultative : sans clé, on passe par l'accès public (plus limité)."""
     key = os.environ.get("COINGECKO_DEMO_KEY")
     env = ROOT / ".env"
     if not key and env.exists():
@@ -30,14 +31,17 @@ def load_key() -> str:
             if line.strip().startswith("COINGECKO_DEMO_KEY="):
                 key = line.split("=", 1)[1].strip().strip('"').strip("'")
     if not key:
-        raise SystemExit("Clé absente : mets COINGECKO_DEMO_KEY=... dans le fichier .env")
-    return key
+        print("Pas de clé COINGECKO_DEMO_KEY : accès public sans clé (limites plus strictes).")
+    return key or None
 
 
-def get_json(url: str, params: dict, key: str, tries: int = 5) -> dict:
-    wait = 5.0
+def get_json(url: str, params: dict, key: str | None, tries: int = 6) -> dict:
+    wait = 15.0
+    headers = {"accept": "application/json"}
+    if key:
+        headers["x-cg-demo-api-key"] = key
     for attempt in range(1, tries + 1):
-        r = requests.get(url, params=params, headers={"x-cg-demo-api-key": key, "accept": "application/json"}, timeout=30)
+        r = requests.get(url, params=params, headers=headers, timeout=30)
         if r.status_code == 429:
             pause = float(r.headers.get("retry-after", wait))
             print(f"Limite de requêtes (429), pause {pause:.0f} s puis nouvel essai ({attempt}/{tries})")
