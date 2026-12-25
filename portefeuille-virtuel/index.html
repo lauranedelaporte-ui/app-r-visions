@@ -3,96 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon portefeuille virtuel</title>
-<meta name="claude:search" content="Portefeuille de trading virtuel de 1 000 € géré par Claude, expliqué simplement : combien il vaut, une courbe de sa valeur jour après jour, où est l’argent en une barre de couleurs, et chaque achat ou vente avec sa raison en une phrase. Mise en page sobre façon article de journal, blanc et bleu outremer. Aucun argent réel.">
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Mon espace trading</title>
+<meta name="claude:search" content="Espace de trading virtuel réuni en une page à onglets, style Apple en verre dépoli : portefeuille de 1 000 € fictifs géré par Claude, signaux d’actualité repérés et notés par Claude, et labo de recherche sur les régimes du Bitcoin. Aucun argent réel.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e4ea,#262838);--blue:light-dark(#1d2bd8,#8b94ff);--soft:light-dark(#f3f4fb,#161828);--good:light-dark(#137a46,#5ad08f);--bad:light-dark(#c0271b,#ff8a7a)}
+:root{color-scheme:light dark;
+--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.6));
+--glass:light-dark(rgba(255,255,255,.58),rgba(40,40,46,.52));--glass2:light-dark(rgba(255,255,255,.38),rgba(255,255,255,.06));
+--edge:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.10));--hair:light-dark(rgba(60,60,67,.12),rgba(255,255,255,.09));
+--blue:light-dark(#0071e3,#2997ff);--good:light-dark(#1f9d55,#30d158);--bad:light-dark(#e0352b,#ff6961);--warn:light-dark(#b26a00,#ffb340);
+--bg1:light-dark(#eef1f8,#0b0b10);--shadow:light-dark(0 10px 40px rgba(30,40,80,.08),0 10px 40px rgba(0,0,0,.35))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
-.in{max-width:860px;margin:0 auto}
-h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;margin:0}
-h1{font-size:clamp(32px,6vw,50px)}
-h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
-.lead{font-size:18px;color:var(--mute);margin:10px 0 0}
-.pill{display:inline-block;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:var(--soft);color:var(--blue);margin-bottom:14px}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 8px}
-.fig{padding:14px 16px;border-radius:12px;background:var(--soft)}
+html{background:var(--bg1)}
+body{margin:0;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;overflow-x:clip;min-height:100vh}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;border-radius:50%;filter:blur(70px);opacity:light-dark(.55,.28)}
+.sky i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:-12vw;background:#a7c7ff}
+.sky i:nth-child(2){width:40vw;height:40vw;right:-8vw;top:10vh;background:#ffc9e3}
+.sky i:nth-child(3){width:50vw;height:50vw;left:25vw;bottom:-25vw;background:#c9f0e1}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(4vw,16px)}
+nav{position:sticky;top:0;z-index:5;padding:12px 0;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);background:light-dark(rgba(238,241,248,.55),rgba(11,11,16,.55));border-bottom:.5px solid var(--hair)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:600;font-size:15px}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
+.seg button{all:unset;cursor:pointer;font-size:14px;font-weight:500;padding:7px 16px;border-radius:8px;color:var(--ink);min-height:30px;display:inline-flex;align-items:center}
+.seg button[aria-selected=true]{background:light-dark(#fff,rgba(99,99,102,.7));box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+main{padding:28px 0 60px}
+.pane[hidden]{display:none}
+.eyebrow{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 6px}
+h1{font-size:clamp(34px,6vw,56px);font-weight:600;letter-spacing:-.035em;line-height:1.04;margin:0}
+h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+.lead{font-size:19px;color:var(--mute);margin:10px 0 0;font-weight:400}
+.card{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:.5px solid var(--edge);border-radius:24px;box-shadow:var(--shadow);padding:clamp(18px,3vw,28px);margin-top:16px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.fig{background:var(--glass2);border:.5px solid var(--edge);border-radius:18px;padding:14px 16px}
 .fig span{display:block;font-size:13px;color:var(--mute)}
-.fig b{font:500 clamp(24px,5vw,34px)/1.1 Spectral,Georgia,serif;font-variant-numeric:tabular-nums}
+.fig b{display:block;font-size:clamp(24px,4.6vw,34px);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
 .pos{color:var(--good)}.neg{color:var(--bad)}
-#chart{display:block;width:100%;height:230px;margin-top:10px}
-.note{margin-top:18px;padding:16px 18px;border-left:4px solid var(--blue);background:var(--soft);border-radius:0 12px 12px 0}
-.note small{display:block;color:var(--mute);font-size:13px}
-.stackbar{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:16px 0 4px}
-.stackbar i{display:block;height:100%}
-.row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
-.dot{width:12px;height:12px;border-radius:4px;align-self:center}
-.row b{font-size:17px}
-.row .val{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+#chart{display:block;width:100%;height:220px;margin-top:6px}
+.quote{font-size:17px;line-height:1.5;margin:0}
+.quote small{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.small{font-size:14px;color:var(--mute);margin:2px 0 0}
+.stackbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:18px 0 6px;gap:2px}
+.stackbar i{display:block;height:100%;border-radius:99px}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:14px 0;border-bottom:.5px solid var(--hair)}
+.row:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;align-self:center}
+.row b{font-weight:500;font-size:16px}
+.row .val{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .row .sub{grid-column:2/-1;font-size:14px;color:var(--mute)}
-.alt{background:var(--soft)}
-.step{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
-.step .when{font-size:13px;color:var(--mute);padding-top:3px}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:6px;margin-right:6px}
-.tag.buy{background:light-dark(#e1f3e9,#14301f);color:var(--good)}
-.tag.sell{background:light-dark(#fbe4e1,#3a1714);color:var(--bad)}
-.tag.dep{background:light-dark(#e4e6fc,#1d2140);color:var(--blue)}
+.step{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;padding:14px 0;border-bottom:.5px solid var(--hair)}
+.step:last-child{border-bottom:0}
+.when{font-size:13px;color:var(--mute);padding-top:2px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.t-buy{background:light-dark(rgba(31,157,85,.12),rgba(48,209,88,.16));color:var(--good)}
+.t-sell{background:light-dark(rgba(224,53,43,.10),rgba(255,105,97,.16));color:var(--bad)}
+.t-dep,.t-info{background:light-dark(rgba(0,113,227,.10),rgba(41,151,255,.16));color:var(--blue)}
+.t-wait{background:light-dark(rgba(178,106,0,.10),rgba(255,179,64,.16));color:var(--warn)}
 .step p{margin:4px 0 0;color:var(--mute);font-size:15px}
-.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin-top:16px}
-.rule{padding:16px;border-radius:12px;background:var(--soft)}
-.rule b{display:block;font:500 26px/1.1 Spectral,Georgia,serif;color:var(--blue);margin-bottom:4px}
-button{font:600 15px Inter,system-ui,sans-serif;border-radius:10px;border:0;background:var(--blue);color:light-dark(#fff,#0d0e18);padding:11px 18px;min-height:44px;cursor:pointer;margin-top:18px}
-button:disabled{opacity:.55;cursor:wait}
-button:focus-visible{outline:3px solid color-mix(in oklab,var(--blue) 40%,transparent);outline-offset:2px}
-.small{font-size:13px;color:var(--mute)}
-@media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .fig:first-child{grid-column:1/-1}.step{grid-template-columns:minmax(0,1fr)}}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:14px}
+.rule{background:var(--glass2);border:.5px solid var(--edge);border-radius:18px;padding:16px;font-size:15px}
+.rule b{display:block;font-size:26px;font-weight:300;letter-spacing:-.03em;color:var(--blue);margin-bottom:2px}
+button.btn{font:500 15px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;border:0;border-radius:99px;background:var(--blue);color:#fff;padding:10px 20px;min-height:44px;cursor:pointer;margin-top:16px}
+button.btn:disabled{opacity:.45;cursor:default}
+button.btn:focus-visible{outline:3px solid color-mix(in oklab,var(--blue) 40%,transparent);outline-offset:2px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.sig{padding:14px 0;border-bottom:.5px solid var(--hair)}
+.sig:last-child{border-bottom:0}
+.sig .t{font-weight:500}
+.reg{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.regdot{width:54px;height:54px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 .5px var(--edge)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:10px}
+th,td{text-align:right;padding:10px 6px;border-bottom:.5px solid var(--hair)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:13px}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
+@media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .fig:first-child{grid-column:1/-1}.step{grid-template-columns:minmax(0,1fr)}.seg button{padding:7px 12px}}
+@media(prefers-reduced-transparency:reduce){.card,nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:light-dark(#fff,#1c1c1e)}}
 </style>
 </head>
 <body>
-<section class="band"><div class="in">
-  <span class="pill">Argent virtuel · aucun ordre réel</span>
-  <h1 id="title">Mon portefeuille virtuel</h1>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<nav><div class="wrap">
+  <span class="brand">Mon espace trading</span>
+  <div class="seg" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-pf" aria-controls="pf" aria-selected="true">Portefeuille</button>
+    <button role="tab" id="tab-sg" aria-controls="sg" aria-selected="false">Signaux</button>
+    <button role="tab" id="tab-lb" aria-controls="lb" aria-selected="false">Labo</button>
+  </div>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ PORTEFEUILLE ============ -->
+<section class="pane" id="pf" role="tabpanel" aria-labelledby="tab-pf">
+  <p class="eyebrow">Argent virtuel · aucun ordre réel</p>
+  <h1 id="title">Mon portefeuille</h1>
   <p class="lead" id="lead"></p>
   <div class="figs">
     <div class="fig"><span>Il vaut</span><b id="fTotal"></b></div>
     <div class="fig"><span>Gagné ou perdu</span><b id="fDelta"></b></div>
     <div class="fig"><span>Gardé de côté</span><b id="fCash"></b></div>
   </div>
-  <svg id="chart" role="img" aria-label="Valeur du portefeuille à chaque relevé"></svg>
-  <div class="note"><small id="noteWhen"></small><span id="note"></span></div>
-</div></section>
 
-<section class="band"><div class="in">
-  <h2>Où est l’argent</h2>
-  <p class="small">Chaque couleur, c’est une partie de l’argent. Le gris est gardé de côté, prêt pour une bonne occasion.</p>
-  <div class="stackbar" id="bar" role="img"></div>
-  <div id="lines"></div>
-  <button id="refresh" type="button">Voir les prix maintenant</button>
-  <p class="small" id="status">Le bouton demande à Claude de chercher les derniers prix sur le web.</p>
-</div></section>
-
-<section class="band alt"><div class="in">
-  <h2>Ce que j’ai fait</h2>
-  <p class="small">Du plus récent au plus ancien, avec la raison en une phrase.</p>
-  <div id="log"></div>
-</div></section>
-
-<section class="band"><div class="in">
-  <h2>Mes règles</h2>
-  <p class="small">Je regarde le marché 3 fois par jour en semaine : 10 h 47, 15 h 47 et 21 h 47.</p>
-  <div class="rules">
-    <div class="rule"><b>−5 %</b>Si une ligne perd 5 % depuis l’achat, je la vends pour limiter la perte.</div>
-    <div class="rule"><b>+8 %</b>Si une ligne gagne 8 %, j’en vends la moitié pour mettre le gain à l’abri.</div>
-    <div class="rule"><b>10 %</b>Je garde toujours au moins 10 % de côté.</div>
-    <div class="rule"><b>40 %</b>Jamais plus de 40 % dans une seule chose au moment d’acheter.</div>
-    <div class="rule"><b>2</b>Deux opérations maximum à chaque fois, et seulement sur de grands actifs très échangés.</div>
-    <div class="rule"><b>2 sources</b>J’agis seulement sur une info confirmée par plusieurs sources.</div>
+  <div class="card">
+    <svg id="chart" role="img" aria-label="Valeur du portefeuille à chaque relevé"></svg>
+    <p class="quote"><small id="noteWhen"></small><span id="note"></span></p>
   </div>
-  <p class="small" style="margin-top:18px">Pour être honnête : rien ne prouve encore que ces règles font mieux que de ne rien toucher. Frais comptés : 0,15 % à chaque achat et vente. Le taux euro/dollar est ignoré pour rester simple. Tu veux ajouter de l’argent virtuel ? Dis-le-moi dans la conversation.</p>
-</div></section>
+
+  <div class="card">
+    <h2>Où est l’argent</h2>
+    <p class="small">Chaque couleur, c’est une partie de l’argent. Le gris est gardé de côté.</p>
+    <div class="stackbar" id="bar" role="img"></div>
+    <div id="lines"></div>
+    <button class="btn" id="refresh" type="button">Voir les prix maintenant</button>
+    <p class="small" id="status">Claude cherche les derniers prix sur le web.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ce que j’ai fait</h2>
+    <p class="small">Du plus récent au plus ancien, avec la raison.</p>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>Mes règles</h2>
+    <p class="small">Je regarde le marché 3 fois par jour en semaine : 10 h 47, 15 h 47 et 21 h 47.</p>
+    <div class="rules">
+      <div class="rule"><b>−5 %</b>Une ligne perd 5 % depuis l’achat : je la vends.</div>
+      <div class="rule"><b>+8 %</b>Une ligne gagne 8 % : j’en vends la moitié.</div>
+      <div class="rule"><b>10 %</b>Toujours au moins 10 % de côté.</div>
+      <div class="rule"><b>40 %</b>Jamais plus de 40 % dans une seule chose.</div>
+      <div class="rule"><b>2</b>Deux opérations maximum à chaque fois.</div>
+      <div class="rule"><b>2 sources</b>J’agis seulement sur une info confirmée.</div>
+    </div>
+    <p class="small" style="margin-top:14px">Rien ne prouve encore que ces règles font mieux que de ne rien toucher. Frais comptés : 0,15 % par achat et par vente. Taux euro/dollar ignoré.</p>
+  </div>
+</section>
+
+<!-- ============ SIGNAUX ============ -->
+<section class="pane" id="sg" role="tabpanel" aria-labelledby="tab-sg" hidden>
+  <p class="eyebrow">Repérés par Claude à chaque relevé</p>
+  <h1>Signaux d’actualité</h1>
+  <p class="lead">Les infos qui peuvent faire bouger mes placements. Je n’agis que si plusieurs sources sérieuses disent la même chose.</p>
+
+  <div class="card">
+    <h2>Dernières infos</h2>
+    <p class="small" id="sgWhen"></p>
+    <div id="signals"></div>
+  </div>
+
+  <div class="card">
+    <h2>Chercher maintenant</h2>
+    <p class="small">Claude fait une recherche web tout de suite. Les résultats s’affichent ici, ils ne sont pas gardés.</p>
+    <button class="btn" id="collect" type="button">Chercher les nouvelles infos</button>
+    <p class="small" id="collectStatus"></p>
+    <div id="live"></div>
+  </div>
+</section>
+
+<!-- ============ LABO ============ -->
+<section class="pane" id="lb" role="tabpanel" aria-labelledby="tab-lb" hidden>
+  <p class="eyebrow">Recherche · paper trading fictif</p>
+  <h1>Labo des régimes</h1>
+  <p class="lead">Un modèle classe le Bitcoin en 4 humeurs : monte, baisse, stagne, explose. Il investit (en faux) seulement quand c’est « monte » et qu’il en est sûr à 80 %.</p>
+
+  <div class="card">
+    <h2>Maintenant</h2>
+    <div class="reg">
+      <div class="regdot" id="regDot"></div>
+      <div><b id="regName" style="font-size:24px;font-weight:500"></b><p class="small" id="regTxt"></p></div>
+    </div>
+    <div class="figs">
+      <div class="fig"><span>Bitcoin</span><b id="lbPrice"></b></div>
+      <div class="fig"><span>Sûr à</span><b id="lbProb"></b></div>
+      <div class="fig"><span>Valeur fictive</span><b id="lbVal"></b></div>
+    </div>
+    <p class="small" id="lbWhen" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card">
+    <h2>Le test sur le passé</h2>
+    <p class="small">Frais et écart de prix comptés. Comparé à « acheter et garder ».</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Période testée</th><th>Le modèle</th><th>Acheter et garder</th><th>Trades</th></tr></thead>
+      <tbody id="bt"></tbody>
+    </table></div>
+    <p class="quote" style="margin-top:14px"><small>Mon avis honnête</small>Le modèle « gagne » surtout parce que le Bitcoin a chuté et qu’il restait dehors. Avec 0 à 2 trades, rien n’est prouvé. Il faut 30 jours de paper trading avant d’en penser quoi que ce soit.</p>
+  </div>
+</section>
+
+<footer>Tout est virtuel. Aucun ordre réel, aucune plateforme de trading connectée. La décision finale t’appartient.</footer>
+</main>
 
 <script type="module">
 {
@@ -100,15 +205,30 @@ const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FEE = 0.0015;
 
+// ---------- Onglets ----------
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function show(id) {
+  for (const t of tabs) { const on = t.getAttribute('aria-controls') === id; t.setAttribute('aria-selected', on); $(t.getAttribute('aria-controls')).hidden = !on; }
+  scrollTo(0, 0);
+  if (id === 'pf') drawChart();
+}
+tabs.forEach((t) => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))));
+document.querySelector('[role=tablist]').addEventListener('keydown', (e) => {
+  const i = tabs.indexOf(document.activeElement); if (i < 0 || !/Arrow(Left|Right)/.test(e.key)) return;
+  const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click();
+});
+
+// ---------- Portefeuille ----------
 const ASSETS = {
-  sp: { name: 'S&P 500', what: 'les 500 plus grandes entreprises américaines', color: '#1d2bd8', q: "l'indice S&P 500" },
-  btc: { name: 'Bitcoin', what: 'la plus grande cryptomonnaie', color: '#e8861a', q: 'le Bitcoin' },
-  gold: { name: 'Or', what: 'valeur refuge', color: '#c9a227', q: "l'once d'or" },
-  nvda: { name: 'Nvidia', what: 'puces pour l’intelligence artificielle', color: '#2f9e6a', q: "l'action Nvidia (NVDA)" },
+  sp: { name: 'S&P 500', what: 'les 500 plus grandes entreprises américaines', color: '#0071e3', q: "l'indice S&P 500" },
+  btc: { name: 'Bitcoin', what: 'la plus grande cryptomonnaie', color: '#ff9f0a', q: 'le Bitcoin' },
+  gold: { name: 'Or', what: 'valeur refuge', color: '#d4b106', q: "l'once d'or" },
+  nvda: { name: 'Nvidia', what: 'puces pour l’intelligence artificielle', color: '#30b46c', q: "l'action Nvidia (NVDA)" },
 };
 const KEYS = Object.keys(ASSETS);
 
 // Journal : dépôts, achats, ventes (dans l'ordre). vente : part = fraction de la ligne vendue.
+// Relevés : n = nombre de lignes du journal déjà appliquées ; note = mon avis à ce moment-là
 const EVENTS = [
   { date: 'Dim. 20 déc.', type: 'depot', eur: 1000, why: 'Départ avec 1 000 € virtuels.' },
   { date: 'Dim. 20 déc.', type: 'achat', a: 'sp', eur: 400, price: 7301.33, why: 'La base : solide et bien répartie.' },
@@ -119,7 +239,6 @@ const EVENTS = [
   { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'gold', part: 1, price: 3596.15, why: 'Les taux d’intérêt américains montent, ce qui fait baisser l’or. Je préfère garder cet argent de côté.' },
 ];
 
-// Relevés : n = nombre de lignes du journal déjà appliquées ; note = mon avis à ce moment-là
 const SNAPS = [
   { date: 'Dim. 20 déc.', n: 5, prices: { sp: 7301.33, btc: 47175, gold: 3668.61, nvda: 141.22 }, note: 'Premier placement : 1 000 € répartis sur 4 choses.' },
   { date: 'Lun. 21 déc.', n: 5, prices: { sp: 7349.16, btc: 44762, gold: 3618, nvda: 141.47 }, note: 'La Bourse monte, le Bitcoin et l’or baissent.' },
@@ -135,29 +254,19 @@ const SNAPS = [
   { date: 'Ven. 25 déc., 15 h 50', n: 7, prices: { sp: 7430.93, btc: 50342, gold: 3596.15, nvda: 140.81 }, note: 'Le Bitcoin repasse les 50 000 $ (+6,7 % depuis l’achat). S’il atteint 50 950 $ (+8 %), j’en vends la moitié pour sécuriser le gain.' },
 ];
 
+
 const eur = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const eur0 = (x) => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const pct = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`;
 const num = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
-// Rejoue le journal : liquide + positions (unités, montant investi, dernier prix d'achat)
 function replay(n = EVENTS.length) {
   const st = { cash: 0, dep: 0, pos: {} };
   for (const e of EVENTS.slice(0, n)) {
     if (e.type === 'depot') { st.cash += e.eur; st.dep += e.eur; continue; }
     const p = (st.pos[e.a] ??= { units: 0, cost: 0, buy: 0 });
-    if (e.type === 'achat') {
-      st.cash -= e.eur;
-      p.units += (e.eur * (1 - FEE)) / e.price;
-      p.cost += e.eur;
-      p.buy = e.price;
-    } else {
-      const u = p.units * e.part;
-      e.got = u * e.price * (1 - FEE);
-      st.cash += e.got;
-      p.cost *= 1 - e.part;
-      p.units -= u;
-    }
+    if (e.type === 'achat') { st.cash -= e.eur; p.units += (e.eur * (1 - FEE)) / e.price; p.cost += e.eur; p.buy = e.price; }
+    else { const u = p.units * e.part; e.got = u * e.price * (1 - FEE); st.cash += e.got; p.cost *= 1 - e.part; p.units -= u; }
   }
   for (const k of Object.keys(st.pos)) if (st.pos[k].units < 1e-12) delete st.pos[k];
   return st;
@@ -177,56 +286,46 @@ function render(prices, when) {
   $('fDelta').className = d >= 0 ? 'pos' : 'neg';
   $('fCash').textContent = eur0(st.cash);
   const share = (v) => (v / total) * 100;
-  const parts = [...vals.map(({ k, v }) => ({ c: ASSETS[k].color, v, n: ASSETS[k].name })), { c: '#9a9db0', v: st.cash, n: 'De côté' }];
+  const parts = [...vals.map(({ k, v }) => ({ c: ASSETS[k].color, v, n: ASSETS[k].name })), { c: '#aeaeb2', v: st.cash, n: 'De côté' }];
   $('bar').innerHTML = parts.map((x) => `<i style="width:${share(x.v).toFixed(2)}%;background:${x.c}" title="${esc(x.n)}"></i>`).join('');
   $('bar').setAttribute('aria-label', parts.map((x) => `${x.n} ${Math.round(share(x.v))} %`).join(', '));
   $('lines').innerHTML = vals.map(({ k, p, v }) => {
-    const a = ASSETS[k];
-    const ch = v / p.cost - 1;
-    return `<div class="row">
-      <i class="dot" style="background:${a.color}"></i>
-      <b>${esc(a.name)}</b>
-      <div class="val">${esc(eur(v))}</div>
+    const a = ASSETS[k], ch = v / p.cost - 1;
+    return `<div class="row"><i class="dot" style="background:${a.color}"></i><b>${esc(a.name)}</b><div class="val">${esc(eur(v))}</div>
       <div class="sub">${esc(a.what)} · ${Math.round(share(v))} % · <span class="${ch >= 0 ? 'pos' : 'neg'}">${esc(pct(ch))} depuis l’achat</span></div>
-      <div class="sub">Acheté à ${esc(num(p.buy))} $, maintenant ${esc(num(prices[k]))} $. Je vends s’il passe sous ${esc(num(p.buy * 0.95))} $.</div>
-    </div>`;
-  }).join('') + `<div class="row">
-      <i class="dot" style="background:#9a9db0"></i>
-      <b>De côté</b>
-      <div class="val">${esc(eur(st.cash))}</div>
-      <div class="sub">${Math.round(share(st.cash))} % · en attente d’une bonne occasion</div>
-    </div>`;
+      <div class="sub">Acheté à ${esc(num(p.buy))} $, maintenant ${esc(num(prices[k]))} $. Je vends s’il passe sous ${esc(num(p.buy * 0.95))} $.</div></div>`;
+  }).join('') + `<div class="row"><i class="dot" style="background:#aeaeb2"></i><b>De côté</b><div class="val">${esc(eur(st.cash))}</div>
+      <div class="sub">${Math.round(share(st.cash))} % · en attente d’une bonne occasion</div></div>`;
 }
 
 function drawChart() {
   const svg = $('chart');
-  const W = svg.clientWidth || 600, H = svg.clientHeight || 230;
-  const pad = { l: 8, r: 8, t: 30, b: 30 };
+  if (!svg.clientWidth) return;
+  const W = svg.clientWidth, H = svg.clientHeight || 220, pad = { l: 4, r: 4, t: 30, b: 28 };
   const vs = series.map((s) => s.v), dep = series[series.length - 1].dep;
   const lo = Math.min(dep, ...vs), hi = Math.max(dep, ...vs), span = Math.max(hi - lo, 10);
   const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(series.length - 1, 1);
   const y = (v) => pad.t + ((hi + span * 0.15 - v) * (H - pad.t - pad.b)) / (span * 1.3);
   const pts = series.map((s, i) => `${x(i).toFixed(1)},${y(s.v).toFixed(1)}`).join(' ');
   const last = series[series.length - 1], lx = x(series.length - 1), ly = y(last.v);
-  const fill = last.v >= dep ? 'var(--good)' : 'var(--bad)';
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `
-    <polygon points="${x(0)},${y(dep)} ${pts} ${lx},${y(dep)}" fill="${fill}" opacity=".10"/>
-    <line x1="${pad.l}" x2="${W - pad.r}" y1="${y(dep)}" y2="${y(dep)}" stroke="var(--mute)" stroke-dasharray="4 5"/>
-    <text x="${pad.l}" y="${y(dep) - 8}" fill="var(--mute)" font-size="13">Départ : ${esc(eur0(dep))}</text>
-    <polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    ${series.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.v)}" r="${i === series.length - 1 ? 6 : 3.5}" fill="var(--blue)"><title>${esc(s.date)} : ${esc(eur(s.v))}</title></circle>`).join('')}
-    <text x="${lx}" y="${ly - 14}" text-anchor="end" fill="var(--ink)" font-size="15" font-weight="700">${esc(eur(last.v))}</text>
-    <text x="${pad.l}" y="${H - 6}" fill="var(--mute)" font-size="13">${esc(series[0].date)}</text>
-    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" fill="var(--mute)" font-size="13">${esc(last.date)}</text>`;
+  svg.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".22"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="${x(0)},${H - pad.b} ${pts} ${lx},${H - pad.b}" fill="url(#g)"/>
+    <line x1="${pad.l}" x2="${W - pad.r}" y1="${y(dep)}" y2="${y(dep)}" stroke="var(--mute)" stroke-width=".8" stroke-dasharray="3 5"/>
+    <text x="${pad.l}" y="${y(dep) - 7}" fill="var(--mute)" font-size="12">Départ : ${esc(eur0(dep))}</text>
+    <polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${series.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.v)}" r="${i === series.length - 1 ? 5 : 2.5}" fill="var(--blue)"${i === series.length - 1 ? ' stroke="#fff" stroke-width="2"' : ''}><title>${esc(s.date)} : ${esc(eur(s.v))}</title></circle>`).join('')}
+    <text x="${lx - 4}" y="${ly - 12}" text-anchor="end" fill="var(--ink)" font-size="14" font-weight="600">${esc(eur(last.v))}</text>
+    <text x="${pad.l}" y="${H - 6}" fill="var(--mute)" font-size="12">${esc(series[0].date)}</text>
+    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" fill="var(--mute)" font-size="12">${esc(last.date)}</text>`;
 }
 
 function renderLog() {
   $('log').innerHTML = EVENTS.slice().reverse().map((e) => {
     const a = ASSETS[e.a];
-    const what = e.type === 'depot' ? `<span class="tag dep">Dépôt</span><b>${esc(eur0(e.eur))}</b>`
-      : e.type === 'achat' ? `<span class="tag buy">Acheté</span><b>${esc(a.name)}</b> pour ${esc(eur0(e.eur))}`
-      : `<span class="tag sell">Vendu</span><b>${esc(a.name)}</b>${e.part < 1 ? ` (${Math.round(e.part * 100)} %)` : ''}, récupéré ${esc(eur(e.got))}`;
+    const what = e.type === 'depot' ? `<span class="tag t-dep">Dépôt</span><b>${esc(eur0(e.eur))}</b>`
+      : e.type === 'achat' ? `<span class="tag t-buy">Acheté</span><b>${esc(a.name)}</b> pour ${esc(eur0(e.eur))}`
+      : `<span class="tag t-sell">Vendu</span><b>${esc(a.name)}</b>${e.part < 1 ? ` (${Math.round(e.part * 100)} %)` : ''}, récupéré ${esc(eur(e.got))}`;
     return `<div class="step"><div class="when">${esc(e.date)}</div><div>${what}<p>${esc(e.why)}</p></div></div>`;
   }).join('');
 }
@@ -236,16 +335,67 @@ render(last.prices, `relevé du ${last.date}`);
 renderLog();
 $('note').textContent = last.note ?? '';
 $('noteWhen').textContent = `Mon avis · ${last.date}`;
-const ro = new ResizeObserver(drawChart);
-ro.observe($('chart'));
+new ResizeObserver(drawChart).observe($('chart'));
 
-// Bouton : derniers prix par une recherche web de Claude
+// ---------- Signaux (repérés par Claude à chaque relevé) ----------
+// dir : up | down | neutral · n : nombre de sources sérieuses qui le disent
+const SIGNALS_AT = 'Ven. 25 déc., 21 h 50';
+const SIGNALS = [
+  { asset: 'Bitcoin', dir: 'up', n: 3, title: 'Le Bitcoin repasse les 50 000 $ le jour de Noël', why: 'Des parieurs à la baisse ont été forcés de racheter (343 M$). Mais la peur reste très forte (indice 13 sur 100).', src: [['CryptoTimes', 'https://www.cryptotimes.io/2026/12/25/bitcoin-price-today-btc-retakes-50k-on-christmas-day-wiping-out-343m-in-bearish-bets/'], ['Cryptoticker', 'https://cryptoticker.io/en/crypto-market-december-25-2026/']] },
+  { asset: 'Bitcoin', dir: 'neutral', n: 2, title: 'Grosse échéance d’options sur le Bitcoin (environ 9 milliards $)', why: 'Ce genre d’échéance rend souvent le prix agité, sans sens prévisible.', src: [['Bitcoin Foundation', 'https://bitcoinfoundation.org/news/analysis/bitcoins-christmas-comeback-50-000-within-reach-as-9-5-billion-options-expiry-looms/']] },
+  { asset: 'S&P 500', dir: 'up', n: 2, title: 'Wall Street finit la semaine en hausse (+1,8 %)', why: 'Plus haut depuis trois semaines, juste avant la période habituellement calme et positive de fin d’année.', src: [['KuCoin', 'https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall'], ['Schwab', 'https://www.schwab.com/learn/story/stock-market-update-open']] },
+  { asset: 'Nvidia', dir: 'neutral', n: 2, title: 'Nvidia : bonne et mauvaise nouvelle en même temps', why: 'Un très gros client annoncé (SpaceX), mais de nouvelles règles américaines sur l’export de puces. Les sources ne disent pas la même chose.', src: [['Investing.com', 'https://in.investing.com/news/stock-market-news/why-is-nvidia-stock-gaining-today-93CH-5773048'], ['KuCoin', 'https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall']] },
+  { asset: 'Or', dir: 'up', n: 1, title: 'L’or remonte d’environ 1 %', why: 'Une seule source chiffrée pour l’instant : je ne rachète pas.', src: [['Benzinga', 'https://www.benzinga.com/markets/market-summary/26/12/64416073/stock-market-today-bitcoin-rare-earth-hot-inflation']] },
+];
+function verdict(s) {
+  if (s.dir === 'neutral') return ['t-wait', 'Sens pas clair : je ne fais rien'];
+  if (s.n < 2) return ['t-wait', 'Une seule source : j’attends'];
+  return ['t-info', `Confirmé · plutôt ${s.dir === 'up' ? 'hausse' : 'baisse'}`];
+}
+$('sgWhen').textContent = `Relevé du ${SIGNALS_AT}`;
+$('signals').innerHTML = SIGNALS.map((s) => {
+  const [c, l] = verdict(s);
+  return `<div class="sig"><span class="tag ${c}">${esc(l)}</span><span class="small">${esc(s.asset)}</span>
+    <div class="t" style="margin-top:6px">${esc(s.title)}</div><p class="small">${esc(s.why)}</p>
+    <p class="small">Sources : ${s.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}</p></div>`;
+}).join('');
+
+// ---------- Labo (journal fictif du modèle) ----------
+const LABO = { date: 'Ven. 25 déc., 21 h 53', price: 49388.94, regime: 'explose', prob: 0.992, decision: 'Rien : je reste dehors', value: 1000 };
+const BACKTEST = [
+  ['Heure par heure, 27 derniers jours', 0.0, -16.9, 0],
+  ['Jour par jour, 101 derniers jours', 7.4, -37.0, 2],
+  ['Jour par jour, réentraîné tous les 30 jours', -3.1, -37.0, 2],
+];
+const REG = {
+  monte: ['#30b46c', 'Le prix monte calmement. C’est le seul cas où le modèle investit.'],
+  baisse: ['#ff453a', 'Le prix baisse. Le modèle reste dehors.'],
+  stagne: ['#aeaeb2', 'Le prix fait du surplace. Le modèle reste dehors.'],
+  explose: ['#ff9f0a', 'Le prix bouge fort dans tous les sens. Trop risqué : le modèle reste dehors.'],
+};
+$('regDot').style.background = `radial-gradient(circle at 35% 30%, #fff8, ${REG[LABO.regime][0]})`;
+$('regName').textContent = LABO.regime[0].toUpperCase() + LABO.regime.slice(1);
+$('regTxt').textContent = REG[LABO.regime][1];
+$('lbPrice').textContent = `${num(Math.round(LABO.price))} $`;
+$('lbProb').textContent = `${Math.round(LABO.prob * 100)} %`;
+$('lbVal').textContent = num(LABO.value);
+$('lbWhen').textContent = `Dernier relevé : ${LABO.date} · décision : ${LABO.decision}. Départ fictif : 1 000.`;
+const sg = (v) => `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1).replace('.', ',')} %</span>`;
+$('bt').innerHTML = BACKTEST.map(([n, m, b, t]) => `<tr><td>${esc(n)}</td><td>${sg(m)}</td><td>${sg(b)}</td><td>${t}</td></tr>`).join('');
+
+// ---------- Recherche web (prix et infos) ----------
 let sample = null;
 (async () => {
   sample = await window.claude?.use?.('sample').catch(() => null) ?? null;
   const web = sample ? await sample.limits?.().then((l) => l?.webSearch).catch(() => false) : false;
-  if (!web) { $('refresh').disabled = true; $('status').textContent = 'Le bouton marche seulement dans claude.ai.'; }
+  if (!web) {
+    sample = null;
+    for (const [b, s] of [['refresh', 'status'], ['collect', 'collectStatus']]) { $(b).disabled = true; $(s).textContent = 'Ce bouton marche seulement dans claude.ai.'; }
+  }
 })();
+const errMsg = (e) => e?.code === 'not_granted' ? 'Autorise la recherche puis réessaie.' : e?.code === 'rate_limited' ? 'Limite d’utilisation atteinte : réessaie plus tard.' : 'Rien de fiable trouvé pour le moment. Réessaie un peu plus tard.';
+const srcLinks = (r) => (r.sources ?? []).filter((s) => /^https?:\/\//.test(s.url)).slice(0, 4).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>`).join(', ');
+
 $('refresh').addEventListener('click', async () => {
   if (!sample) return;
   $('refresh').disabled = true;
@@ -257,17 +407,34 @@ $('refresh').addEventListener('click', async () => {
     const arr = (d?.prices ?? []).map(Number);
     if (arr.length !== KEYS.length || arr.some((p) => !(p > 0))) throw new Error('incomplet');
     const prices = Object.fromEntries(KEYS.map((k, i) => [k, arr[i]]));
-    // garde-fou : un prix qui bouge de plus de 30 % depuis le dernier relevé est sûrement une erreur
     if (KEYS.some((k) => Math.abs(prices[k] / last.prices[k] - 1) > 0.3)) throw new Error('douteux');
     render(prices, `prix trouvés ${d.time ? `(${String(d.time)})` : 'à l’instant'}`);
-    const src = (r.sources ?? []).filter((s) => /^https?:\/\//.test(s.url)).slice(0, 4);
-    $('status').innerHTML = `Prix trouvés par recherche web, à vérifier.${src.length ? ' Sources : ' + src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>`).join(', ') : ''}`;
-  } catch (e) {
-    $('status').textContent = e?.code === 'not_granted' ? 'Autorise la recherche puis réessaie.' : e?.code === 'rate_limited' ? 'Limite d’utilisation atteinte : réessaie plus tard.' : 'Prix introuvables ou douteux pour le moment. Réessaie un peu plus tard.';
-  } finally {
-    $('refresh').disabled = false;
-  }
+    const l = srcLinks(r);
+    $('status').innerHTML = `Prix trouvés par recherche web, à vérifier.${l ? ' Sources : ' + l : ''}`;
+  } catch (e) { $('status').textContent = errMsg(e); }
+  finally { $('refresh').disabled = false; }
 });
+
+$('collect').addEventListener('click', async () => {
+  if (!sample) return;
+  $('collect').disabled = true;
+  $('collectStatus').textContent = 'Recherche en cours… (30 à 60 secondes)';
+  try {
+    const r = await sample(`Nous sommes le ${new Date().toLocaleString('fr-FR')} (heure de Paris). Cherche les actualités des dernières heures qui peuvent faire bouger : S&P 500, Bitcoin, or, Nvidia. N'invente rien, maximum 5 infos. Réponds UNIQUEMENT avec ce JSON : {"items":[{"asset":"…","title":"titre court en français","why":"une phrase simple","dir":"up | down | neutral","n":nombre de médias sérieux différents qui le disent,"url":"https://…","source":"nom du média"}]}`, { webSearch: true });
+    const m = r.text.match(/\{[\s\S]*\}/);
+    const items = (m ? JSON.parse(m[0]).items ?? [] : []).filter((s) => s?.title);
+    if (!items.length) throw new Error('vide');
+    $('live').innerHTML = items.map((s) => {
+      const [c, l] = verdict({ dir: s.dir, n: +s.n || 1 });
+      const link = /^https:\/\//.test(s.url ?? '') ? `<p class="small">Source : <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.source || 'lien')}</a></p>` : '';
+      return `<div class="sig"><span class="tag ${c}">${esc(l)}</span><span class="small">${esc(s.asset)}</span><div class="t" style="margin-top:6px">${esc(s.title)}</div><p class="small">${esc(s.why)}</p>${link}</div>`;
+    }).join('');
+    $('collectStatus').textContent = `Trouvé à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}. À vérifier : une recherche peut se tromper.`;
+  } catch (e) { $('collectStatus').textContent = errMsg(e); }
+  finally { $('collect').disabled = false; }
+});
+
+show('pf');
 }
 </script>
 </body>
