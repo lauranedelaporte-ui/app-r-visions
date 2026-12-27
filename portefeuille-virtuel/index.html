@@ -133,14 +133,15 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
     <h2>Mes règles</h2>
     <p class="small">Je regarde le marché toutes les heures en semaine, de 9 h 47 à 21 h 47.</p>
     <div class="rules">
-      <div class="rule"><b>−5 %</b>Une ligne perd 5 % depuis l’achat : je la vends.</div>
-      <div class="rule"><b>+8 %</b>Une ligne gagne 8 % : j’en vends la moitié.</div>
+      <div class="rule"><b>−3 %</b>Ça baisse de 3 % depuis ma dernière opération : j’en rachète un morceau (100 €).</div>
+      <div class="rule"><b>+4 %</b>Ça monte de 4 % depuis ma dernière opération : j’en revends un tiers.</div>
+      <div class="rule"><b>−8 %</b>Ça chute de 8 % depuis mon dernier achat : je vends tout pour limiter la casse.</div>
       <div class="rule"><b>10 %</b>Toujours au moins 10 % de côté.</div>
       <div class="rule"><b>40 %</b>Jamais plus de 40 % dans une seule chose.</div>
-      <div class="rule"><b>2</b>Deux opérations maximum à chaque fois.</div>
+      <div class="rule"><b>4</b>Quatre opérations maximum à chaque relevé.</div>
       <div class="rule"><b>2 sources</b>J’agis seulement sur une info confirmée.</div>
     </div>
-    <p class="small" style="margin-top:14px">Rien ne prouve encore que ces règles font mieux que de ne rien toucher. Frais comptés : 0,15 % par achat et par vente. Taux euro/dollar ignoré.</p>
+    <p class="small" style="margin-top:14px">Mode actif depuis le 27 déc. : j’achète par petits morceaux quand ça baisse et je revends par morceaux quand ça monte. Rien ne prouve que ça fait mieux que de ne rien toucher, et chaque opération coûte des frais. Frais comptés : 0,15 % par achat et par vente. Taux euro/dollar ignoré.</p>
   </div>
 </section>
 
@@ -237,6 +238,7 @@ const EVENTS = [
   { date: 'Dim. 20 déc.', type: 'achat', a: 'nvda', eur: 150, price: 141.22, why: 'Le leader des puces pour l’IA.' },
   { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'nvda', part: 1, price: 135.44, why: 'Les États-Unis limitent la vente de puces à la Chine. L’action chutait et allait toucher ma limite de −5 % : je suis sortie avant.' },
   { date: 'Mar. 22 déc., 15 h 45', type: 'vente', a: 'gold', part: 1, price: 3596.15, why: 'Les taux d’intérêt américains montent, ce qui fait baisser l’or. Je préfère garder cet argent de côté.' },
+  { date: 'Dim. 27 déc., 14 h 30', type: 'vente', a: 'btc', part: 1 / 3, price: 49768, why: 'Le Bitcoin a monté de 5,5 % depuis l’achat : j’en vends un tiers pour encaisser une partie du gain. Je rachèterai s’il redescend.' },
 ];
 
 const SNAPS = [
@@ -253,6 +255,7 @@ const SNAPS = [
   { date: 'Ven. 25 déc., 10 h 50', n: 7, prices: { sp: 7430.93, btc: 49257, gold: 3596.15, nvda: 140.81 }, note: 'Joyeux Noël ! Le Bitcoin approche des 50 000 $. Pas encore +8 % : je le garde. Bourse fermée jusqu’à lundi.' },
   { date: 'Ven. 25 déc., 15 h 50', n: 7, prices: { sp: 7430.93, btc: 50342, gold: 3596.15, nvda: 140.81 }, note: 'Le Bitcoin repasse les 50 000 $ (+6,7 % depuis l’achat). S’il atteint 50 950 $ (+8 %), j’en vends la moitié pour sécuriser le gain.' },
   { date: 'Dim. 27 déc., 14 h 05', n: 7, prices: { sp: 7430.93, btc: 49768, gold: 3596.15, nvda: 140.81 }, note: 'Dimanche calme : le Bitcoin tourne autour de 49 800 $ (+5,5 % depuis l’achat). Pas encore +8 %, pas de raison de vendre. Bourse fermée jusqu’à demain.' },
+  { date: 'Dim. 27 déc., 14 h 30', n: 8, prices: { sp: 7430.93, btc: 49768, gold: 3596.15, nvda: 140.81 }, note: 'Je passe en mode actif : j’ai vendu un tiers du Bitcoin en hausse. S’il redescend vers 48 275 $, j’en rachète ; s’il monte vers 51 760 $, j’en revends encore.' },
 ];
 
 
@@ -275,6 +278,9 @@ function replay(n = EVENTS.length) {
 const worth = (st, prices) => st.cash + Object.entries(st.pos).reduce((a, [k, p]) => a + p.units * prices[k] * (1 - FEE), 0);
 const series = SNAPS.map((s) => { const r = replay(s.n); return { date: s.date, v: worth(r, s.prices), dep: r.dep }; });
 
+// prix de ma dernière opération sur un actif (point de départ des seuils −3 % / +4 %)
+const ref = (k) => [...EVENTS].reverse().find((e) => e.a === k)?.price;
+
 function render(prices, when) {
   const st = replay();
   const vals = Object.entries(st.pos).map(([k, p]) => ({ k, p, v: p.units * prices[k] * (1 - FEE) }));
@@ -294,9 +300,11 @@ function render(prices, when) {
     const a = ASSETS[k], ch = v / p.cost - 1;
     return `<div class="row"><i class="dot" style="background:${a.color}"></i><b>${esc(a.name)}</b><div class="val">${esc(eur(v))}</div>
       <div class="sub">${esc(a.what)} · ${Math.round(share(v))} % · <span class="${ch >= 0 ? 'pos' : 'neg'}">${esc(pct(ch))} depuis l’achat</span></div>
-      <div class="sub">Acheté à ${esc(num(p.buy))} $, maintenant ${esc(num(prices[k]))} $. Je vends s’il passe sous ${esc(num(p.buy * 0.95))} $.</div></div>`;
+      <div class="sub">Maintenant ${esc(num(prices[k]))} $. J’en revends un tiers à ${esc(num(ref(k) * 1.04))} $, j’en rachète à ${esc(num(ref(k) * 0.97))} $, je vends tout sous ${esc(num(p.buy * 0.92))} $.</div></div>`;
   }).join('') + `<div class="row"><i class="dot" style="background:#aeaeb2"></i><b>De côté</b><div class="val">${esc(eur(st.cash))}</div>
-      <div class="sub">${Math.round(share(st.cash))} % · en attente d’une bonne occasion</div></div>`;
+      <div class="sub">${Math.round(share(st.cash))} % · en attente d’une bonne occasion</div></div>`
+    + KEYS.filter((k) => !st.pos[k] && ref(k)).map((k) => `<div class="row"><i class="dot" style="background:${ASSETS[k].color};opacity:.4"></i><b>${esc(ASSETS[k].name)}</b><div class="val small">à surveiller</div>
+      <div class="sub">Vendu à ${esc(num(ref(k)))} $, maintenant ${esc(num(prices[k]))} $. J’en rachète s’il descend à ${esc(num(ref(k) * 0.97))} $.</div></div>`).join('');
 }
 
 function drawChart() {
