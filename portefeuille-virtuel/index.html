@@ -252,6 +252,7 @@ const SNAPS = [
   { date: 'Jeu. 24 déc., 21 h 50', n: 7, prices: { sp: 7430.93, btc: 48800, gold: 3596.15, nvda: 140.81 }, note: 'Belle fin de journée : Wall Street +0,7 % et Bitcoin +4 %. Bourse fermée jusqu’à lundi, je réfléchis à placer une partie de l’argent de côté à la réouverture.' },
   { date: 'Ven. 25 déc., 10 h 50', n: 7, prices: { sp: 7430.93, btc: 49257, gold: 3596.15, nvda: 140.81 }, note: 'Joyeux Noël ! Le Bitcoin approche des 50 000 $. Pas encore +8 % : je le garde. Bourse fermée jusqu’à lundi.' },
   { date: 'Ven. 25 déc., 15 h 50', n: 7, prices: { sp: 7430.93, btc: 50342, gold: 3596.15, nvda: 140.81 }, note: 'Le Bitcoin repasse les 50 000 $ (+6,7 % depuis l’achat). S’il atteint 50 950 $ (+8 %), j’en vends la moitié pour sécuriser le gain.' },
+  { date: 'Dim. 27 déc., 14 h 05', n: 7, prices: { sp: 7430.93, btc: 49768, gold: 3596.15, nvda: 140.81 }, note: 'Dimanche calme : le Bitcoin tourne autour de 49 800 $ (+5,5 % depuis l’achat). Pas encore +8 %, pas de raison de vendre. Bourse fermée jusqu’à demain.' },
 ];
 
 
@@ -339,13 +340,12 @@ new ResizeObserver(drawChart).observe($('chart'));
 
 // ---------- Signaux (repérés par Claude à chaque relevé) ----------
 // dir : up | down | neutral · n : nombre de sources sérieuses qui le disent
-const SIGNALS_AT = 'Ven. 25 déc., 21 h 50';
+const SIGNALS_AT = 'Dim. 27 déc., 14 h 05';
 const SIGNALS = [
-  { asset: 'Bitcoin', dir: 'up', n: 3, title: 'Le Bitcoin repasse les 50 000 $ le jour de Noël', why: 'Des parieurs à la baisse ont été forcés de racheter (343 M$). Mais la peur reste très forte (indice 13 sur 100).', src: [['CryptoTimes', 'https://www.cryptotimes.io/2026/12/25/bitcoin-price-today-btc-retakes-50k-on-christmas-day-wiping-out-343m-in-bearish-bets/'], ['Cryptoticker', 'https://cryptoticker.io/en/crypto-market-december-25-2026/']] },
-  { asset: 'Bitcoin', dir: 'neutral', n: 2, title: 'Grosse échéance d’options sur le Bitcoin (environ 9 milliards $)', why: 'Ce genre d’échéance rend souvent le prix agité, sans sens prévisible.', src: [['Bitcoin Foundation', 'https://bitcoinfoundation.org/news/analysis/bitcoins-christmas-comeback-50-000-within-reach-as-9-5-billion-options-expiry-looms/']] },
-  { asset: 'S&P 500', dir: 'up', n: 2, title: 'Wall Street finit la semaine en hausse (+1,8 %)', why: 'Plus haut depuis trois semaines, juste avant la période habituellement calme et positive de fin d’année.', src: [['KuCoin', 'https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall'], ['Schwab', 'https://www.schwab.com/learn/story/stock-market-update-open']] },
-  { asset: 'Nvidia', dir: 'neutral', n: 2, title: 'Nvidia : bonne et mauvaise nouvelle en même temps', why: 'Un très gros client annoncé (SpaceX), mais de nouvelles règles américaines sur l’export de puces. Les sources ne disent pas la même chose.', src: [['Investing.com', 'https://in.investing.com/news/stock-market-news/why-is-nvidia-stock-gaining-today-93CH-5773048'], ['KuCoin', 'https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall']] },
-  { asset: 'Or', dir: 'up', n: 1, title: 'L’or remonte d’environ 1 %', why: 'Une seule source chiffrée pour l’instant : je ne rachète pas.', src: [['Benzinga', 'https://www.benzinga.com/markets/market-summary/26/12/64416073/stock-market-today-bitcoin-rare-earth-hot-inflation']] },
+  { asset: 'Bitcoin', dir: 'up', n: 3, title: 'Le Bitcoin se rapproche à nouveau des 50 000 $', why: 'Il remonte depuis environ 45 000 $ avant Noël. Les sites de prix sont d’accord : entre 49 300 et 49 950 $.', src: [['Crypto.news', 'https://crypto.news/bitcoin-price-50000-pieverse-rally-weekend-watch/'], ['CoinGlass', 'https://www.coinglass.com/currencies/BTC'], ['Ad-hoc-news', 'https://ad-hoc-news.de/boerse/news/marktberichte/bitcoin-price-bitcoin-core-merges-fee-estimation-test-safeguard/70703293']] },
+  { asset: 'Bitcoin', dir: 'neutral', n: 1, title: 'Semaine agitée : craintes sur l’informatique quantique et décisions politiques américaines', why: 'Une seule source et peu de détails : je n’en tiens pas compte pour l’instant.', src: [['Crypto.news', 'https://crypto.news/bitcoin-price-50000-pieverse-rally-weekend-watch/']] },
+  { asset: 'Bitcoin', dir: 'down', n: 1, title: 'Des entreprises de minage ont vendu beaucoup de Bitcoin', why: 'Quand les mineurs vendent, ça peut freiner la hausse. Une seule source : à surveiller.', src: [['KuCoin', 'https://kucoin.com/news/flash/bitcoin-miners-project-11-43b-revenue-by-2026-14-listed-mining-firms-sell-108-247-btc-worth-8-08b']] },
+  { asset: 'S&P 500', dir: 'up', n: 2, title: 'Wall Street a fini la semaine en hausse (+1,8 %)', why: 'Plus haut depuis trois semaines. La Bourse rouvre demain lundi.', src: [['KuCoin', 'https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall'], ['Schwab', 'https://www.schwab.com/learn/story/stock-market-update-open']] },
 ];
 function verdict(s) {
   if (s.dir === 'neutral') return ['t-wait', 'Sens pas clair : je ne fais rien'];
@@ -361,7 +361,7 @@ $('signals').innerHTML = SIGNALS.map((s) => {
 }).join('');
 
 // ---------- Labo (journal fictif du modèle) ----------
-const LABO = { date: 'Ven. 25 déc., 21 h 53', price: 49388.94, regime: 'explose', prob: 0.992, decision: 'Rien : je reste dehors', value: 1000 };
+const LABO = { date: 'Dim. 27 déc., 14 h 04', price: 49767.57, regime: 'stagne', prob: 0.9998, decision: 'Rien : je reste dehors', value: 1000 };
 const BACKTEST = [
   ['Heure par heure, 27 derniers jours', 0.0, -16.9, 0],
   ['Jour par jour, 101 derniers jours', 7.4, -37.0, 2],
