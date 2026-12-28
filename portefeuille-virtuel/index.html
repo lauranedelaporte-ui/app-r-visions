@@ -80,6 +80,19 @@ th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--mute);font-size:13px}
 tr:last-child td{border-bottom:0}
 .scroll{overflow-x:auto}
+button.back{all:unset;cursor:pointer;color:var(--blue);font-size:16px;padding:6px 0;margin-bottom:8px;display:inline-block}
+.rank{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:13px 0;border-bottom:.5px solid var(--hair);cursor:pointer;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit}
+.rank:last-child{border-bottom:0}
+.rank:hover .rn{color:var(--blue)}
+.rank:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+.rank .pl{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rank .rn{font-weight:500}
+.rank .rv{text-align:right;font-variant-numeric:tabular-nums}
+.rank .rv b{display:block;font-weight:500}
+.rank .rv span{font-size:13px}
+.rank .rs{grid-column:2/-1;font-size:13px;color:var(--mute)}
+.rlist{margin:8px 0 10px;padding-left:20px}.rlist li{margin:4px 0}
+#moSpark{display:block;width:100%;height:120px;margin:10px 0 4px}
 footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
 @media(max-width:560px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .fig:first-child{grid-column:1/-1}.step{grid-template-columns:minmax(0,1fr)}.seg button{padding:7px 12px}}
 @media(prefers-reduced-transparency:reduce){.card,nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:light-dark(#fff,#1c1c1e)}}
@@ -91,6 +104,7 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
   <span class="brand">Mon espace trading</span>
   <div class="seg" role="tablist" aria-label="Sections">
     <button role="tab" id="tab-pf" aria-controls="pf" aria-selected="true">Portefeuille</button>
+    <button role="tab" id="tab-mt" aria-controls="mt" aria-selected="false">Méthodes</button>
     <button role="tab" id="tab-sg" aria-controls="sg" aria-selected="false">Signaux</button>
     <button role="tab" id="tab-lb" aria-controls="lb" aria-selected="false">Labo</button>
   </div>
@@ -142,6 +156,52 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
       <div class="rule"><b>2 sources</b>J’agis seulement sur une info confirmée.</div>
     </div>
     <p class="small" style="margin-top:14px">Mode actif depuis le 27 déc. : j’achète par petits morceaux quand ça baisse et je revends par morceaux quand ça monte. Rien ne prouve que ça fait mieux que de ne rien toucher, et chaque opération coûte des frais. Frais comptés : 0,15 % par achat et par vente. Taux euro/dollar ignoré.</p>
+  </div>
+</section>
+
+<!-- ============ MÉTHODES ============ -->
+<section class="pane" id="mt" role="tabpanel" aria-labelledby="tab-mt" hidden>
+  <div id="mtList">
+    <p class="eyebrow">1 000 € virtuels par méthode</p>
+    <h1>Les méthodes en compétition</h1>
+    <p class="lead">Les grandes méthodes de trading, chacune avec son propre portefeuille, sur les mêmes 4 actifs. Qui fera le mieux ?</p>
+    <div class="card">
+      <h2>Classement</h2>
+      <p class="small" id="mtWhen"></p>
+      <div id="mtRank"></div>
+    </div>
+    <p class="small" style="margin-top:14px">Les règles sont appliquées automatiquement, sans que je choisisse. Frais : 0,15 % par opération. Le S&amp;P 500, Nvidia et l’or sont suivis via des jetons qui copient leur prix. « Mon mode actif » a démarré plus tôt, le 20 déc.</p>
+  </div>
+  <div id="mtOne" hidden>
+    <button class="back" id="mtBack" type="button">‹ Toutes les méthodes</button>
+    <p class="eyebrow" id="moEyebrow"></p>
+    <h1 id="moName"></h1>
+    <p class="lead" id="moIdea"></p>
+    <div class="figs">
+      <div class="fig"><span>Il vaut</span><b id="moVal"></b></div>
+      <div class="fig"><span>Gagné ou perdu</span><b id="moDelta"></b></div>
+      <div class="fig"><span>De côté</span><b id="moCash"></b></div>
+    </div>
+    <div class="card">
+      <h2>Les règles</h2>
+      <ul class="rlist" id="moRules"></ul>
+      <p class="small" id="moNote"></p>
+    </div>
+    <div class="card">
+      <h2>Où est l’argent</h2>
+      <div class="stackbar" id="moBar"></div>
+      <div id="moLines"></div>
+    </div>
+    <div class="card">
+      <h2>Dernières opérations</h2>
+      <div id="moTrades"></div>
+    </div>
+    <div class="card">
+      <h2>Testée sur l’année passée</h2>
+      <p class="small" id="moTestTxt"></p>
+      <svg id="moSpark" role="img" aria-label="Valeur pendant le test sur l’année passée"></svg>
+      <p class="small">Un test sur le passé ne garantit rien pour la suite.</p>
+    </div>
   </div>
 </section>
 
@@ -212,6 +272,7 @@ function show(id) {
   for (const t of tabs) { const on = t.getAttribute('aria-controls') === id; t.setAttribute('aria-selected', on); $(t.getAttribute('aria-controls')).hidden = !on; }
   scrollTo(0, 0);
   if (id === 'pf') drawChart();
+  if (id === 'mt') { $('mtOne').hidden = true; $('mtList').hidden = false; }
 }
 tabs.forEach((t) => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))));
 document.querySelector('[role=tablist]').addEventListener('keydown', (e) => {
@@ -369,6 +430,53 @@ $('signals').innerHTML = SIGNALS.map((s) => {
 }).join('');
 
 // ---------- Labo (journal fictif du modèle) ----------
+// ---------- Méthodes (calculées par methodes/methodes.py, données CoinGecko) ----------
+/*METHODES*/const METHODS = {"at": "28 déc. 01 h 07", "start": "28 déc.", "testFrom": "27 févr.", "testTo": "27 déc.", "holdTest": -18.7, "methods": [{"id": "hold", "name": "Acheter et garder", "idea": "J’achète un peu de tout le premier jour et je n’y touche plus jamais.", "rules": ["Jour 1 : 250 € dans chacun des 4 actifs.", "Ensuite : rien, quoi qu’il arrive."], "note": "La méthode de référence. Battre « acheter et garder » après frais, c’est très dur.", "value": 997.43, "cash": 0.0, "pos": {"sp": 249.62, "btc": 248.62, "gold": 249.42, "nvda": 251.27}, "trades": [{"d": "28 déc.", "a": "nvda", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "gold", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "btc", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "sp", "s": "achat", "eur": 250.0}], "ntrades": 4, "test": {"ret": -18.7, "dd": -33.4, "n": 4, "curve": [998.5, 1000.1, 995.6, 965.0, 934.4, 948.9, 986.0, 1029.5, 1041.8, 1036.2, 1072.7, 1116.3, 1072.1, 1051.7, 1016.9, 984.2, 989.7, 943.7, 959.8, 978.5, 978.5, 985.1, 973.2, 1018.7, 1032.1, 1058.6, 1103.6, 1108.2, 1061.6, 1065.6, 1098.9, 1106.4, 1095.9, 1077.0, 1060.5, 1042.3, 987.2, 955.0, 860.1, 859.9, 844.3, 772.4, 782.7, 813.9, 814.7]}}, {"id": "dca", "name": "Investissement programmé", "idea": "J’investis un petit montant chaque semaine, sans me poser de question.", "rules": ["Chaque lundi : 100 € (25 € par actif).", "Je ne vends jamais.", "Au bout de 10 semaines, tout est investi."], "note": "Lisse le prix d’achat : on achète plus quand c’est bas, moins quand c’est haut.", "value": 999.74, "cash": 900.0, "pos": {"sp": 24.96, "btc": 24.86, "gold": 24.94, "nvda": 25.13}, "trades": [{"d": "28 déc.", "a": "nvda", "s": "achat", "eur": 25.0}, {"d": "28 déc.", "a": "gold", "s": "achat", "eur": 25.0}, {"d": "28 déc.", "a": "btc", "s": "achat", "eur": 25.0}, {"d": "28 déc.", "a": "sp", "s": "achat", "eur": 25.0}], "ntrades": 4, "test": {"ret": -16.9, "dd": -32.9, "n": 40, "curve": [999.8, 1000.8, 1002.9, 990.4, 977.7, 989.5, 1015.6, 1051.8, 1062.6, 1055.6, 1092.3, 1136.4, 1091.6, 1071.5, 1037.8, 1003.8, 1009.4, 962.6, 979.1, 997.8, 997.3, 1003.9, 992.0, 1038.8, 1053.0, 1078.7, 1123.5, 1127.6, 1080.5, 1084.7, 1116.9, 1124.3, 1114.1, 1094.8, 1077.7, 1059.7, 1004.2, 971.7, 875.9, 875.8, 861.8, 789.5, 800.4, 831.2, 832.0]}}, {"id": "rebal", "name": "Rééquilibrage", "idea": "Je garde toujours 25 % dans chaque actif. Ce qui a monté, j’en vends ; ce qui a baissé, j’en rachète.", "rules": ["Chaque lundi : je remets chaque actif à 25 % du total."], "note": "Une façon automatique d’« acheter bas et vendre haut ».", "value": 997.43, "cash": 0.0, "pos": {"sp": 249.62, "btc": 248.62, "gold": 249.42, "nvda": 251.27}, "trades": [{"d": "28 déc.", "a": "nvda", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "gold", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "btc", "s": "achat", "eur": 250.0}, {"d": "28 déc.", "a": "sp", "s": "achat", "eur": 250.0}], "ntrades": 4, "test": {"ret": -17.6, "dd": -32.3, "n": 84, "curve": [998.5, 1001.0, 996.6, 966.3, 935.1, 951.3, 987.3, 1029.6, 1040.5, 1035.1, 1070.4, 1111.0, 1068.5, 1049.4, 1015.2, 981.9, 986.1, 940.6, 957.8, 975.6, 974.0, 981.6, 972.1, 1014.5, 1027.6, 1061.8, 1107.6, 1110.4, 1064.9, 1069.0, 1098.1, 1103.3, 1093.4, 1076.9, 1059.4, 1042.5, 993.4, 959.4, 865.3, 867.3, 852.8, 781.8, 791.7, 824.3, 825.3]}}, {"id": "trend", "name": "Suivi de tendance", "idea": "Je suis la tendance : j’achète ce qui monte depuis des semaines, je sors de ce qui baisse.", "rules": ["Moyenne des 20 derniers jours au-dessus de celle des 50 jours : j’ai 25 % dans l’actif.", "En dessous : je vends tout cet actif."], "note": "Rate souvent le début et la fin des mouvements, mais évite les longues chutes.", "value": 1000.0, "cash": 1000.0, "pos": {}, "trades": [], "ntrades": 0, "test": {"ret": -0.5, "dd": -9.7, "n": 30, "curve": [999.2, 986.6, 987.4, 965.6, 951.3, 945.0, 950.8, 942.6, 953.7, 948.7, 981.3, 1021.2, 987.7, 972.2, 975.0, 956.7, 959.8, 958.2, 958.2, 958.2, 956.7, 947.4, 935.1, 957.4, 964.1, 993.9, 1036.7, 1039.5, 995.5, 998.8, 1034.5, 1038.4, 1025.6, 1009.7, 1000.2, 997.2, 994.5, 994.5, 994.5, 994.5, 994.5, 994.5, 994.5, 994.5, 994.5]}}, {"id": "momentum", "name": "Momentum", "idea": "Je mise sur les deux actifs qui ont le plus monté le mois dernier.", "rules": ["Chaque lundi : 50 % dans chacun des 2 actifs qui ont le plus monté en 30 jours.", "Si aucun n’a monté : je reste en liquide."], "note": "Ce qui monte a tendance à continuer… jusqu’au jour où ça s’arrête net.", "value": 998.48, "cash": 500.0, "pos": {"sp": 499.23}, "trades": [{"d": "28 déc.", "a": "sp", "s": "achat", "eur": 500.0}], "ntrades": 1, "test": {"ret": 0.9, "dd": -16.2, "n": 67, "curve": [999.2, 990.3, 992.1, 959.9, 945.8, 951.8, 983.5, 1030.5, 1040.2, 1028.6, 1081.4, 1156.7, 1089.2, 1082.8, 1088.4, 1052.7, 1052.5, 1042.3, 1043.9, 1040.9, 1030.1, 1023.2, 988.6, 1040.9, 1061.7, 1061.3, 1088.9, 1083.1, 1012.2, 1003.6, 1058.3, 1078.4, 1057.7, 1027.1, 1015.4, 1003.1, 1003.1, 1003.1, 1003.1, 1003.1, 1003.1, 1003.1, 1003.1, 1009.2, 1010.1]}}, {"id": "breakout", "name": "Cassure", "idea": "J’achète quand le prix dépasse son plus haut des 20 derniers jours.", "rules": ["Nouveau plus haut sur 20 jours : 25 % dans l’actif.", "Nouveau plus bas sur 10 jours : je vends tout cet actif."], "note": "La méthode des « Turtle traders » des années 1980, en version simple.", "value": 1000.0, "cash": 1000.0, "pos": {}, "trades": [], "ntrades": 0, "test": {"ret": -3.7, "dd": -9.1, "n": 47, "curve": [1000.0, 985.2, 983.6, 982.0, 976.5, 976.5, 976.8, 1014.4, 1025.2, 1023.4, 1037.3, 1059.7, 1022.1, 1015.7, 1013.8, 1013.8, 1013.8, 1013.8, 1013.8, 1013.4, 1001.8, 1006.7, 986.6, 991.4, 1007.5, 1016.0, 1046.2, 1030.5, 1001.6, 997.9, 988.2, 990.0, 983.9, 974.1, 974.1, 974.1, 974.1, 974.1, 974.1, 974.1, 974.1, 964.1, 963.4, 963.1, 962.9]}}, {"id": "rsi", "name": "Retour à la moyenne (RSI)", "idea": "J’achète ce qui a beaucoup trop baissé, en pariant sur un rebond.", "rules": ["RSI sous 30 (l’actif a chuté très vite) : 25 % dans l’actif.", "RSI au-dessus de 55 (rebond fait) : je revends."], "note": "Le contraire du suivi de tendance : marche bien quand le marché fait des allers-retours.", "value": 1000.0, "cash": 1000.0, "pos": {}, "trades": [], "ntrades": 0, "test": {"ret": -9.0, "dd": -19.4, "n": 18, "curve": [1000.0, 1000.0, 1000.0, 999.6, 986.4, 1027.7, 1050.6, 1050.6, 1050.6, 1050.6, 1050.6, 1050.6, 1050.6, 1050.6, 1022.5, 1016.2, 1012.0, 990.2, 1003.2, 1009.2, 1007.6, 1011.2, 1014.4, 1024.0, 1024.0, 1024.0, 1024.0, 1024.0, 1024.0, 1024.0, 1024.0, 1026.8, 1024.1, 1024.6, 1017.0, 1015.5, 1019.5, 1004.1, 939.1, 944.3, 932.1, 869.7, 879.4, 909.5, 910.4]}}, {"id": "bollinger", "name": "Bandes de Bollinger", "idea": "J’achète quand le prix sort très en dessous de sa zone habituelle.", "rules": ["Prix sous la bande basse (moyenne 20 jours − 2 écarts) : 25 % dans l’actif.", "Retour à la moyenne : je revends."], "note": "Une autre façon d’acheter les excès de baisse.", "value": 1000.0, "cash": 1000.0, "pos": {}, "trades": [], "ntrades": 0, "test": {"ret": -7.7, "dd": -14.9, "n": 50, "curve": [1000.0, 1005.8, 1006.3, 995.1, 977.0, 1010.0, 1010.0, 1010.0, 1010.0, 1011.2, 1014.7, 1014.7, 1014.7, 1008.1, 975.1, 974.4, 979.6, 973.5, 986.5, 1003.4, 1003.4, 1003.4, 1007.0, 1019.6, 1019.6, 1019.6, 1040.0, 1040.0, 1039.6, 1041.2, 1041.6, 1044.5, 1041.7, 1040.3, 1035.5, 1030.6, 1010.7, 1004.6, 931.1, 946.8, 933.2, 911.8, 908.5, 923.4, 923.4]}}]};/*FIN-METHODES*/
+const NAMES = { sp: 'S&P 500', btc: 'Bitcoin', gold: 'Or', nvda: 'Nvidia' };
+const COL = { sp: '#0071e3', btc: '#ff9f0a', gold: '#d4b106', nvda: '#30b46c' };
+function renderMethods() {
+  if (!METHODS) return;
+  const mine = (() => { const st = replay(); return { id: 'mine', name: 'Mon mode actif', value: worth(st, last.prices), dep: st.dep, sub: 'Mes propres décisions · depuis le 20 déc.' }; })();
+  const rows = [...METHODS.methods.map((m) => ({ ...m, dep: 1000, sub: m.idea })), mine].sort((a, b) => (b.value / b.dep) - (a.value / a.dep));
+  $('mtWhen').textContent = `Départ le ${METHODS.start} avec 1 000 € chacune · prix du ${METHODS.at}`;
+  $('mtRank').innerHTML = rows.map((m, i) => {
+    const d = m.value / m.dep - 1;
+    return `<button class="rank" type="button" data-m="${esc(m.id)}"><span class="pl">${i + 1}</span><span class="rn">${esc(m.name)}</span>
+      <span class="rv"><b>${esc(eur(m.value))}</b><span class="${d >= 0 ? 'pos' : 'neg'}">${esc(pct(d))}</span></span><span class="rs">${esc(m.sub)}</span></button>`;
+  }).join('');
+}
+function openMethod(id) {
+  if (id === 'mine') { show('pf'); return; }
+  const m = METHODS.methods.find((x) => x.id === id); if (!m) return;
+  $('mtList').hidden = true; $('mtOne').hidden = false; scrollTo(0, 0);
+  const d = m.value - 1000;
+  $('moEyebrow').textContent = `Portefeuille virtuel · départ le ${METHODS.start}`;
+  $('moName').textContent = m.name;
+  $('moIdea').textContent = m.idea;
+  $('moVal').textContent = eur(m.value);
+  $('moDelta').textContent = pct(m.value / 1000 - 1); $('moDelta').className = d >= 0 ? 'pos' : 'neg';
+  $('moCash').textContent = eur0(m.cash);
+  $('moRules').innerHTML = m.rules.map((r) => `<li>${esc(r)}</li>`).join('');
+  $('moNote').textContent = m.note;
+  const parts = [...Object.entries(m.pos).map(([k, v]) => ({ c: COL[k], v, n: NAMES[k] })), { c: '#aeaeb2', v: m.cash, n: 'De côté' }];
+  const tot = parts.reduce((a, x) => a + x.v, 0) || 1;
+  $('moBar').innerHTML = parts.map((x) => `<i style="width:${(x.v / tot * 100).toFixed(2)}%;background:${x.c}" title="${esc(x.n)}"></i>`).join('');
+  $('moLines').innerHTML = parts.map((x) => `<div class="row"><i class="dot" style="background:${x.c}"></i><b>${esc(x.n)}</b><div class="val">${esc(eur(x.v))}</div><div class="sub">${Math.round(x.v / tot * 100)} %</div></div>`).join('');
+  $('moTrades').innerHTML = m.trades.length ? m.trades.map((t) => `<div class="step"><div class="when">${esc(t.d)}</div><div><span class="tag ${t.s === 'achat' ? 't-buy' : 't-sell'}">${t.s === 'achat' ? 'Acheté' : 'Vendu'}</span><b>${esc(NAMES[t.a])}</b> pour ${esc(eur(t.eur))}</div></div>`).join('') + `<p class="small">${m.ntrades} opération(s) depuis le départ.</p>`
+    : '<p class="small">Aucune opération pour l’instant : les règles n’ont encore rien déclenché.</p>';
+  const t = m.test;
+  $('moTestTxt').innerHTML = `Avec ces règles, du ${esc(METHODS.testFrom)} au ${esc(METHODS.testTo)}, 1 000 € seraient devenus <b class="${t.ret >= 0 ? 'pos' : 'neg'}">${esc(eur(1000 * (1 + t.ret / 100)))}</b> (${esc(pct(t.ret / 100))}), avec ${t.n} opérations. Pire baisse en cours de route : ${esc(pct(t.dd / 100))}. Acheter et garder : ${esc(pct(METHODS.holdTest / 100))}.`;
+  const svg = $('moSpark'), W = svg.clientWidth || 600, H = 120, c = t.curve;
+  const lo = Math.min(1000, ...c), hi = Math.max(1000, ...c), sp = Math.max(hi - lo, 1);
+  const x = (i) => 4 + i * (W - 8) / Math.max(c.length - 1, 1), y = (v) => 8 + (hi - v) * (H - 16) / sp;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<line x1="4" x2="${W - 4}" y1="${y(1000)}" y2="${y(1000)}" stroke="var(--mute)" stroke-width=".8" stroke-dasharray="3 5"/>
+    <polyline points="${c.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${t.ret >= 0 ? 'var(--good)' : 'var(--bad)'}" stroke-width="2" stroke-linejoin="round"/>`;
+}
+$('mtRank').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) openMethod(b.dataset.m); });
+$('mtBack').addEventListener('click', () => { $('mtOne').hidden = true; $('mtList').hidden = false; scrollTo(0, 0); });
+renderMethods();
+
 const LABO = { date: 'Dim. 27 déc., 14 h 04', price: 49767.57, regime: 'stagne', prob: 0.9998, decision: 'Rien : je reste dehors', value: 1000 };
 const BACKTEST = [
   ['Heure par heure, 27 derniers jours', 0.0, -16.9, 0],
