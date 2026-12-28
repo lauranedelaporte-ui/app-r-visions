@@ -54,6 +54,28 @@
      "https://www.indexbox.io/blog/gold-and-silver-fall-as-treasury-yields-near-5/"
     ]
    ]
+  },
+  {
+   "at": "2026-12-28T12:50:00+01:00",
+   "a": "sp",
+   "type": "vente",
+   "part": 0.5,
+   "price": 735.82,
+   "why": "Frappes américaines sur Cuba et loi sur les puces : les contrats sur Wall Street reculent avant l’ouverture, je mets la moitié du S&P 500 à l’abri.",
+   "src": [
+    [
+     "CNBC",
+     "https://cnbc.com/2026/12/27/stock-market-today-live-updates.html"
+    ],
+    [
+     "CoinCodex",
+     "https://coincodex.com/article/97549/stock-market-today-dow-sp-500-nasdaq-futures-fall-as-us-strikes-cuba-and-trump-lets-china-chip-curbs-become-law"
+    ],
+    [
+     "Premarket Daily",
+     "https://premarketdaily.com/2026/12/28/why-are-sp-500-futures-falling-as-trump-announces-strikes-on-cuba/"
+    ]
+   ]
   }
  ],
  "avoided": [
@@ -99,6 +121,21 @@
     [
      "Business Upturn",
      "https://businessupturn.com/asia/east-asia/china/china-threatens-retaliation-as-trump-lets-ai-chip-curbs-become-law-without-signature"
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-28T12:50:00+01:00",
+   "a": "qqq",
+   "why": "Le Nasdaq (la tech) recule de près de 1 % avant l’ouverture à cause des frappes sur Cuba et de la loi sur les puces : je n’en achète pas.",
+   "src": [
+    [
+     "CoinCodex",
+     "https://coincodex.com/article/97549/stock-market-today-dow-sp-500-nasdaq-futures-fall-as-us-strikes-cuba-and-trump-lets-china-chip-curbs-become-law"
+    ],
+    [
+     "ChainCatcher",
+     "https://www.chaincatcher.com/en/article/2315866"
     ]
    ]
   }
