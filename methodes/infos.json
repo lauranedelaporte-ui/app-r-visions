@@ -1,15 +1,106 @@
 {
-  "note": "Opérations VIRTUELLES de la méthode « Selon les infos », décidées par Claude d'après l'actualité confirmée par au moins 2 sources sérieuses. Aucun ordre réel.",
-  "orders": [
-    {"at": "2026-12-28T02:45:00+01:00", "a": "sp", "type": "achat", "eur": 100, "price": 737.22,
-     "why": "Wall Street a fini la semaine en hausse (+1,8 %) et entre dans la période de fin d’année, souvent calme et positive.",
-     "src": [["FXEmpire", "https://www.fxempire.com/forecasts/article/the-week-ahead-fed-minutes-test-stock-market-recovery-in-holiday-shortened-week-1655502"], ["KuCoin", "https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall"]]},
-    {"at": "2026-12-28T02:45:00+01:00", "a": "bill", "type": "achat", "eur": 150, "price": 117.75,
-     "why": "Les taux américains montent et la tension États-Unis–Chine sur les puces grandit : je mets une partie à l’abri dans un placement prudent qui profite des taux.",
-     "src": [["TradingKey", "https://www.tradingkey.com/analysis/stocks/us-stocks/262362136-week-ahead-fed-minutes-tesla-deliveries-spacex-launches-year-end-options-roll-tradingkey"], ["CNBC", "https://www.cnbc.com/2026/12/23/trump-ai-chip-exports-china-trade-war.html"]]}
-  ],
-  "avoided": [
-    {"at": "2026-12-28", "a": "nvda", "why": "Nouvelle loi américaine qui limite la vente de puces à la Chine, votée à l’unanimité, et la Chine menace de riposter : je n’achète pas Nvidia.",
-     "src": [["Al Jazeera", "https://aljazeera.com/news/2026/12/25/china-accuses-us-of-weaponising-trade-as-trump-to-sign-chip-export-bill"], ["CNBC", "https://www.cnbc.com/2026/12/22/briefing-room-chip-stocks-export-curbs.html"]]}
-  ]
+ "note": "Opérations VIRTUELLES de la méthode « Selon les infos », décidées par Claude d'après l'actualité confirmée par au moins 2 sources sérieuses. Aucun ordre réel.",
+ "orders": [
+  {
+   "at": "2026-12-28T02:45:00+01:00",
+   "a": "sp",
+   "type": "achat",
+   "eur": 100,
+   "price": 737.22,
+   "why": "Wall Street a fini la semaine en hausse (+1,8 %) et entre dans la période de fin d’année, souvent calme et positive.",
+   "src": [
+    [
+     "FXEmpire",
+     "https://www.fxempire.com/forecasts/article/the-week-ahead-fed-minutes-test-stock-market-recovery-in-holiday-shortened-week-1655502"
+    ],
+    [
+     "KuCoin",
+     "https://www.kucoin.com/news/flash/u-s-markets-rise-on-christmas-eve-anthropic-hits-new-high-chip-stocks-fall"
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-28T02:45:00+01:00",
+   "a": "bill",
+   "type": "achat",
+   "eur": 150,
+   "price": 117.75,
+   "why": "Les taux américains montent et la tension États-Unis–Chine sur les puces grandit : je mets une partie à l’abri dans un placement prudent qui profite des taux.",
+   "src": [
+    [
+     "TradingKey",
+     "https://www.tradingkey.com/analysis/stocks/us-stocks/262362136-week-ahead-fed-minutes-tesla-deliveries-spacex-launches-year-end-options-roll-tradingkey"
+    ],
+    [
+     "CNBC",
+     "https://www.cnbc.com/2026/12/23/trump-ai-chip-exports-china-trade-war.html"
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-28T09:55:00+01:00",
+   "a": "bill",
+   "type": "achat",
+   "eur": 100,
+   "price": 117.75,
+   "why": "La Fed prévoit encore deux hausses de taux et les taux américains à 10 ans touchent 5 % : les placements très courts rapportent plus, j’en reprends un peu.",
+   "src": [
+    [
+     "FXStreet",
+     "https://fxstreet.com/news/silver-price-forecast-xag-usd-tumbles-to-near-4170-amid-hawkish-fed-prospects-for-early-2027-202612280406"
+    ],
+    [
+     "IndexBox",
+     "https://www.indexbox.io/blog/gold-and-silver-fall-as-treasury-yields-near-5/"
+    ]
+   ]
+  }
+ ],
+ "avoided": [
+  {
+   "at": "2026-12-28",
+   "a": "nvda",
+   "why": "Nouvelle loi américaine qui limite la vente de puces à la Chine, votée à l’unanimité, et la Chine menace de riposter : je n’achète pas Nvidia.",
+   "src": [
+    [
+     "Al Jazeera",
+     "https://aljazeera.com/news/2026/12/25/china-accuses-us-of-weaponising-trade-as-trump-to-sign-chip-export-bill"
+    ],
+    [
+     "CNBC",
+     "https://www.cnbc.com/2026/12/22/briefing-room-chip-stocks-export-curbs.html"
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-28T09:55:00+01:00",
+   "a": "tlt",
+   "why": "Des taux qui montent font baisser les obligations longues : je n’en achète pas tant que la Fed reste stricte.",
+   "src": [
+    [
+     "FXStreet",
+     "https://fxstreet.com/news/silver-price-forecast-xag-usd-tumbles-to-near-4170-amid-hawkish-fed-prospects-for-early-2027-202612280406"
+    ],
+    [
+     "IndexBox",
+     "https://www.indexbox.io/blog/gold-and-silver-fall-as-treasury-yields-near-5/"
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-28T09:55:00+01:00",
+   "a": "googl",
+   "why": "La loi sur les puces entre en vigueur et la Chine envisage d’interdire ses terres rares, indispensables à la tech : je n’ajoute pas de valeurs tech pour l’instant.",
+   "src": [
+    [
+     "Gizmodo",
+     "https://gizmodo.com/trump-says-hell-sign-chip-export-bill-china-warns-of-countermeasures-2000856708"
+    ],
+    [
+     "Business Upturn",
+     "https://businessupturn.com/asia/east-asia/china/china-threatens-retaliation-as-trump-lets-ai-chip-curbs-become-law-without-signature"
+    ]
+   ]
+  }
+ ]
 }
