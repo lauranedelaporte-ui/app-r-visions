@@ -24,10 +24,37 @@ import requests
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 PAGE = ROOT.parent / "portefeuille-virtuel" / "index.html"
-IDS = {"sp": "sp500-xstock", "btc": "bitcoin", "gold": "pax-gold", "nvda": "nvidia-xstock"}
+# Univers : clé → (id CoinGecko, nom affiché, famille, couleur). Les actions, indices,
+# pétrole, immobilier et obligations passent par des jetons qui copient leur prix.
+UNIVERSE = {
+    "sp": ("sp500-xstock", "S&P 500", "Indice", "#0071e3"),
+    "qqq": ("nasdaq-xstock", "Nasdaq 100", "Indice", "#5e5ce6"),
+    "em": ("core-msci-emerging-markets-xstock", "Pays émergents", "Indice", "#64d2ff"),
+    "nvda": ("nvidia-xstock", "Nvidia", "Action", "#30b46c"),
+    "aapl": ("apple-xstock", "Apple", "Action", "#8e8e93"),
+    "msft": ("microsoft-xstock", "Microsoft", "Action", "#00a4ef"),
+    "meta": ("meta-xstock", "Meta", "Action", "#0866ff"),
+    "tsla": ("tesla-xstock", "Tesla", "Action", "#e31937"),
+    "amzn": ("amazon-xstock", "Amazon", "Action", "#ff9900"),
+    "googl": ("alphabet-xstock", "Alphabet (Google)", "Action", "#34a853"),
+    "brk": ("berkshire-hathaway-xstock", "Berkshire Hathaway", "Action", "#6e4b9e"),
+    "btc": ("bitcoin", "Bitcoin", "Crypto", "#ff9f0a"),
+    "eth": ("ethereum", "Ethereum", "Crypto", "#627eea"),
+    "sol": ("solana", "Solana", "Crypto", "#9945ff"),
+    "gold": ("pax-gold", "Or", "Métal", "#d4b106"),
+    "silver": ("kinesis-silver", "Argent (métal)", "Métal", "#a8b0b8"),
+    "oil": ("united-states-oil-fund-ondo-tokenized", "Pétrole", "Matière première", "#3a3a3c"),
+    "reit": ("vanguard-real-estate-etf-ondo-tokenized", "Immobilier américain", "Immobilier", "#bf5af2"),
+    "tlt": ("ishares-20-year-treasury-bond-etf-ondo-tokenized-etf", "Obligations d’État US 20 ans", "Obligation", "#ac8e68"),
+    "bill": ("ousg", "Bons du Trésor US (court terme)", "Placement prudent", "#c7c7cc"),
+}
+IDS = {k: v[0] for k, v in UNIVERSE.items()}
+MIN_DAYS = 330  # un actif sans assez d'historique est laissé de côté (et signalé)
+INFOS = ROOT / "infos.json"
 START = pd.Timestamp("2026-12-28", tz="UTC")
 CAPITAL, FEE = 1000.0, 0.0015
-KEYS = list(IDS)
+KEYS = list(IDS)  # réduit dans load() aux actifs qui ont assez d’historique
+SKIPPED = []
 
 
 # ---------- Données ----------
@@ -47,18 +74,35 @@ def fetch(cid: str) -> pd.DataFrame:
 
 def load(offline: bool) -> tuple[pd.DataFrame, pd.Series, pd.Timestamp]:
     DATA.mkdir(exist_ok=True)
-    closes, now = {}, {}
+    global KEYS
+    closes, now, last_ts = {}, {}, None
     for k, cid in IDS.items():
         f = DATA / f"{k}.csv"
         if not offline or not f.exists():
-            fetch(cid).to_csv(f, index=False)
+            try:
+                fetch(cid).to_csv(f, index=False)
+            except Exception as e:  # un actif indisponible ne bloque pas les autres
+                print(f"{k} : téléchargement impossible ({e})")
             time.sleep(4)
+        if not f.exists():
+            SKIPPED.append(k)
+            continue
         df = pd.read_csv(f, parse_dates=["ts"])
+        if len(df) < MIN_DAYS:
+            SKIPPED.append(k)
+            continue
+        # garde-fou : un jeton d'action ou d'indice qui bouge de plus de 25 % en un jour = donnée douteuse
+        jump = df["p"].pct_change().abs().max()
+        if UNIVERSE[k][2] != "Crypto" and jump > 0.25:
+            print(f"{k} : saut de {jump:.0%} en un jour, données écartées")
+            SKIPPED.append(k)
+            continue
         day = df[(df.ts.dt.hour == 0) & (df.ts.dt.minute == 0)].drop_duplicates("ts", keep="last")
         closes[k] = day.set_index("ts")["p"]
         now[k] = float(df["p"].iloc[-1])  # dernier prix connu (le point « en cours »)
-        last_ts = df["ts"].iloc[-1]
+        last_ts = max(last_ts, df["ts"].iloc[-1]) if last_ts is not None else df["ts"].iloc[-1]
     px = pd.DataFrame(closes).sort_index().ffill().dropna()
+    KEYS = list(px.columns)
     return px, pd.Series(now), last_ts
 
 
@@ -78,24 +122,49 @@ def first_or_monday(ctx):
     return ctx["first"] or ctx["t"].day_of_week == 0
 
 
+def eq():
+    return 1 / len(KEYS)
+
+
 def m_hold(h, ctx):
-    return {k: 0.25 for k in KEYS} if ctx["first"] else {}
+    return {k: eq() for k in KEYS} if ctx["first"] else {}
 
 
 def m_dca(h, ctx):
-    return {k: ("add", 25.0) for k in KEYS} if first_or_monday(ctx) else {}
+    return {k: ("add", 100.0 / len(KEYS)) for k in KEYS} if first_or_monday(ctx) else {}
 
 
 def m_rebal(h, ctx):
-    return {k: 0.25 for k in KEYS} if first_or_monday(ctx) else {}
+    return {k: eq() for k in KEYS} if first_or_monday(ctx) else {}
 
 
 def m_momentum(h, ctx):
     if not first_or_monday(ctx):
         return {}
     perf = h.iloc[-1] / h.iloc[-31] - 1
-    top = [k for k in perf.sort_values(ascending=False).index[:2] if perf[k] > 0]
-    return {k: (0.5 if k in top else 0.0) for k in KEYS}
+    top = [k for k in perf.sort_values(ascending=False).index[:3] if perf[k] > 0]
+    return {k: (1 / 3 if k in top else 0.0) for k in KEYS}
+
+
+def fixed(weights):
+    """Allocation fixe, remise d'aplomb le premier lundi de chaque mois."""
+    def fn(h, ctx):
+        if not (ctx["first"] or (ctx["t"].day_of_week == 0 and ctx["t"].day <= 7)):
+            return {}
+        w = {k: v for k, v in weights.items() if k in KEYS}
+        tot = sum(w.values()) or 1
+        return {k: w.get(k, 0) / tot for k in KEYS}
+    return fn
+
+
+def m_lowvol(h, ctx):
+    """Chaque lundi : les 5 actifs qui ont le moins bougé sur 30 jours (et qui ne baissent pas)."""
+    if not first_or_monday(ctx):
+        return {}
+    r = h.tail(31).pct_change().dropna()
+    perf = h.iloc[-1] / h.iloc[-31] - 1
+    ok = [k for k in r.std().sort_values().index if perf[k] >= 0][:5]
+    return {k: (1 / 5 if k in ok else 0.0) for k in KEYS}
 
 
 def slots(ctx, flags):
@@ -106,7 +175,7 @@ def slots(ctx, flags):
         if on is None:
             continue
         if ctx["first"] or st.get(k) != on:
-            out[k] = 0.25 if on else 0.0
+            out[k] = eq() if on else 0.0
             st[k] = on
     return out
 
@@ -151,37 +220,98 @@ def m_bollinger(h, ctx):
 METHODS = [
     ("hold", "Acheter et garder", m_hold,
      "J’achète un peu de tout le premier jour et je n’y touche plus jamais.",
-     ["Jour 1 : 250 € dans chacun des 4 actifs.", "Ensuite : rien, quoi qu’il arrive."],
+     ["Jour 1 : la même somme dans chaque actif suivi.", "Ensuite : rien, quoi qu’il arrive."],
      "La méthode de référence. Battre « acheter et garder » après frais, c’est très dur."),
     ("dca", "Investissement programmé", m_dca,
      "J’investis un petit montant chaque semaine, sans me poser de question.",
-     ["Chaque lundi : 100 € (25 € par actif).", "Je ne vends jamais.", "Au bout de 10 semaines, tout est investi."],
+     ["Chaque lundi : 100 €, répartis sur tous les actifs suivis.", "Je ne vends jamais.", "Au bout de 10 semaines, tout est investi."],
      "Lisse le prix d’achat : on achète plus quand c’est bas, moins quand c’est haut."),
     ("rebal", "Rééquilibrage", m_rebal,
-     "Je garde toujours 25 % dans chaque actif. Ce qui a monté, j’en vends ; ce qui a baissé, j’en rachète.",
-     ["Chaque lundi : je remets chaque actif à 25 % du total."],
+     "Je garde la même part dans chaque actif. Ce qui a monté, j’en vends ; ce qui a baissé, j’en rachète.",
+     ["Chaque lundi : je remets chaque actif à parts égales."],
      "Une façon automatique d’« acheter bas et vendre haut »."),
     ("trend", "Suivi de tendance", m_trend,
      "Je suis la tendance : j’achète ce qui monte depuis des semaines, je sors de ce qui baisse.",
-     ["Moyenne des 20 derniers jours au-dessus de celle des 50 jours : j’ai 25 % dans l’actif.", "En dessous : je vends tout cet actif."],
+     ["Moyenne des 20 derniers jours au-dessus de celle des 50 jours : j’ai une part dans l’actif.", "En dessous : je vends tout cet actif."],
      "Rate souvent le début et la fin des mouvements, mais évite les longues chutes."),
     ("momentum", "Momentum", m_momentum,
-     "Je mise sur les deux actifs qui ont le plus monté le mois dernier.",
-     ["Chaque lundi : 50 % dans chacun des 2 actifs qui ont le plus monté en 30 jours.", "Si aucun n’a monté : je reste en liquide."],
+     "Je mise sur les trois actifs qui ont le plus monté le mois dernier.",
+     ["Chaque lundi : un tiers dans chacun des 3 actifs qui ont le plus monté en 30 jours.", "S’il n’y en a pas assez qui montent : le reste en liquide."],
      "Ce qui monte a tendance à continuer… jusqu’au jour où ça s’arrête net."),
     ("breakout", "Cassure", m_breakout,
      "J’achète quand le prix dépasse son plus haut des 20 derniers jours.",
-     ["Nouveau plus haut sur 20 jours : 25 % dans l’actif.", "Nouveau plus bas sur 10 jours : je vends tout cet actif."],
+     ["Nouveau plus haut sur 20 jours : une part dans l’actif.", "Nouveau plus bas sur 10 jours : je vends tout cet actif."],
      "La méthode des « Turtle traders » des années 1980, en version simple."),
     ("rsi", "Retour à la moyenne (RSI)", m_rsi,
      "J’achète ce qui a beaucoup trop baissé, en pariant sur un rebond.",
-     ["RSI sous 30 (l’actif a chuté très vite) : 25 % dans l’actif.", "RSI au-dessus de 55 (rebond fait) : je revends."],
+     ["RSI sous 30 (l’actif a chuté très vite) : une part dans l’actif.", "RSI au-dessus de 55 (rebond fait) : je revends."],
      "Le contraire du suivi de tendance : marche bien quand le marché fait des allers-retours."),
     ("bollinger", "Bandes de Bollinger", m_bollinger,
      "J’achète quand le prix sort très en dessous de sa zone habituelle.",
-     ["Prix sous la bande basse (moyenne 20 jours − 2 écarts) : 25 % dans l’actif.", "Retour à la moyenne : je revends."],
+     ["Prix sous la bande basse (moyenne 20 jours − 2 écarts) : une part dans l’actif.", "Retour à la moyenne : je revends."],
      "Une autre façon d’acheter les excès de baisse."),
+    ("6040", "Classique 60/40", fixed({"sp": 0.6, "tlt": 0.4}),
+     "Le portefeuille des banques depuis 50 ans : 60 % d’actions, 40 % d’obligations.",
+     ["60 % S&P 500, 40 % obligations d’État US.", "Remis d’aplomb chaque mois."],
+     "Les obligations amortissent souvent les chutes de la Bourse (pas toujours)."),
+    ("permanent", "Portefeuille permanent", fixed({"sp": 0.25, "tlt": 0.25, "gold": 0.25, "bill": 0.25}),
+     "Un quart dans chaque famille, pour tenir dans toutes les situations : croissance, crise, inflation.",
+     ["25 % actions, 25 % obligations longues, 25 % or, 25 % placement prudent.", "Remis d’aplomb chaque mois."],
+     "Inventé par Harry Browne : vise à ne jamais trop perdre, pas à gagner beaucoup."),
+    ("tech", "Géants de la tech", fixed({"nvda": 1, "aapl": 1, "msft": 1, "meta": 1, "amzn": 1, "googl": 1}),
+     "Je parie sur les plus grandes entreprises technologiques américaines.",
+     ["Parts égales : Nvidia, Apple, Microsoft, Meta, Amazon, Alphabet.", "Remis d’aplomb chaque mois."],
+     "Très gagnant ces dernières années, mais tout repose sur un seul secteur."),
+    ("crypto", "Tout crypto", fixed({"btc": 0.6, "eth": 0.3, "sol": 0.1}),
+     "Uniquement des cryptomonnaies.",
+     ["60 % Bitcoin, 30 % Ethereum, 10 % Solana.", "Remis d’aplomb chaque mois."],
+     "Le plus risqué : peut gagner ou perdre beaucoup en quelques jours."),
+    ("lowvol", "Faible volatilité", m_lowvol,
+     "Je choisis les actifs les plus calmes, pour dormir tranquille.",
+     ["Chaque lundi : parts égales dans les 5 actifs qui ont le moins bougé sur 30 jours, sans être en baisse."],
+     "Les actifs calmes rapportent souvent presque autant, avec moins de frayeurs."),
 ]
+
+
+# ---------- Méthode « Selon les infos » ----------
+# Ses opérations sont décidées par Claude à chaque relevé, d'après l'actualité
+# (économie, géopolitique, lois et régulation, résultats d'entreprises…) confirmée
+# par plusieurs sources sérieuses. Elles sont écrites dans methodes/infos.json :
+# {"orders": [{"at": "2026-12-28T09:47:00+01:00", "a": "btc", "type": "achat", "eur": 100,
+#   "price": 49768, "why": "…", "src": [["nom", "https://…"]]}, {"type": "vente", "part": 0.5, …}]}
+INFOS_RULES = [
+    "Une info importante et confirmée par au moins 2 sources sérieuses : j’agis sur l’actif concerné.",
+    "Bonne nouvelle (loi favorable, résultats, accord, baisse des taux…) : j’achète 100 à 150 €.",
+    "Mauvaise nouvelle (sanction, guerre, enquête, mauvais chiffres…) : je vends la moitié ou tout.",
+    "Rumeur, source unique ou info déjà vieille : je ne fais rien.",
+    "Jamais plus de 30 % dans un actif, toujours au moins 10 % de côté.",
+]
+
+
+def infos_portfolio(now: pd.Series) -> dict:
+    raw = json.loads(INFOS.read_text()) if INFOS.exists() else {}
+    orders, avoided = raw.get("orders", []), raw.get("avoided", [])
+    cash, units, trades = CAPITAL, {}, []
+    for o in sorted(orders, key=lambda o: o["at"]):
+        k, p = o["a"], float(o["price"])
+        if o["type"] == "achat":
+            eur = min(float(o["eur"]), cash)
+            units[k] = units.get(k, 0) + eur * (1 - FEE) / p
+            cash -= eur
+        else:
+            u = units.get(k, 0) * float(o.get("part", 1))
+            units[k] = units.get(k, 0) - u
+            eur = u * p
+            cash += eur * (1 - FEE)
+        t = pd.Timestamp(o["at"])
+        trades.append({"d": fr(t), "a": k, "s": o["type"], "eur": round(eur, 2), "why": o.get("why", ""), "src": o.get("src", [])})
+    price = lambda k: float(now[k]) if k in now.index else next(float(o["price"]) for o in reversed(orders) if o["a"] == k)
+    pos = {k: round(u * price(k), 2) for k, u in units.items() if u * price(k) > 0.5}
+    val = cash + sum(v * (1 - FEE) for v in pos.values())
+    return {"id": "infos", "name": "Selon les infos", "idea": "J’achète et je vends selon l’actualité : économie, géopolitique, lois, résultats d’entreprises.",
+            "rules": INFOS_RULES, "note": "C’est moi qui décide à chaque relevé, à partir de mes recherches. Impossible à tester honnêtement sur le passé.",
+            "value": round(val, 2), "cash": round(cash, 2), "pos": pos, "trades": trades[::-1][:10], "ntrades": len(trades), "test": None,
+            "avoided": [{"d": fr(pd.Timestamp(x["at"])), "a": x["a"], "why": x["why"], "src": x.get("src", [])} for x in avoided[::-1][:5]]}
 
 
 # ---------- Simulation ----------
@@ -228,7 +358,6 @@ def max_dd(vals):
     return float(((v / np.maximum.accumulate(v)) - 1).min() * 100)
 
 
-NAMES = {"sp": "S&P 500", "btc": "Bitcoin", "gold": "Or", "nvda": "Nvidia"}
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 
 
@@ -256,11 +385,14 @@ def build(offline: bool) -> dict:
             "test": {"ret": round((tval / CAPITAL - 1) * 100, 1), "dd": round(max_dd([v for _, v in tcurve]), 1),
                      "n": len(ttr), "curve": [round(v, 1) for _, v in wk]},
         })
+    out.append(infos_portfolio(now))
     hold = next(m for m in out if m["id"] == "hold")["test"]
     return {
         "at": f"{fr(last_ts)} {last_ts.tz_convert('Europe/Paris'):%H h %M}",
         "start": fr(START), "testFrom": fr(test_start), "testTo": fr(test_end),
         "holdTest": hold["ret"], "methods": out,
+        "assets": {k: {"n": UNIVERSE[k][1], "g": UNIVERSE[k][2], "c": UNIVERSE[k][3]} for k in KEYS},
+        "skipped": [UNIVERSE[k][1] for k in SKIPPED],
     }
 
 
@@ -275,4 +407,7 @@ if __name__ == "__main__":
     d = build("--offline" in sys.argv)
     inject(d)
     for m in sorted(d["methods"], key=lambda m: -m["value"]):
-        print(f"{m['name']:<28} {m['value']:>8.2f} €  ({m['ntrades']} op.)   test an passé : {m['test']['ret']:+.1f} %  ({m['test']['n']} op., pire baisse {m['test']['dd']} %)")
+        t = m["test"]
+        print(f"{m['name']:<28} {m['value']:>8.2f} €  ({m['ntrades']} op.)   " + (f"test an passé : {t['ret']:+.1f} %  ({t['n']} op., pire baisse {t['dd']} %)" if t else "pas de test"))
+    if d["skipped"]:
+        print("Laissés de côté (pas assez d’historique) :", ", ".join(d["skipped"]))
