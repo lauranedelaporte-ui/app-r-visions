@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { droppedStart, minuteAt, movedStart, resizedDuration, swipeDir } from '@/domain/agendaMove';
 import { yearNumbers, yearsWithData } from '@/domain/year';
-import { boardItems } from '@/domain/visionBoard';
+import { boardPhotos } from '@/domain/visionBoard';
 import type { VisionItem } from '@/db/types';
 import { session, task, goal } from './factories';
 
@@ -49,10 +49,10 @@ describe('mon année en chiffres', () => {
 
 describe('vision board de l’accueil', () => {
   const v = (p: Partial<VisionItem>): VisionItem => ({ id: 'v', year: 2026, category: 'quotidien', type: 'affirmation', text: 'x', size: 'm', order: 0, createdAt: '', ...p });
-  it('met les photos d’abord et garde la dernière année remplie', () => {
-    const items = [v({ id: 'a' }), v({ id: 'p', type: 'image', fileId: 'f', order: 5 }), v({ id: 'old', year: 2025 }), v({ id: 'vide', type: 'image' })];
-    expect(boardItems(items, 2027)).toMatchObject({ year: 2026, photos: 1 });
-    expect(boardItems(items, 2027).items.map((x) => x.id)).toEqual(['p', 'a']);
-    expect(boardItems([], 2027).items).toEqual([]);
+  it('ne montre que des photos, de la dernière année qui en a', () => {
+    const items = [v({ id: 'phrase', year: 2027 }), v({ id: 'p', type: 'image', fileId: 'f' }), v({ id: 'vide', type: 'image' })];
+    const b = boardPhotos(items, 2027);
+    expect([b.year, b.photos.map((x) => x.id)]).toEqual([2026, ['p']]);
+    expect(boardPhotos([v({})], 2026).photos).toEqual([]);
   });
 });

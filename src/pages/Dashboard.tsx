@@ -4,7 +4,7 @@ import { Plus, Sunrise, Moon, Lightbulb, BedDouble, ChevronRight, Check } from '
 import { useLife, useTimer } from '@/db/hooks';
 import { Card, Checkbox, ProgressBar } from '@/ui/kit';
 import TaskRow from '@/components/TaskRow';
-import VisionBoard from '@/components/VisionBoard';
+import VisionBoard, { AddPhotosButton } from '@/components/VisionBoard';
 import YearCard from '@/components/YearCard';
 import WhyNudge from '@/components/WhyNudge';
 import { useUI } from '@/components/UIProvider';
@@ -20,11 +20,6 @@ import { db } from '@/db/db';
 import type { Habit, PlanBlock, Task } from '@/db/types';
 import { BlockDoneButton, TaskCheck } from '@/components/BlockDone';
 import clsx from 'clsx';
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bel après-midi' : 'Bonsoir';
-}
 
 /** Teintes pastel translucides des cartes empilées de la journée. */
 const TINTS = ['rgba(214,238,228,.5)', 'rgba(255,236,206,.6)', 'rgba(255,244,196,.62)', 'rgba(232,222,255,.6)', 'rgba(255,220,226,.62)', 'rgba(212,230,250,.62)'];
@@ -205,17 +200,19 @@ export default function Dashboard() {
     <div>
       <VisionBoard />
       <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
-        {/* Gauche : bonjour, habitudes, priorités */}
+        {/* Gauche : titre, habitudes, priorités */}
         <div className="space-y-4 xl:col-span-2 min-[1500px]:col-span-1">
-          <h1 className="display break-words text-[64px] leading-[.98] sm:text-[88px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
-            {greeting()}
-            {d.settings.name ? <><br />{d.settings.name}</> : null}
+          <h1 className="display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
+            Planner
           </h1>
-          {!ritualDone && (
-            <Link to="/rituel" className="btn-soft">
-              {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {!ritualDone && (
+              <Link to="/rituel" className="btn-soft">
+                {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
+              </Link>
+            )}
+            <AddPhotosButton />
+          </div>
           {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
 
           <div className="grid gap-4 md:grid-cols-2 min-[1500px]:grid-cols-1">
