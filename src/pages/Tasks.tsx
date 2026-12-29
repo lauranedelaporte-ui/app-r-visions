@@ -60,16 +60,16 @@ function Row({ task, hint, handle }: { task: Task; hint: string | null; handle?:
   const done = task.status === 'done';
   const cat = d.categories.find((c) => c.id === task.categoryId);
   return (
-    <div className={clsx('flex items-center gap-2 rounded-2xl bg-veil/25 py-1.5', handle ? 'px-1' : 'px-2')}>
+    <div className={clsx('task-row flex items-center gap-2 rounded-2xl bg-veil/25 py-1.5', handle ? 'px-1' : 'px-2')}>
       {handle}
       <TaskCheck task={task} color={cat?.color} />
       <button className="min-w-0 flex-1 text-left" onClick={() => ui.editTask(task)}>
-        <span className={clsx('font-bold leading-snug', done && 'text-muted line-through')}>{task.title}</span>
+        <span className={clsx('row-title font-bold leading-snug', done && 'text-muted line-through')}>{task.title}</span>
         {hint && <span className={clsx('ml-2 whitespace-nowrap text-xs font-semibold', hint === 'à rattraper' ? 'text-warn' : 'text-muted')}>{hint}</span>}
       </button>
       {!done && (
         <button
-          className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-xl', running ? 'bg-red-500 text-white' : 'text-accent/70 hover:bg-accent/10')}
+          className={clsx('play grid h-8 w-8 shrink-0 place-items-center rounded-xl', running ? 'bg-red-500 text-white' : 'text-accent/70 hover:bg-accent/10')}
           onClick={() => (running ? ui.stopAndAssign() : ui.start({ taskId: task.id, goalId: task.goalId ?? undefined }))}
           title={running ? 'Terminer la session' : 'Démarrer le chronomètre'}
         >

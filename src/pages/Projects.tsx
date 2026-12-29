@@ -71,7 +71,7 @@ function ProjectCard({ p, linkable }: { p: Project; linkable: boolean }) {
           <Chip color={st.color}>{st.label}</Chip>
         </div>
         <div className="t-name mt-1 font-black">{p.title}</div>
-        {goal && <div className="truncate text-xs font-semibold text-muted">🎯 {goal.title}</div>}
+        {goal && <div className="truncate text-xs font-semibold text-muted">{goal.title}</div>}
         <div className="mt-2 flex items-center gap-2">
           <ProgressBar value={pr.ratio} color={p.color} />
           <span className="text-sm font-black">{pct(pr.ratio)}</span>
@@ -82,7 +82,7 @@ function ProjectCard({ p, linkable }: { p: Project; linkable: boolean }) {
         </div>
       </Link>
       {linkable && (
-        <GoalSelect className="mt-2 py-1.5 text-sm" placeholder="🎯 Relier à un objectif…" value={p.goalId} onChange={async (goalId) => {
+        <GoalSelect className="mt-2 py-1.5 text-sm" placeholder="Relier à un objectif…" value={p.goalId} onChange={async (goalId) => {
           if (!goalId) return;
           await saveProject({ id: p.id, title: p.title, goalId });
           toast(`Rangé sous « ${graph.goalById.get(goalId)?.title ?? 'cet objectif'} » ✓`, 'good');

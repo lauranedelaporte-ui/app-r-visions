@@ -35,7 +35,7 @@ function ItemEditor({ item, year, onClose }: { item: Partial<VisionItem>; year: 
       </>
     }>
       <div className="space-y-4">
-        {!v.id && <Segmented value={v.type!} onChange={(type) => setV({ ...v, type })} options={[{ value: 'image', label: '🖼️ Image' }, { value: 'quote', label: '💬 Citation' }, { value: 'affirmation', label: '✨ Affirmation' }]} />}
+        {!v.id && <Segmented value={v.type!} onChange={(type) => setV({ ...v, type })} options={[{ value: 'image', label: 'Image' }, { value: 'quote', label: 'Citation' }, { value: 'affirmation', label: 'Affirmation' }]} />}
         {v.type === 'image' && !v.id && (
           <div>
             <input ref={ref} type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />

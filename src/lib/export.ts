@@ -5,7 +5,7 @@ import { ancestors, sessionGoalId } from '@/domain/tree';
 import { sessionCategory, sessionLabel } from '@/domain/time';
 import { dataUrlToBlob, wipeCloud } from './cloud';
 import { local, session, downloadFile, dayKey, minutesLabel, sum, fmt } from './util';
-import { computeProgress } from '@/domain/progress';
+import { computeProgress, progressText } from '@/domain/progress';
 import { LEVEL_LABEL, STATUS_LABEL } from '@/domain/constants';
 import { analyze } from '@/domain/insights';
 import { activeDays, levelInfo, streak, totalXp } from '@/domain/gamification';
@@ -106,7 +106,7 @@ export async function wipeAll() {
  */
 export function claudeReport(d: LifeData, graph: Graph, opts: { days: number; includeJournal: boolean }) {
   const since = new Date(Date.now() - opts.days * 86400000);
-  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions };
+  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, plans: d.plans };
   const sessions = d.sessions.filter((s) => new Date(s.start) >= since);
   const lvl = levelInfo(totalXp(d));
   const st = streak(activeDays(d));
@@ -124,7 +124,7 @@ export function claudeReport(d: LifeData, graph: Graph, opts: { days: number; in
     for (const g of graph.children.get(parent) ?? []) {
       if (g.suggested) continue;
       const p = computeProgress(g, ctx);
-      lines.push(`${'  '.repeat(depth)}- [${LEVEL_LABEL[g.level]}] ${g.title} — ${STATUS_LABEL[g.status]}, ${Math.round((p.periodic ? p.ratio : p.capped) * 100)} % (${p.label})${g.targetDate ? `, cible ${g.targetDate}` : ''}`);
+      lines.push(`${'  '.repeat(depth)}- [${LEVEL_LABEL[g.level]}] ${g.title} — ${STATUS_LABEL[g.status]}, ${progressText(p)} (${p.label})${g.targetDate ? `, cible ${g.targetDate}` : ''}`);
       for (const t of graph.tasksByGoal.get(g.id) ?? []) {
         if (t.suggested || t.status === 'dropped') continue;
         const min = sum(sessions.filter((s) => s.taskId === t.id), (s) => s.durationSec / 60);

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { Plus, Sunrise, Moon, Lightbulb, BedDouble, ChevronRight, Check } from 'lucide-react';
 import { useLife, useTimer } from '@/db/hooks';
 import { Card, Checkbox, ProgressBar } from '@/ui/kit';
+import { progressText } from '@/domain/progress';
 import TaskRow from '@/components/TaskRow';
+import Cover from '@/components/Cover';
 import VisionBoard, { AddPhotosButton } from '@/components/VisionBoard';
 import YearCard from '@/components/YearCard';
 import WhyNudge from '@/components/WhyNudge';
@@ -11,7 +13,7 @@ import { useUI } from '@/components/UIProvider';
 import { tasksForDay } from '@/domain/today';
 import { activeDays, levelInfo, levelTitle, missions, streak, totalXp } from '@/domain/gamification';
 import { createTask, getKV, logHabit, setKV, toggleRest, unlogHabit } from '@/db/actions';
-import { dayKey, fmt, local, minutesLabel, pct, pick, seeded, sum } from '@/lib/util';
+import { dayKey, fmt, local, minutesLabel, pick, seeded, sum } from '@/lib/util';
 import { AFFIRMATIONS } from '@/domain/constants';
 import { blocksOfDay, sessionsOfDay, sessionLabel, sessionsForBlock } from '@/domain/time';
 import { periodAmount, periodTarget } from '@/domain/habits';
@@ -97,10 +99,10 @@ function HabitDots() {
           return (
             <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
               <span
-                className={clsx('grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
+                className={clsx('habit-dot grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
                 style={done ? { background: 'var(--dot)' } : undefined}
               >
-                {!done && target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : ''}
+                {done ? <Check size={18} strokeWidth={2} className="text-white" /> : target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : <span className="text-[19px] leading-none">{h.emoji}</span>}
               </span>
               <span className={clsx('line-clamp-2 text-[11.5px] leading-tight', !done && 'opacity-60')}>{h.title}</span>
             </button>
@@ -198,16 +200,17 @@ export default function Dashboard() {
 
   return (
     <div>
+      <Cover id="home" fallback="soie" className="mb-5" />
       <VisionBoard />
       <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
         {/* Gauche : titre, habitudes, priorités */}
         <div className="space-y-4 xl:col-span-2 min-[1500px]:col-span-1">
-          <div className="hero"><h1 className="display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
+          <h1 className="home-title display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
             Planner
-          </h1></div>
+          </h1>
           <div className="flex flex-wrap gap-2">
             {!ritualDone && (
-              <Link to="/rituel" className="btn-soft">
+              <Link to="/rituel" className="btn-soft btn-sm">
                 {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
               </Link>
             )}
@@ -248,7 +251,7 @@ export default function Dashboard() {
             <span className="t-soft text-[12.5px] text-muted">{day.rows.length ? `${day.nDone} fait${day.nDone > 1 ? 's' : ''} · ${day.rows.length - day.nDone} à venir` : ''}</span>
           </div>
           {day.rows.length ? (
-            <div className="stack overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+            <div className="stack overflow-hidden rounded-[26px] shadow-[0_30px_60px_-34px_var(--glass-shadow)]">
               {day.rows.map((r, i) => (
                 <DayCard key={r.b.id} block={r.b} index={i} first={i === 0} done={r.done} label={r.label} now={r.b.id === day.focus ? day.kind : null} />
               ))}
@@ -301,7 +304,7 @@ export default function Dashboard() {
             <Link to="/objectifs" className="t-soft text-[12.5px] text-muted">Tout voir</Link>
           </div>
           {bigGoals.length ? (
-            <div className="stack overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+            <div className="stack overflow-hidden rounded-[26px] shadow-[0_30px_60px_-34px_var(--glass-shadow)]">
               {bigGoals.map((g) => {
                 const p = progress.get(g.id);
                 const v = p ? (p.periodic ? p.ratio : p.capped) : 0;
@@ -309,7 +312,7 @@ export default function Dashboard() {
                   <Link key={g.id} to={`/objectifs/${g.id}`} className="goal-band glass">
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="display min-w-0 truncate text-[26px] leading-none sm:text-[30px]">{g.title}</span>
-                      <span className="shrink-0 text-[17px] tabular-nums">{pct(v)}</span>
+                      <span className="shrink-0 text-[17px] tabular-nums">{progressText(p)}</span>
                     </div>
                     <div className="h-[3px] rounded-full bg-ink/15"><div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, Math.max(0, v * 100))}%` }} /></div>
                   </Link>
@@ -334,7 +337,7 @@ export default function Dashboard() {
                     <Link key={g.id} to={`/objectifs/${g.id}`} className="block">
                       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
                         <span className="truncate">{g.title}</span>
-                        <span className="shrink-0 tabular-nums text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
+                        <span className="shrink-0 tabular-nums text-muted">{progressText(p)}</span>
                       </div>
                       <ProgressBar value={p.periodic ? p.ratio : p.capped} height={6} showOver={false} />
                     </Link>

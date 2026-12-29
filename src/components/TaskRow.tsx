@@ -23,7 +23,7 @@ export default function TaskRow({ task, showPath = true, compact }: { task: Task
   const cat = d.categories.find((c) => c.id === task.categoryId);
 
   return (
-    <div className={clsx('group flex items-start gap-3 rounded-2xl px-2 py-2 transition hover:bg-soft/70', task.suggested && 'border-2 border-dashed border-accent/40 bg-accent/5')}>
+    <div className={clsx('task-row group flex items-start gap-3 rounded-2xl px-2 py-2 transition hover:bg-soft/70', task.suggested && 'border-2 border-dashed border-accent/40 bg-accent/5')}>
       <div className="pt-0.5">
         {task.suggested ? (
           <span className="grid h-[26px] w-[26px] place-items-center text-accent"><Sparkles size={18} /></span>
@@ -32,7 +32,7 @@ export default function TaskRow({ task, showPath = true, compact }: { task: Task
         )}
       </div>
       <button className="min-w-0 flex-1 text-left" onClick={() => ui.editTask(task)}>
-        <div className={clsx('font-bold leading-snug', done && 'text-muted line-through')}>{task.title}</div>
+        <div className={clsx('row-title font-bold leading-snug', done && 'text-muted line-through')}>{task.title}</div>
         {!compact && (
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {path.length > 0 && (
@@ -60,7 +60,7 @@ export default function TaskRow({ task, showPath = true, compact }: { task: Task
       ) : (
         !done && (
           <button
-            className={clsx('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition', running ? 'bg-red-500 text-white' : 'bg-accent/10 text-accent opacity-80 hover:opacity-100')}
+            className={clsx('play grid h-9 w-9 shrink-0 place-items-center rounded-xl transition', running ? 'bg-red-500 text-white' : 'bg-accent/10 text-accent opacity-80 hover:opacity-100')}
             onClick={() => (running ? ui.stopAndAssign() : ui.start({ taskId: task.id, goalId: task.goalId ?? undefined }))}
             title={running ? 'Terminer la session' : 'Démarrer le chronomètre'}
           >

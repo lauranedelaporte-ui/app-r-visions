@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fmt } from '@/lib/util';
 
-const SHOW_MS = 1900;
+const SHOW_MS = 1500;
 const FADE_MS = 450;
 
 /** Écran d'ouverture : le calendrier se coche, « Planner » apparaît, puis l'app. Un appui le passe. */

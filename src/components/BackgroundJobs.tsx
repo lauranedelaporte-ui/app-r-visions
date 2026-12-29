@@ -31,7 +31,7 @@ export default function BackgroundJobs() {
       const celebrated = new Set(await getKV<string[]>('celebrated100', []));
       for (const g of d.goals) {
         const p = progress.get(g.id);
-        if (!p || g.status !== 'active' || g.suggested || p.periodic || g.method === 'auto') continue;
+        if (!p || g.status !== 'active' || g.suggested || p.periodic || p.todo) continue;
         if (p.capped >= 1 && !celebrated.has(g.id)) {
           celebrated.add(g.id);
           if (!first.current) emit({ type: 'goal-100', goalId: g.id, title: g.title });
@@ -48,7 +48,7 @@ export default function BackgroundJobs() {
     (async () => {
       const today = dayKey();
       if ((await getKV('lastSnapshot', '')) === today) return;
-      const vals = d.goals.filter((g) => !g.suggested).map((g) => ({ goalId: g.id, value: progress.get(g.id)?.capped ?? 0 }));
+      const vals = d.goals.filter((g) => !g.suggested && !progress.get(g.id)?.todo).map((g) => ({ goalId: g.id, value: progress.get(g.id)?.capped ?? 0 }));
       await saveSnapshots(vals);
       await setKV('lastSnapshot', today);
     })();

@@ -1,3 +1,5 @@
+import { balance, parseSplit } from '@/domain/split';
+import { boardGoals } from '@/domain/goalBoard';
 import { describe, it, expect } from 'vitest';
 import { goal, task, session, block } from './factories';
 import { buildGraph, ancestors, canMoveGoal, wouldCreateDepCycle } from '@/domain/tree';
@@ -564,5 +566,39 @@ describe('« À caser » et doublons', () => {
     const tasks = [task({ id: 'x', title: 'sache linge' }), task({ id: 'y', title: 'Sache  linge' })];
     const blocks = [block({ taskId: 'x', start: '2026-12-11T22:00:00', min: 5 })];
     expect(toSchedule(tasks, blocks, { weekEnd: '2026-12-13', soonLimit: '2026-12-31', now })).toEqual([]);
+  });
+});
+
+describe('cartes d’objectifs', () => {
+  it('garde le plus grand objectif daté de l’année, sans répéter ses sous-objectifs', () => {
+    const a = goal({ id: 'a', level: 'year', targetDate: '2027-12-31' });
+    const b = goal({ id: 'b', level: 'quarter', parentId: 'a', targetDate: '2027-03-31' });
+    const c = goal({ id: 'c', level: 'quarter', targetDate: '2027-01-31' });
+    const e = goal({ id: 'e', level: 'year', targetDate: '2028-01-31' });
+    const all = [a, b, c, e];
+    const ids = (p = {}) => boardGoals(all, buildGraph(all, []), 2027, p).map((g) => g.id);
+    expect(ids()).toEqual(['c', 'a']);
+    expect(ids({ hidden: ['a'], shown: ['e'] })).toEqual(['c', 'e']);
+  });
+  it('« à définir » tant que rien n’est validé, puis chaque tâche ajoute sa part', () => {
+    const g = goal({ id: 'g', method: 'auto' });
+    const ts = [task({ id: 't1', goalId: 'g', status: 'done' }), task({ id: 't2', goalId: 'g' })];
+    const c = ctxOf([g], ts);
+    expect(computeProgress(g, { ...c, plans: {} }).todo).toBe(true);
+    const p = computeProgress(g, { ...c, plans: { g: { mode: 'tasks', shares: { t1: 30, t2: 70 }, at: '' } } });
+    expect(p.todo).toBeFalsy();
+    expect(p.capped).toBeCloseTo(0.3);
+  });
+  it('un objectif chiffré suit le vrai chiffre, pas les tâches', () => {
+    const g = goal({ id: 'g', method: 'quantity', targetValue: 1000000, currentValue: 270000, unit: '€' });
+    expect(computeProgress(g, { ...ctxOf([g], [task({ goalId: 'g', status: 'done' })]), plans: {} }).capped).toBeCloseTo(0.27);
+    const empty = goal({ id: 'h', method: 'quantity', targetValue: 1000000 });
+    expect(computeProgress(empty, { ...ctxOf([empty], []), plans: {} }).todo).toBe(true);
+  });
+  it('les parts font toujours 100', () => {
+    expect(balance(['a', 'b', 'c'])).toEqual({ a: 34, b: 33, c: 33 });
+    expect(balance(['a', 'b'], { a: 1, b: 3 })).toEqual({ a: 25, b: 75 });
+    expect(parseSplit('Voici : [{"n":1,"part":60},{"n":2,"part":60}]', ['a', 'b'])).toEqual({ a: 50, b: 50 });
+    expect(parseSplit('[{"n":1,"part":60}]', ['a', 'b'])).toBeNull();
   });
 });

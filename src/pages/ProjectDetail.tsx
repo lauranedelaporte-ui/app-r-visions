@@ -110,7 +110,7 @@ export default function ProjectDetail() {
           {project.description && <p className="text-muted">{project.description}</p>}
           {/tik ?tok/i.test(project.title) && <Link to="/tiktok" className="btn-soft btn-sm mt-2">Mes comptes et relevés d’abonnés</Link>}
           {project.finalGoal && <p className="text-sm"><b>Objectif final :</b> {project.finalGoal}</p>}
-          {goal && <Link to={`/objectifs/${goal.id}`} className="text-sm font-bold text-accent">🎯 {goal.title}</Link>}
+          {goal && <Link to={`/objectifs/${goal.id}`} className="text-sm font-bold text-accent">{goal.title}</Link>}
           <div className="text-sm text-muted">{pr.done}/{pr.total} étapes · {minutesLabel(projectMinutes(project, d.tasks, d.sessions))} chronométrées{project.startDate ? ` · ${fmt(project.startDate, 'd MMM')}` : ''}{project.endDate ? ` → ${fmt(project.endDate, 'd MMM yyyy')}` : ''}</div>
         </div>
         <div className="flex gap-2">
@@ -135,7 +135,7 @@ export default function ProjectDetail() {
             <Card className="space-y-4">
               {[...byPath.entries()].map(([path, ts]) => (
                 <div key={path}>
-                  <div className="mb-1 text-sm font-black text-muted">🎯 {path}</div>
+                  <div className="mb-1 text-sm font-black text-muted">{path}</div>
                   <div className="border-l-2 border-line pl-3">{ts.map((t) => <TaskRow key={t.id} task={t} showPath={false} />)}</div>
                 </div>
               ))}
@@ -164,7 +164,7 @@ export default function ProjectDetail() {
 
         <div className="space-y-5">
           <Card>
-            <Section title="🏁 Étapes & jalons">
+            <Section title="Étapes & jalons">
               {project.milestones.map((m) => (
                 <div key={m.id} className="flex items-center gap-2">
                   <Checkbox checked={m.done} onChange={() => save({ milestones: project.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x)) })} />
@@ -177,7 +177,7 @@ export default function ProjectDetail() {
             </Section>
           </Card>
           <Card>
-            <Section title="🔗 Ressources & documents">
+            <Section title="Ressources & documents">
               {project.resources.map((r) => (
                 <div key={r.id} className="flex items-center gap-2 text-sm">
                   {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="flex-1 truncate font-bold text-accent">{r.label} <ExternalLink size={12} className="inline" /></a> : <span className="flex-1 font-bold">{r.label}</span>}
@@ -192,7 +192,7 @@ export default function ProjectDetail() {
             </Section>
           </Card>
           <Card>
-            <Section title="📝 Notes">
+            <Section title="Notes">
               <textarea className="input min-h-32" defaultValue={project.notes ?? ''} onBlur={(e) => save({ notes: e.target.value })} placeholder="Idées, décisions, contacts…" />
             </Section>
           </Card>

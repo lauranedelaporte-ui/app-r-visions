@@ -1,5 +1,6 @@
 import type { Contribution, Goal, Habit, HabitLog, ID, TimeSession } from '@/db/types';
-import { clamp, sum } from '@/lib/util';
+import { clamp, pct, sum } from '@/lib/util';
+import { goalItems, type GoalPlans } from './split';
 import { type Graph, sessionGoalId, subtreeIds, subtreeTasks } from './tree';
 import { inRange, periodRange, PERIOD_LABEL, type Range } from './periods';
 
@@ -18,7 +19,12 @@ export interface Progress {
   total?: number;
   unit?: string;
   periodic?: boolean;
+  /** Pas encore de mesure validée : on affiche « à définir », jamais un % trompeur. */
+  todo?: boolean;
 }
+
+/** Le % à afficher, ou « à définir ». */
+export const progressText = (p?: Progress) => (!p || p.todo ? 'à définir' : pct(p.periodic ? p.ratio : p.capped));
 
 export interface ProgressCtx {
   graph: Graph;
@@ -27,6 +33,8 @@ export interface ProgressCtx {
   contributions: Contribution[];
   /** Pour qu'un objectif « habitude » sans cible propre suive la cible de l'habitude. */
   habits?: Habit[];
+  /** Mesures validées. Absent : ancien calcul (moyenne des étapes). */
+  plans?: GoalPlans;
   now?: Date;
 }
 
@@ -74,6 +82,31 @@ export function goalMinutes(goalId: ID, ctx: ProgressCtx, range: Range | null = 
 export function computeProgress(goal: Goal, ctx: ProgressCtx, depth = 0): Progress {
   const now = ctx.now ?? new Date();
   const finish = (p: Progress): Progress => (goal.status === 'done' ? { ...p, ratio: Math.max(p.ratio, 1), capped: 1 } : p);
+
+  const plan = ctx.plans?.[goal.id];
+  if (ctx.plans && plan?.mode === 'tasks') {
+    if (depth > 30) return { ratio: 0, capped: 0, label: '—' };
+    const items = goalItems(goal, ctx.graph);
+    const shares = plan.shares ?? {};
+    const total = sum(items, (i) => shares[i.id] ?? 0);
+    const got = sum(items, (i) => {
+      const part = shares[i.id] ?? 0;
+      if (i.done || !part) return i.done ? part : 0;
+      return i.kind === 'objectif' ? part * computeProgress(ctx.graph.goalById.get(i.id)!, ctx, depth + 1).capped : 0;
+    });
+    const done = items.filter((i) => i.done).length;
+    const r = total > 0 ? got / total : 0;
+    return finish({ ratio: r, capped: clamp(r), done, total: items.length, label: `${done} / ${items.length} étapes`, todo: total <= 0 && goal.status !== 'done' });
+  }
+  if (ctx.plans && goal.status !== 'done') {
+    const byHand = goal.method === 'quantity' && !goal.isFinance && !goal.financeSourceId;
+    if (['auto', 'steps', 'milestones'].includes(goal.method) || (goal.method === 'quantity' && (!goal.targetValue || (byHand && goal.currentValue == null)))) {
+      const items = goalItems(goal, ctx.graph);
+      const done = items.filter((i) => i.done).length;
+      const number = goal.method === 'quantity';
+      return { ratio: 0, capped: 0, done: number ? 0 : done, total: number ? goal.targetValue ?? 0 : items.length, unit: number ? goal.unit : undefined, label: number || !items.length ? 'à définir' : `${done} / ${items.length} étapes`, todo: true };
+    }
+  }
 
   switch (goal.method) {
     case 'steps': {
@@ -161,7 +194,7 @@ function fmtH(min: number) {
 /** Rythme : l'objectif est-il en avance / à l'heure / en retard par rapport au temps écoulé ? */
 export function pace(goal: Goal, p: Progress, now = new Date()): { expected: number; delta: number; state: 'ahead' | 'on' | 'behind' | 'none' } {
   if (!goal.startDate && !goal.createdAt) return { expected: 0, delta: 0, state: 'none' };
-  if (!goal.targetDate || p.periodic) return { expected: 0, delta: 0, state: 'none' };
+  if (!goal.targetDate || p.periodic || p.todo) return { expected: 0, delta: 0, state: 'none' };
   const start = new Date((goal.startDate ?? goal.createdAt.slice(0, 10)) + 'T00:00:00').getTime();
   const end = new Date(goal.targetDate + 'T23:59:59').getTime();
   if (end <= start) return { expected: 0, delta: 0, state: 'none' };

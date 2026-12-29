@@ -29,7 +29,7 @@ export default function TimerPill() {
         <span className={t.status === 'running' ? 'h-2.5 w-2.5 animate-pulse rounded-full bg-red-400' : 'h-2.5 w-2.5 rounded-full bg-yellow-300'} />
         <Link to="/chrono" className="min-w-0 flex-1">
           <div className="truncate text-xs font-bold opacity-70">
-            {pv ? (pv.phase === 'work' ? '🍅 Focus · ' : '☕ Pause · ') : ''}
+            {pv ? (pv.phase === 'work' ? 'Focus · ' : 'Pause · ') : ''}
             {timerTitle(t, life)}
           </div>
           <div className="font-mono text-lg font-black tabular-nums leading-tight">{display}</div>

@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import Cover from '@/components/Cover';
+import { GoalFill, GoalShares } from '@/components/GoalCard';
+import Gauge from '@/components/Gauge';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Play, Plus, Sparkles, Check, X, Wand2, Trash2, ListPlus } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
@@ -7,10 +10,10 @@ import { useLife } from '@/db/hooks';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import type { Goal, GoalStatus } from '@/db/types';
-import { Card, Chip, Empty, Field, Modal, ProgressBar, ProgressRing, Segmented, Section, Checkbox } from '@/ui/kit';
+import { Card, Chip, Empty, Field, Modal, ProgressBar, Segmented, Section, Checkbox } from '@/ui/kit';
 import { LEVEL_EMOJI, LEVEL_LABEL, LEVEL_SHORT, METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, WHY_QUESTIONS, childLevel, DATE_KIND_LABEL } from '@/domain/constants';
 import { breadcrumb, subtreeIds, sessionGoalId } from '@/domain/tree';
-import { pace, goalMinutes } from '@/domain/progress';
+import { pace, progressText, goalMinutes } from '@/domain/progress';
 import { proposeChildren, distributeTowardsDeadline } from '@/domain/breakdown';
 import { useUI } from '@/components/UIProvider';
 import TaskRow from '@/components/TaskRow';
@@ -132,7 +135,7 @@ function PlanTab({ goal }: { goal: Goal }) {
   return (
     <div className="space-y-5">
       <div className="rounded-3xl bg-soft p-4">
-        <div className="t-name font-black">📚 Répartir avant une échéance</div>
+        <div className="t-name font-black">Répartir avant une échéance</div>
         <p className="mt-1 text-sm text-muted">Ex. 8 chapitres à réviser avant un contrôle dans 10 jours : l’application calcule une répartition réaliste, garde du temps pour une révision globale, et respecte tes jours disponibles.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Éléments (un par ligne)" className="sm:col-span-2" hint={kids.length ? <button className="font-bold text-accent" onClick={fillFromChildren}>Utiliser les sous-objectifs ({kids.length})</button> : undefined}>
@@ -169,7 +172,7 @@ function PlanTab({ goal }: { goal: Goal }) {
         )}
       </div>
       {suggestedTasks.length > 0 && (
-        <Section title={`✨ Tâches proposées (${suggestedTasks.length})`} action={
+        <Section title={`Tâches proposées (${suggestedTasks.length})`} action={
           <div className="flex gap-1">
             <button className="btn-good btn-sm" onClick={async () => { for (const t of suggestedTasks) await acceptTask(t.id); toast('Tâches ajoutées à ton planning.', 'good'); }}><Check size={14} /> Tout accepter</button>
             <button className="btn-soft btn-sm" onClick={async () => { for (const t of suggestedTasks) await deleteTask(t.id); }}><X size={14} /> Tout refuser</button>
@@ -201,7 +204,7 @@ export default function GoalDetail() {
   const kids = graph.children.get(goal.id) ?? [];
   const tasks = (graph.tasksByGoal.get(goal.id) ?? []).filter((t) => t.status !== 'dropped');
   const cl = childLevel(goal.level);
-  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions };
+  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, plans: d.plans };
   const totalMin = goalMinutes(goal.id, ctx);
   const weekMin = goalMinutes(goal.id, ctx, weekRange());
   const monthMin = goalMinutes(goal.id, ctx, monthRange());
@@ -231,31 +234,27 @@ export default function GoalDetail() {
         ))}
       </div>
 
-      <div className="card card-pad overflow-hidden" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${color} 14%, var(--card)), var(--card) 60%)` }}>
+      <Cover id={`goal:${goal.id}`} />
+
+      <div className="goal-head card card-pad overflow-hidden" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${color} 14%, var(--card)), var(--card) 60%)` }}>
         <div className="flex flex-wrap items-start gap-5">
-          <ProgressRing value={p.periodic ? p.ratio : p.capped} size={112} stroke={12} color={color}>
-            <div>
-              <div className="t-title text-2xl font-black">{pct(p.periodic ? p.ratio : p.capped)}</div>
-              {p.ratio > 1 && <div className="text-[10px] font-black text-yellow-600">dépassé !</div>}
-            </div>
-          </ProgressRing>
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap gap-1.5">
               <Chip>{LEVEL_EMOJI[goal.level]} {LEVEL_LABEL[goal.level]}</Chip>
               <Chip color={STATUS_COLOR[goal.status]}>{STATUS_LABEL[goal.status]}</Chip>
-              {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}
+              {goal.suggested && <Chip color="#7c5cff">Proposition</Chip>}
             </div>
             <h1 className="t-title text-2xl font-black sm:text-3xl">{goal.emoji} {goal.title}</h1>
             {goal.description && <p className="whitespace-pre-line text-muted">{goal.description}</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <span><b>Mesure :</b> {METHOD_LABEL[goal.method].split(' (')[0]} — {p.label}</span>
+              <span><b>Mesure :</b> {p.todo ? 'à définir' : `${d.plans?.[goal.id]?.mode === 'tasks' ? 'avec mes tâches' : METHOD_LABEL[goal.method].split(' (')[0]} — ${p.label}`}</span>
               {goal.targetDate && <span><b>{DATE_KIND_LABEL[goal.dateKind ?? 'target']} :</b> {fmt(goal.targetDate, 'd MMMM yyyy')}</span>}
               <span className="text-muted">Créé le {fmt(goal.createdAt, 'd MMM yyyy')}</span>
             </div>
             {pc.state !== 'none' && (
               <div className="text-sm">
                 <span className={pc.state === 'behind' ? 'font-bold text-warn' : pc.state === 'ahead' ? 'font-bold text-good' : 'font-bold text-accent'}>
-                  {pc.state === 'ahead' ? '🚀 En avance' : pc.state === 'behind' ? '🐢 Un peu en retard' : '✅ Dans le rythme'}
+                  {pc.state === 'ahead' ? 'En avance' : pc.state === 'behind' ? 'Un peu en retard' : 'Dans le rythme'}
                 </span>{' '}
                 <span className="text-muted">— {pct(pc.expected)} du temps écoulé, {pct(p.capped)} accompli.</span>
               </div>
@@ -279,14 +278,20 @@ export default function GoalDetail() {
             )}
           </div>
         </div>
+        {!goal.suggested && <div className="mt-4 border-t border-line pt-4"><GoalFill goal={goal} /></div>}
         {goal.statusReason && <div className="mt-3 rounded-2xl bg-soft p-3 text-sm"><b>{STATUS_LABEL[goal.status]}</b> — {goal.statusReason}</div>}
         {goal.evolvedIntoId && <Link to={`/objectifs/${goal.evolvedIntoId}`} className="mt-2 block text-sm font-bold text-accent">→ Voir la nouvelle version de cet objectif</Link>}
         {previous.map((pv) => <Link key={pv.id} to={`/objectifs/${pv.id}`} className="mt-2 block text-sm font-bold text-muted">← Évolution de « {pv.title} »</Link>)}
       </div>
 
+      <div className="gauge-bar card">
+        <Gauge value={p.periodic ? p.ratio : p.capped} todo={p.todo} label={p.periodic ? p.label : ''} />
+      </div>
+      <GoalShares goal={goal} />
+
       <Segmented value={tab} onChange={setTab} options={[
-        { value: 'contenu', label: 'Contenu' }, { value: 'pourquoi', label: '💜 Mon pourquoi' }, { value: 'planifier', label: '🪄 Découper & planifier' },
-        { value: 'temps', label: '⏱️ Temps' }, { value: 'historique', label: '📜 Historique' },
+        { value: 'contenu', label: 'Contenu' }, { value: 'pourquoi', label: 'Mon pourquoi' }, { value: 'planifier', label: 'Découper & planifier' },
+        { value: 'temps', label: 'Temps' }, { value: 'historique', label: 'Historique' },
       ]} />
 
       {tab === 'contenu' && (
@@ -307,7 +312,7 @@ export default function GoalDetail() {
               {suggestions.length > 0 && (
                 <div className="space-y-2 rounded-2xl border-2 border-dashed border-accent/40 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-black text-accent">✨ {suggestions.length} proposition(s)</span>
+                    <span className="text-sm font-black text-accent">{suggestions.length} proposition(s)</span>
                     <div className="flex gap-1">
                       <button className="btn-good btn-sm" onClick={async () => { for (const s of suggestions) await acceptGoal(s.id); }}>Tout accepter</button>
                       <button className="btn-soft btn-sm" onClick={async () => { for (const s of suggestions) await rejectGoal(s.id); }}>Tout refuser</button>
@@ -330,7 +335,7 @@ export default function GoalDetail() {
                     <Link key={k.id} to={`/objectifs/${k.id}`} className="block rounded-2xl p-2 hover:bg-soft">
                       <div className="flex justify-between gap-2 text-sm">
                         <span className="truncate font-bold">{k.emoji ?? LEVEL_EMOJI[k.level]} {k.title}</span>
-                        <span className="t-name font-black text-muted">{pct(kp.periodic ? kp.ratio : kp.capped)}</span>
+                        <span className="t-name font-black text-muted">{progressText(kp)}</span>
                       </div>
                       <ProgressBar value={kp.periodic ? kp.ratio : kp.capped} color={k.color ?? goal.color} height={8} />
                     </Link>
@@ -348,12 +353,11 @@ export default function GoalDetail() {
             </Card>
             {(goal.method === 'milestones' || (goal.milestones?.length ?? 0) > 0) && (
               <Card>
-                <Section title="🏁 Jalons">
+                <Section title="Jalons">
                   {(goal.milestones ?? []).map((m) => (
                     <div key={m.id} className="flex items-center gap-3">
                       <Checkbox checked={m.done} onChange={() => updateGoal(goal.id, { milestones: goal.milestones!.map((x) => (x.id === m.id ? { ...x, done: !x.done, doneAt: !x.done ? new Date().toISOString() : undefined } : x)) })} />
                       <span className={m.done ? 'flex-1 text-muted line-through' : 'flex-1 font-semibold'}>{m.title}</span>
-                      <input type="number" min={1} className="input w-16 py-1 text-xs" value={m.weight ?? 1} title="Poids" onChange={(e) => updateGoal(goal.id, { milestones: goal.milestones!.map((x) => (x.id === m.id ? { ...x, weight: Number(e.target.value) || 1 } : x)) })} />
                       <button className="btn-ghost btn-sm px-1 text-bad" onClick={() => updateGoal(goal.id, { milestones: goal.milestones!.filter((x) => x.id !== m.id) })}><Trash2 size={14} /></button>
                     </div>
                   ))}
@@ -365,7 +369,7 @@ export default function GoalDetail() {
             )}
             {snapshots.length > 1 && (
               <Card>
-                <Section title="📈 Évolution de la progression">
+                <Section title="Évolution de la progression">
                   <div className="h-44">
                     <ResponsiveContainer>
                       <LineChart data={snapshots.map((s) => ({ date: fmt(s.date, 'd MMM'), v: Math.round(s.value * 100) }))}>
@@ -390,7 +394,7 @@ export default function GoalDetail() {
       {tab === 'temps' && (
         <div className="grid gap-5 lg:grid-cols-2">
           <Card>
-            <Section title="⏱️ Temps consacré (objectif + toute sa branche)">
+            <Section title="Temps consacré (objectif + toute sa branche)">
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Semaine</div><div className="t-title text-lg font-black">{minutesLabel(weekMin)}</div></div>
                 <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Mois</div><div className="t-title text-lg font-black">{minutesLabel(monthMin)}</div></div>
@@ -421,7 +425,7 @@ export default function GoalDetail() {
 
       {tab === 'historique' && (
         <Card>
-          <Section title="📜 Historique des modifications">
+          <Section title="Historique des modifications">
             {history.length ? (
               <div className="space-y-3">
                 {history.map((h) => (

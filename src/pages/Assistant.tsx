@@ -153,7 +153,7 @@ export default function Assistant() {
                 <div key={i.id} className={clsx('rounded-3xl border-2 p-4', SEV[i.severity].cls)}>
                   <div className="t-name font-black">{SEV[i.severity].emoji} {i.title}</div>
                   <div className="mt-1 text-sm text-muted">{i.detail}</div>
-                  {i.suggestion && <div className="mt-2 text-sm font-semibold">👉 {i.suggestion}</div>}
+                  {i.suggestion && <div className="mt-2 text-sm font-semibold">{i.suggestion}</div>}
                   {i.to && <Link to={i.to} className="mt-2 inline-block text-sm font-bold text-accent">Y aller →</Link>}
                 </div>
               ))}
@@ -163,7 +163,7 @@ export default function Assistant() {
       </Card>
 
       <Card>
-        <Section title="🔬 Analyse d’un objectif en détail">
+        <Section title="Analyse d’un objectif en détail">
           <p className="-mt-1 mb-3 text-sm text-muted">Ex. « Analyse mes révisions de BTS des 30 derniers jours » : ce que tu as travaillé, jamais touché, le moins travaillé, et quoi réviser en priorité.</p>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <GoalSelect value={rootId} onChange={setRootId} placeholder="— Choisir un objectif —" />
@@ -174,17 +174,17 @@ export default function Assistant() {
               <div className="text-sm">Temps total sur la période : <b>{minutesLabel(report.totalMin)}</b></div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <div className="mb-1 text-sm font-black text-good">✅ Travaillé ({report.worked.length})</div>
+                  <div className="mb-1 text-sm font-black text-good">Travaillé ({report.worked.length})</div>
                   {report.worked.slice(0, 8).map((l) => <div key={l.id} className="flex justify-between gap-2 text-sm"><span className="truncate">{l.title}</span><span className="shrink-0 font-bold text-muted">{minutesLabel(l.minutes)}</span></div>)}
                   {!report.worked.length && <p className="text-sm text-muted">Rien sur la période.</p>}
                 </div>
                 <div>
-                  <div className="mb-1 text-sm font-black text-warn">⏸️ Jamais travaillé ({report.untouched.length})</div>
+                  <div className="mb-1 text-sm font-black text-warn">Jamais travaillé ({report.untouched.length})</div>
                   {report.untouched.slice(0, 8).map((l) => <div key={l.id} className="flex justify-between gap-2 text-sm"><span className="truncate">{l.title}</span>{l.dueDate && <span className="shrink-0 text-xs text-muted">éch. {fmt(l.dueDate, 'd MMM')}</span>}</div>)}
                 </div>
               </div>
               <div className="rounded-3xl bg-accent/10 p-4">
-                <div className="t-name font-black text-accent">🎯 À réviser en priorité la semaine prochaine</div>
+                <div className="t-name font-black text-accent">À réviser en priorité la semaine prochaine</div>
                 <ol className="mt-1 list-inside list-decimal text-sm">{report.recommendations.map((l) => <li key={l.id}><b>{l.title}</b>{l.path && <span className="text-muted"> · {l.path}</span>}{l.minutes ? <span className="text-muted"> ({minutesLabel(l.minutes)})</span> : <Chip className="ml-1">jamais</Chip>}</li>)}</ol>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn-primary btn-sm" disabled={!report.recommendations.length} onClick={planRecommendations}><CalendarPlus size={14} /> Proposer un planning</button>
@@ -198,7 +198,7 @@ export default function Assistant() {
       </Card>
 
       <Card>
-        <Section title="📤 Exporter pour Claude">
+        <Section title="Exporter pour Claude">
           <p className="-mt-1 mb-3 text-sm text-muted">Un rapport Markdown structuré de tes vraies données, à coller dans une conversation Claude (claude.ai) pour une analyse plus poussée.</p>
           <div className="flex flex-wrap items-center gap-3">
             <Segmented value={expDays} onChange={setExpDays} options={[{ value: '7', label: '7 j' }, { value: '30', label: '30 j' }, { value: '90', label: '90 j' }]} />
@@ -211,7 +211,7 @@ export default function Assistant() {
           </div>
           {hostDb && (
             <div className="mt-4 rounded-2xl border-2 border-accent/30 p-3 text-sm">
-              <div className="t-name font-black">🔗 Relier à mes conversations Claude</div>
+              <div className="t-name font-black">Relier à mes conversations Claude</div>
               <p className="mt-1 text-muted">
                 Enregistre ce rapport dans l’artefact pour que Claude puisse le lire quand tu lui demandes, dans n’importe quelle conversation (« lis mon rapport Life OS »). Il est privé : seul ton compte y a accès. Il n’est mis à jour que quand tu cliques.
               </p>

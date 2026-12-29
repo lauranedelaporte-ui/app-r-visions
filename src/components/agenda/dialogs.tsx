@@ -50,7 +50,7 @@ export function BlockDialog({ draft, onClose }: { draft: BlockDraft | null; onCl
     onClose();
   };
   return (
-    <Modal open onClose={onClose} title={b.id ? (readOnly ? '📅 Événement Google' : 'Bloc prévu') : 'Planifier un bloc'} footer={
+    <Modal open onClose={onClose} title={b.id ? (readOnly ? 'Événement Google' : 'Bloc prévu') : 'Planifier un bloc'} footer={
       <>
         {b.id && !readOnly && <button className="btn-ghost mr-auto text-bad" onClick={async () => { await deleteBlock(b.id!); if (b.externalId && googleReady()) await deleteGoogleEvent(b).catch(() => {}); onClose(); }}><Trash2 size={16} /> Supprimer</button>}
         {b.id && readOnly && (

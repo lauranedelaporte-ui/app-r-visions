@@ -340,7 +340,7 @@ export default function Agenda() {
             <button className="btn-ghost btn-sm !px-2" onClick={() => shift(1)} aria-label="Suivant"><ChevronRight size={18} /></button>
           </div>
         )}
-        <Segmented className="lg:ml-auto" value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'three', label: '3 jours' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Bilan' }, { value: 'heat', label: '🔥' }]} />
+        <Segmented className="lg:ml-auto" value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'three', label: '3 jours' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Bilan' }, { value: 'heat', label: 'Activité' }]} />
       </div>
       <div className="scrollbar-none -mx-4 mb-3 flex items-center gap-2 overflow-x-auto px-4 [&>*]:shrink-0">
         {grid && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Prévu' }, { value: 'real', label: 'Fait' }, { value: 'both', label: 'Les deux' }]} />}
@@ -357,7 +357,7 @@ export default function Agenda() {
 
       {conflicts.length > 0 && grid && (
         <details className="mb-3 rounded-2xl bg-warn/10 px-3 py-1.5 text-xs font-bold text-warn">
-          <summary className="cursor-pointer">⚠️ {conflicts.length} créneau{conflicts.length > 1 ? 'x' : ''} se chevauche{conflicts.length > 1 ? 'nt' : ''} (voir)</summary>
+          <summary className="cursor-pointer">{conflicts.length} créneau{conflicts.length > 1 ? 'x' : ''} se chevauche{conflicts.length > 1 ? 'nt' : ''} (voir)</summary>
           <div className="mt-1 space-y-0.5 font-semibold">{conflicts.slice(0, 8).map(([a, b]) => <div key={a.id + b.id}>« {a.title} » / « {b.title} » · {fmt(a.start, 'EEE HH:mm')}</div>)}</div>
         </details>
       )}
@@ -521,7 +521,7 @@ function HeatView() {
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="t-name font-black">🔥 Mon activité réelle sur un an</div>
+        <div className="t-name font-black">Mon activité réelle sur un an</div>
         <select className="input w-auto py-1.5 text-sm" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Toutes les catégories</option>
           {d.categories.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}

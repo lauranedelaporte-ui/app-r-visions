@@ -90,9 +90,9 @@ function LifeOS({ onReady }: { onReady: () => void }) {
   const theme = data?.settings.theme;
   const accent = data?.settings.accent;
   useEffect(() => {
-    // « Day planner » (crème et bordeaux) est le style de l'app ; les deux anciens s'affichent s'ils sont choisis dans Réglages.
+    // Le style « Clair », sobre, est celui de l'app ; les deux anciens s'affichent s'ils sont choisis dans Réglages.
     const c = document.documentElement.classList;
-    c.toggle('planner', theme !== 'light' && theme !== 'dark');
+    c.toggle('app', theme !== 'light' && theme !== 'dark');
     c.toggle('dark', theme === 'dark');
   }, [theme]);
   useEffect(() => {
@@ -108,7 +108,7 @@ function LifeOS({ onReady }: { onReady: () => void }) {
     const names = [...new Set((cloud.pending ?? []).map((t) => TABLE_FR[t]).filter(Boolean))];
     return (
       <div className="grid h-full place-items-center p-6">
-        <div className="card max-w-md space-y-3 text-center">
+        <div className="card card-pad max-w-md space-y-3 text-center">
           <div className="text-4xl">🌱</div>
           <div className="text-lg font-bold">Tes données sont en sécurité</div>
           <p className="text-sm text-muted">

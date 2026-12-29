@@ -21,7 +21,7 @@ export function MemoryWarning() {
     const names = [...new Set(s.pending.map((t) => TABLE_FR[t]).filter(Boolean))];
     return (
       <div className="mb-4 flex items-center gap-3 rounded-2xl bg-accent/10 p-3 text-sm font-semibold">
-        <span className="flex-1">⏳ Je récupère encore {names.length ? `tes ${names.join(', ')}` : 'une partie de tes données'} depuis ta sauvegarde : rien n’est perdu, ça va apparaître tout seul.</span>
+        <span className="flex-1">Je récupère encore {names.length ? `tes ${names.join(', ')}` : 'une partie de tes données'} depuis ta sauvegarde : rien n’est perdu, ça va apparaître tout seul.</span>
         <button className="btn-soft btn-sm" onClick={() => void retryCloud()}>Réessayer</button>
       </div>
     );
@@ -29,7 +29,7 @@ export function MemoryWarning() {
   if (hosted() && s.mode !== 'on' && s.mode !== 'connecting') {
     return (
       <div className="mb-4 flex items-center gap-3 rounded-2xl bg-warn/15 p-3 text-sm font-semibold">
-        <span className="flex-1">⚠️ Ta sauvegarde en ligne n’est pas branchée sur cette page : ce que tu vois n’est peut-être pas complet. Rien n’est perdu, tout est en ligne.</span>
+        <span className="flex-1">Ta sauvegarde en ligne n’est pas branchée sur cette page : ce que tu vois n’est peut-être pas complet. Rien n’est perdu, tout est en ligne.</span>
         <button className="btn-soft btn-sm" onClick={() => void retryCloud()}>Réessayer</button>
       </div>
     );
@@ -54,7 +54,7 @@ export function CloudPanel() {
   };
   return (
     <div className="space-y-2 rounded-2xl bg-soft p-3 text-sm">
-      <div className="font-bold">☁️ Sauvegarde en ligne (claude.ai) : {label[s.mode]}</div>
+      <div className="font-bold">Sauvegarde en ligne (claude.ai) : {label[s.mode]}</div>
       {s.mode === 'on' && (
         <p className="text-muted">
           Tes données sont copiées dans ton espace privé de l’artefact : tu les retrouves sur tous tes appareils connectés à ton compte claude.ai. Personne d’autre n’y a accès, même si tu partages le lien.

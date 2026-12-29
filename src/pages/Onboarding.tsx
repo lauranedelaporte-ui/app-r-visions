@@ -24,11 +24,11 @@ export default function Onboarding() {
               <p className="mt-2 text-muted">« Chaque petite action contribue à construire la personne que je souhaite devenir. »</p>
             </div>
             <ul className="space-y-2 text-left text-sm">
-              <li>🪆 De ta vision à 10 ans jusqu’à la tâche du jour</li>
-              <li>🗓️ Agenda idéal et agenda réel, côte à côte</li>
-              <li>⏱️ Un chronomètre relié à tes objectifs</li>
-              <li>🏆 XP, niveaux, badges… et le droit au repos</li>
-              <li>🔒 {embedded ? 'Tes données restent dans ton espace privé claude.ai' : 'Tes données restent sur ton appareil'}</li>
+              <li>De ta vision à 10 ans jusqu’à la tâche du jour</li>
+              <li>Agenda idéal et agenda réel, côte à côte</li>
+              <li>Un chronomètre relié à tes objectifs</li>
+              <li>XP, niveaux, badges… et le droit au repos</li>
+              <li>{embedded ? 'Tes données restent dans ton espace privé claude.ai' : 'Tes données restent sur ton appareil'}</li>
             </ul>
             <button className="btn-primary w-full py-3.5 text-base" onClick={() => setStep(1)}>Commencer</button>
           </div>
@@ -46,11 +46,11 @@ export default function Onboarding() {
           <div className="space-y-4">
             <h2 className="t-title text-2xl font-black">Comment veux-tu démarrer{name ? `, ${name}` : ''} ?</h2>
             <button disabled={busy} className="block w-full rounded-3xl border-2 border-line p-4 text-left transition hover:border-accent" onClick={() => finish(true)}>
-              <div className="t-name font-black">✨ Avec un exemple complet</div>
+              <div className="t-name font-black">Avec un exemple complet</div>
               <div className="text-sm text-muted">L’arborescence « BTS immobilier », un objectif de patrimoine, des habitudes et quelques jours d’historique pour tout explorer. Supprimable en un clic dans les réglages.</div>
             </button>
             <button disabled={busy} className="block w-full rounded-3xl border-2 border-line p-4 text-left transition hover:border-accent" onClick={() => finish(false)}>
-              <div className="t-name font-black">🌱 Partir de zéro</div>
+              <div className="t-name font-black">Partir de zéro</div>
               <div className="text-sm text-muted">Une page blanche : tu construis ton système à ton rythme.</div>
             </button>
           </div>

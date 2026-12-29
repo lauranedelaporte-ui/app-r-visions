@@ -77,7 +77,7 @@ export default function CelebrationLayer() {
             key={f.id}
             className={
               f.tone === 'xp'
-                ? 'anim-float rounded-full bg-yellow-300 px-4 py-1.5 text-sm font-black text-yellow-900 shadow-lg'
+                ? 'anim-float rounded-full xp-pill bg-yellow-300 px-4 py-1.5 text-sm font-black text-yellow-900 shadow-lg'
                 : `anim-slide-up max-w-md rounded-2xl px-4 py-2.5 text-sm font-bold shadow-lg ${f.tone === 'good' ? 'bg-good text-white' : f.tone === 'warn' ? 'bg-warn text-white' : 'bg-ink text-bg'}`
             }
           >

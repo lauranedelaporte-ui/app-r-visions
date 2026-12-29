@@ -96,15 +96,15 @@ export default function Rewards() {
         <Stat emoji="⭐" label="Étoiles disponibles" value={purse} sub="à dépenser en récompenses" />
         <Stat emoji="📅" label="XP sur 7 jours" value={week} />
       </div>
-      <p className="text-xs text-muted">🛡️ Joker : un jour manqué par semaine ne casse pas ta série. Et un jour de repos déclaré compte comme un jour actif.</p>
+      <p className="text-xs text-muted">Joker : un jour manqué par semaine ne casse pas ta série. Et un jour de repos déclaré compte comme un jour actif.</p>
 
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'missions', label: '🎯 Missions' }, { value: 'badges', label: '🏅 Badges' }, { value: 'shop', label: '🎁 Récompenses' }, { value: 'xp', label: '📜 Journal XP' }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'missions', label: 'Missions' }, { value: 'badges', label: 'Badges' }, { value: 'shop', label: 'Récompenses' }, { value: 'xp', label: 'Journal XP' }]} />
 
       {tab === 'missions' && (
         <div className="grid gap-4 lg:grid-cols-3">
           {(['day', 'week', 'month'] as const).map((p) => (
             <Card key={p}>
-              <Section title={p === 'day' ? '☀️ Aujourd’hui' : p === 'week' ? '🗓️ Cette semaine' : '🌙 Ce mois-ci'}>
+              <Section title={p === 'day' ? 'Aujourd’hui' : p === 'week' ? 'Cette semaine' : 'Ce mois-ci'}>
                 {ms.filter((m) => m.period === p).map((m) => <MissionRow key={m.id} m={m} />)}
               </Section>
             </Card>

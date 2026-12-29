@@ -50,7 +50,7 @@ export function buzz(pattern: number | number[] = 12) {
 }
 
 export function confettiBurst(big = false) {
-  const colors = ['#7c5cff', '#ff6fae', '#ffd84d', '#22c55e', '#38bdf8'];
+  const colors = ['#8a2440', '#c9808f', '#e9c3bf', '#d8b48a', '#f3e3d8'];
   if (big) {
     const end = Date.now() + 1200;
     const frame = () => {

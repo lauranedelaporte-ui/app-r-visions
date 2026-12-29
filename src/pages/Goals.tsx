@@ -7,6 +7,8 @@ import type { Goal, ID, Project } from '@/db/types';
 import { Chip, Empty, PageHeader, ProgressBar, Segmented } from '@/ui/kit';
 import { LEVEL_EMOJI, LEVEL_SHORT, STATUS_COLOR, STATUS_LABEL, childLevel } from '@/domain/constants';
 import { useUI } from '@/components/UIProvider';
+import GoalBoard from '@/components/GoalBoard';
+import { progressText } from '@/domain/progress';
 import TaskRow from '@/components/TaskRow';
 import { canMoveGoal } from '@/domain/tree';
 import { deleteGoal, moveGoal } from '@/db/actions';
@@ -16,6 +18,7 @@ import { local, pct } from '@/lib/util';
 import { toast } from '@/lib/events';
 
 type Filter = 'active' | 'all' | 'archived';
+const VIEW_KEY = 'lifeos-goals-view';
 const OPEN_KEY = 'lifeos-goals-open';
 
 export async function confirmDeleteGoal(goal: Goal) {
@@ -75,7 +78,7 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
           toast('Objectif déplacé — toute sa branche a suivi.', 'good');
         }}
         className={clsx(
-          'group my-1 flex items-center gap-1.5 rounded-2xl border-2 bg-veil/10 px-1 py-1.5 transition sm:my-1.5 sm:gap-3 sm:px-3 sm:py-2',
+          'goal-row group my-1 flex items-center gap-1.5 rounded-2xl border-2 bg-veil/10 px-1 py-1.5 transition sm:my-1.5 sm:gap-3 sm:px-3 sm:py-2',
           over ? 'border-accent bg-accent/5' : 'border-transparent hover:border-line',
           goal.suggested && 'border-dashed border-accent/50 bg-accent/5',
           (goal.status === 'abandoned' || goal.status === 'evolved') && 'opacity-60',
@@ -90,11 +93,11 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
             <span className="t-name line-clamp-2 break-words font-extrabold leading-snug">{goal.title}</span>
             <Chip>{LEVEL_SHORT[goal.level]}</Chip>
             {goal.status !== 'active' && <Chip color={STATUS_COLOR[goal.status]}>{STATUS_LABEL[goal.status]}</Chip>}
-            {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}
+            {goal.suggested && <Chip color="#7c5cff">Proposition</Chip>}
           </div>
           <div className="mt-1 flex items-center gap-2">
             <ProgressBar value={p.periodic ? p.ratio : p.capped} color={goal.color} height={8} className="max-w-56 flex-1" />
-            <span className="shrink-0 whitespace-nowrap text-xs font-black text-muted">{pct(p.periodic ? p.ratio : p.capped)}</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-black text-muted">{progressText(p)}</span>
           </div>
           {!isOpen && summary && <div className="mt-0.5 text-xs font-semibold text-muted">{summary}</div>}
         </Link>
@@ -140,6 +143,8 @@ export default function Goals() {
   const { d, graph } = useLife();
   const ui = useUI();
   const [filter, setFilter] = useState<Filter>('active');
+  const [view, setViewRaw] = useState<'cards' | 'tree'>(() => (local.get(VIEW_KEY) === 'tree' ? 'tree' : 'cards'));
+  const setView = (v: 'cards' | 'tree') => { setViewRaw(v); local.set(VIEW_KEY, v); };
   const [showTasks, setShowTasks] = useState(true);
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState<ID | null>(null);
@@ -159,6 +164,8 @@ export default function Goals() {
         subtitle="Des rêves à 10 ans jusqu’à la tâche du jour : chaque petite action sait à quoi elle contribue."
         actions={<button className="btn-primary" onClick={() => ui.editGoal({ level: roots.length ? 'year' : '10y' })}><Plus size={18} /> Nouvel objectif</button>}
       />
+      <Segmented className="mb-4" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cartes' }, { value: 'tree', label: 'Arbre' }]} />
+      {view === 'cards' ? <GoalBoard /> : (<>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented value={filter} onChange={setFilter} options={[{ value: 'active', label: 'En cours' }, { value: 'all', label: 'Tous' }, { value: 'archived', label: 'Archivés' }]} />
         <div className="relative min-w-44 flex-1">
@@ -200,11 +207,12 @@ export default function Goals() {
 
       {orphanTasks.length > 0 && (
         <details className="card card-pad mt-5">
-          <summary className="h-section cursor-pointer">📥 Tâches non rattachées ({orphanTasks.length})</summary>
+          <summary className="h-section cursor-pointer">Tâches non rattachées ({orphanTasks.length})</summary>
           <p className="mb-2 text-sm text-muted">Ouvre une tâche pour la relier à un objectif : son temps comptera alors pour lui.</p>
           {orphanTasks.map((t) => <TaskRow key={t.id} task={t} />)}
         </details>
       )}
+      </>)}
     </div>
   );
 }

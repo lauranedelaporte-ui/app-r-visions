@@ -1,3 +1,4 @@
+import { progressText } from '@/domain/progress';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays } from 'date-fns';
@@ -133,7 +134,7 @@ export default function Stats() {
                     <b>Équilibre :</b> travail/études {minutesLabel(work)} ({pct(work / Math.max(1, work + perso))}) · vie perso {minutesLabel(perso)} ({pct(perso / Math.max(1, work + perso))})
                   </div>
                 )}
-                {unattributed > 0 && <p className="mt-2 text-xs text-muted">⚠️ {minutesLabel(unattributed)} de sessions non attribuées : rattache-les depuis l’historique du chronomètre pour des statistiques plus justes.</p>}
+                {unattributed > 0 && <p className="mt-2 text-xs text-muted">{minutesLabel(unattributed)} de sessions non attribuées : rattache-les depuis l’historique du chronomètre pour des statistiques plus justes.</p>}
               </Section>
             </Card>
             <Card>
@@ -174,7 +175,7 @@ export default function Stats() {
                     const p = progress.get(g.id);
                     return (
                       <Link key={g.id} to={`/objectifs/${g.id}`} className="block">
-                        <div className="flex justify-between text-sm"><span className="truncate font-bold">{LEVEL_SHORT[g.level]} · {g.title}</span><span className="t-name font-black">{p ? pct(p.periodic ? p.ratio : p.capped) : '—'}</span></div>
+                        <div className="flex justify-between text-sm"><span className="truncate font-bold">{LEVEL_SHORT[g.level]} · {g.title}</span><span className="t-name font-black">{progressText(p)}</span></div>
                         <ProgressBar value={p?.ratio ?? 0} color={g.color} height={8} />
                       </Link>
                     );

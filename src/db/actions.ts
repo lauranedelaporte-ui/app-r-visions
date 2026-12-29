@@ -1,3 +1,4 @@
+import type { GoalPlan, GoalPlans } from '@/domain/split';
 /**
  * Actions métier : toute écriture passe par ici.
  * Chaque action garde l'historique, attribue l'XP et déclenche les célébrations.
@@ -674,9 +675,20 @@ export async function deleteReward(id: ID) {
 // ─────────────────────────── Finances ───────────────────────────
 
 export async function addContribution(c: Omit<Contribution, 'id' | 'createdAt'>) {
-  await db.contributions.add({ ...c, id: uid(), createdAt: nowIso() });
+  const id = uid();
+  await db.contributions.add({ ...c, id, createdAt: nowIso() });
   const g = await db.goals.get(c.goalId);
   await logHistory({ entityType: 'goal', entityId: c.goalId, entityTitle: g?.title ?? '', type: 'progress', summary: `${c.kind === 'valuation' ? 'Valorisation' : c.kind === 'deposit' ? 'Versement' : 'Retrait'} : ${c.amount} €` });
+  return id;
+}
+/** Enregistre la mesure validée d'un objectif (ou l'efface). */
+export async function saveGoalPlan(id: ID, plan: GoalPlan | null) {
+  await db.transaction('rw', db.kv, async () => {
+    const all = { ...(((await db.kv.get('goalPlans'))?.value as GoalPlans) ?? {}) };
+    if (plan) all[id] = plan;
+    else delete all[id];
+    await db.kv.put({ key: 'goalPlans', value: all });
+  });
 }
 export async function deleteContribution(id: ID) {
   await db.contributions.delete(id);

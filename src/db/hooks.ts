@@ -13,17 +13,18 @@ export function useLifeQuery(): LifeData | undefined {
   return useLiveQuery(async () => {
     const [
       goals, tasks, projects, blocks, sessions, habits, habitLogs, identities, categories, journal, vision, visionStatements,
-      history, snapshots, reviews, letters, xp, rewards, badges, contributions, routines, routineLogs, dayMarks, settingsRow,
+      history, snapshots, reviews, letters, xp, rewards, badges, contributions, routines, routineLogs, dayMarks, settingsRow, plansRow,
     ] = await Promise.all([
       db.goals.toArray(), db.tasks.toArray(), db.projects.toArray(), db.blocks.toArray(), db.sessions.toArray(), db.habits.toArray(),
       db.habitLogs.toArray(), db.identities.toArray(), db.categories.orderBy('order').toArray(), db.journal.toArray(), db.vision.toArray(),
       db.visionStatements.toArray(), db.history.toArray(), db.snapshots.toArray(), db.reviews.toArray(), db.letters.toArray(), db.xp.toArray(),
       db.rewards.toArray(), db.badges.toArray(), db.contributions.toArray(), db.routines.toArray(), db.routineLogs.toArray(), db.dayMarks.toArray(),
-      db.kv.get('settings'),
+      db.kv.get('settings'), db.kv.get('goalPlans'),
     ]);
     return {
       goals, tasks, projects, blocks, sessions, habits, habitLogs, identities, categories, journal, vision, visionStatements, history,
       snapshots, reviews, letters, xp, rewards, badges, contributions, routines, routineLogs, dayMarks,
+      plans: (plansRow?.value as LifeData['plans']) ?? {},
       settings: mergeSettings(settingsRow?.value as Partial<Settings>),
     };
   }, []);
@@ -48,7 +49,7 @@ export function useLifeValue(d: LifeData | undefined, now: Date): LifeCtx | null
   return useMemo(() => {
     if (!d) return null;
     const graph = buildGraph(d.goals, d.tasks);
-    const progress = computeAll(d.goals, { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, habits: d.habits, now });
+    const progress = computeAll(d.goals, { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, habits: d.habits, plans: d.plans, now });
     return { d, graph, progress };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, minuteKey]);

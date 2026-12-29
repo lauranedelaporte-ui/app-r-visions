@@ -62,7 +62,7 @@ export function AddPhotosButton() {
   return (
     <>
       <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; void add(list); }} />
-      <button type="button" className="btn-soft" disabled={busy} onClick={() => file.current?.click()}><ImagePlus size={16} /> {busy ? 'J’ajoute…' : 'Ajouter mes photos'}</button>
+      <button type="button" className="btn-soft btn-sm" disabled={busy} onClick={() => file.current?.click()}><ImagePlus size={16} /> {busy ? 'J’ajoute…' : 'Ajouter mes photos'}</button>
     </>
   );
 }

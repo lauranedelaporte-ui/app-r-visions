@@ -37,10 +37,10 @@ export default function Shortcut() {
         setMsg(`▶️ Chronomètre lancé${taskId ? ` : ${graph.taskById.get(taskId)?.title ?? ''}` : label ? ` : ${label}` : ''}`);
       } else if (goAction === 'stop') {
         const s = await stopTimer();
-        setMsg(s ? `⏹️ Session enregistrée : ${minutesLabel(s.durationSec / 60)}` : 'Aucune session en cours.');
+        setMsg(s ? `Session enregistrée : ${minutesLabel(s.durationSec / 60)}` : 'Aucune session en cours.');
       } else if (goAction === 'pause') {
         await pauseTimer();
-        setMsg('⏸️ En pause');
+        setMsg('En pause');
       } else if (goAction === 'resume') {
         await resumeTimer();
         setMsg('▶️ Reprise');

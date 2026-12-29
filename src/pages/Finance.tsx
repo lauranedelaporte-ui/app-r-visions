@@ -105,7 +105,7 @@ export default function Finance() {
 
           {checkpoints.length > 0 && (
             <Card>
-              <Section title="🪜 Paliers de cette cagnotte">
+              <Section title="Paliers de cette cagnotte">
                 <p className="mb-3 text-sm text-muted">Chaque palier lit les chiffres ci-dessus (valeur actuelle ou total versé) : rien à saisir en double.</p>
                 <div className="grid gap-2">
                   {checkpoints.map((c) => {
@@ -177,7 +177,7 @@ export default function Finance() {
           </div>
 
           <Card>
-            <Section title="🔮 Simulateur de projection">
+            <Section title="Simulateur de projection">
               <div className="mb-4 rounded-2xl border-2 border-warn/40 bg-warn/10 p-3 text-sm">
                 <b>Simulation, pas une promesse.</b> Les rendements passés ne préjugent pas des rendements futurs ; un placement peut perdre de la valeur. Les taux ci-dessous (2 %, 5 %, 7 % par an) sont des hypothèses illustratives, avant impôts. Seule la colonne « versé » correspond à de l’argent que tu auras réellement mis.
               </div>

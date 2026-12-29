@@ -151,7 +151,7 @@ export default function Reviews() {
 
           {missedTasks.length > 0 && (
             <Card>
-              <Section title={`⏸️ Prévu mais pas fait (${missedTasks.length})`}>
+              <Section title={`Prévu mais pas fait (${missedTasks.length})`}>
                 <p className="mb-2 text-sm text-muted">C’est normal, la vie bouge. Reporte en un clic :</p>
                 <div className="mb-3 flex flex-wrap gap-2">
                   <button className="btn-primary btn-sm" onClick={() => postponeAll(missedTasks, tomorrow)}><CalendarArrowUp size={14} /> Tout à demain</button>
@@ -171,10 +171,10 @@ export default function Reviews() {
 
           {(done.length > 0 || goalsChanged.length > 0) && (
             <Card>
-              <Section title="🌟 Ce que j’ai accompli">
+              <Section title="Ce que j’ai accompli">
                 <ul className="space-y-1 text-sm">
-                  {done.map((t) => <li key={t.id}>✅ {t.title}</li>)}
-                  {goalsChanged.map((h) => <li key={h.id}>🎯 {h.entityTitle} — {h.summary}{h.reason ? ` (« ${h.reason} »)` : ''}</li>)}
+                  {done.map((t) => <li key={t.id}>{t.title}</li>)}
+                  {goalsChanged.map((h) => <li key={h.id}>{h.entityTitle} — {h.summary}{h.reason ? ` (« ${h.reason} »)` : ''}</li>)}
                 </ul>
               </Section>
             </Card>
@@ -192,7 +192,7 @@ export default function Reviews() {
         </div>
 
         <Card className="h-fit">
-          <Section title="✍️ Mes réponses">
+          <Section title="Mes réponses">
             <div className="space-y-4">
               {QUESTIONS[kind].map((q) => (
                 <label key={q.key} className="block">

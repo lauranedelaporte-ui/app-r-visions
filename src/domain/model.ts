@@ -29,6 +29,8 @@ export interface LifeData {
   routines: Routine[];
   routineLogs: RoutineLog[];
   dayMarks: DayMark[];
+  /** Mesure validée de chaque objectif (parts des tâches, repères). */
+  plans?: import('./split').GoalPlans;
   settings: Settings;
 }
 

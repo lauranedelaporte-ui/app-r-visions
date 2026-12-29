@@ -43,7 +43,7 @@ export default function TimerPage() {
       <PageHeader title="Chronomètre" emoji="⏱️" subtitle="Le temps réel, associé automatiquement à la tâche, au projet et à l’objectif final." />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
         <Card className="flex flex-col items-center gap-5 py-8 text-center">
-          {!running && <Segmented value={mode} onChange={setMode} options={[{ value: 'free', label: '⏱️ Libre' }, { value: 'pomodoro', label: '🍅 Focus (Pomodoro)' }]} />}
+          {!running && <Segmented value={mode} onChange={setMode} options={[{ value: 'free', label: 'Libre' }, { value: 'pomodoro', label: 'Focus (Pomodoro)' }]} />}
           <ProgressRing value={ringValue} size={240} stroke={16} color={pv && pv.phase !== 'work' ? 'var(--good)' : undefined}>
             <div>
               <div className="t-cap text-xs font-black uppercase tracking-widest text-muted">
@@ -113,7 +113,7 @@ export default function TimerPage() {
           </Card>
           {(mode === 'pomodoro' || t.mode === 'pomodoro') && (
             <Card>
-              <Section title="🍅 Réglages du focus">
+              <Section title="Réglages du focus">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Field label="Focus (min)"><input type="number" min={5} className="input" value={pc.workMin} onChange={(e) => saveSettings({ pomodoro: { ...pc, workMin: Number(e.target.value) || 25 } })} /></Field>
                   <Field label="Pause (min)"><input type="number" min={1} className="input" value={pc.breakMin} onChange={(e) => saveSettings({ pomodoro: { ...pc, breakMin: Number(e.target.value) || 5 } })} /></Field>
@@ -128,7 +128,7 @@ export default function TimerPage() {
 
       <Card className="mt-5">
         <Section
-          title={`📜 Historique · ${minutesLabel(total)}`}
+          title={`Historique · ${minutesLabel(total)}`}
           action={
             <div className="flex flex-wrap gap-1">
               <button className="btn-soft btn-sm" onClick={() => setDraft({ start: new Date(Date.now() - 3600000).toISOString(), end: new Date().toISOString() })}><Plus size={14} /> Session oubliée</button>

@@ -29,7 +29,7 @@ export function AutoPlanDialog({ onClose }: { onClose: () => void }) {
     byDay.set(k, [...(byDay.get(k) ?? []), p]);
   }
   return (
-    <Modal open wide onClose={onClose} title="🪄 Planification intelligente" footer={
+    <Modal open wide onClose={onClose} title="Planification intelligente" footer={
       <>
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" disabled={!proposals.length && !moves.length} onClick={async () => { await applySchedule(proposals, moves); toast(`${proposals.length} bloc(s) ajouté(s) à ton agenda idéal.`, 'good'); onClose(); }}>
@@ -48,7 +48,7 @@ export function AutoPlanDialog({ onClose }: { onClose: () => void }) {
         </Field>
         {res.unplaceable.length > 0 && (
           <div className="space-y-1 rounded-2xl border-2 border-warn/40 bg-warn/10 p-3 text-sm">
-            <div className="t-name font-black text-warn">⚠️ Conflits détectés</div>
+            <div className="t-name font-black text-warn">Conflits détectés</div>
             {res.unplaceable.map((u) => <div key={u.taskId}>« {u.title} » — il manque {minutesLabel(u.missingMin)} : {u.reason}</div>)}
             <div className="text-xs text-muted">Pistes : allonger l’horizon, augmenter le taux de remplissage, réduire l’estimation, ou utiliser une version minimale.</div>
           </div>
@@ -96,12 +96,12 @@ export function DisruptedDialog({ weekStart, onClose }: { weekStart: Date; onClo
   const { d } = useLife();
   const plan = useMemo(() => planDisruptedWeek(d.tasks, d.habits, weekStart), [d.tasks, d.habits, weekStart]);
   const groups = [
-    { key: 'keep', title: '🛡️ Indispensable — on garde', color: '#7c5cff' },
-    { key: 'reduce', title: '⚡ Version minimale', color: '#f59e0b' },
-    { key: 'postpone', title: '📦 Reporté à la semaine suivante', color: '#14b8a6' },
+    { key: 'keep', title: 'Indispensable — on garde', color: '#7c5cff' },
+    { key: 'reduce', title: 'Version minimale', color: '#f59e0b' },
+    { key: 'postpone', title: 'Reporté à la semaine suivante', color: '#14b8a6' },
   ] as const;
   return (
-    <Modal open wide onClose={onClose} title="🌧️ Semaine imprévue" footer={
+    <Modal open wide onClose={onClose} title="Semaine imprévue" footer={
       <>
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={async () => { await applyDisruptedPlan(plan, weekStart); onClose(); }}>Appliquer ce plan de reprise</button>
@@ -131,7 +131,7 @@ export function DisruptedDialog({ weekStart, onClose }: { weekStart: Date; onClo
         {!plan.items.length && <p className="text-sm text-muted">Aucune tâche planifiée cette semaine : rien à alléger. Prends soin de toi. 💜</p>}
         {plan.essentialHabits.length > 0 && (
           <div>
-            <div className="t-name mb-1 font-black text-good">🌱 Habitudes essentielles préservées</div>
+            <div className="t-name mb-1 font-black text-good">Habitudes essentielles préservées</div>
             <div className="flex flex-wrap gap-2">
               {plan.essentialHabits.map((h) => <Chip key={h.id} color="#22c55e">{h.emoji ?? LEVEL_EMOJI.day} {h.title}{h.minimalVersion ? ` (min. ${h.minimalVersion})` : ''}</Chip>)}
             </div>

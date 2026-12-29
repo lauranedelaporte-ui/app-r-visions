@@ -1,31 +1,31 @@
 import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { NAV_GROUPS } from '@/components/nav';
 import { PageHeader } from '@/ui/kit';
 
-const COLORS = ['#e0667d', '#dba08d', '#dfa75f', '#c987a6'];
-
+/** Toutes les pages, en listes groupées comme dans les réglages d'un téléphone. */
 export default function More() {
-  let n = 0;
   return (
     <div className="space-y-6">
-      <PageHeader title="Tout Life OS" emoji="🧭" />
-      {NAV_GROUPS.map((g) => (
-        <div key={g.title}>
-          <div className="t-cap mb-2 text-xs font-black uppercase tracking-wider text-muted">{g.title}</div>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {g.items.map((it) => {
-              const c = COLORS[n++ % COLORS.length];
-              const Icon = it.icon;
-              return (
-                <Link key={it.to} to={it.to} className="card flex flex-col items-center gap-2 p-3 text-center transition active:scale-95">
-                  <span className={`folder folder-${n % 4} grid h-12 w-12 place-items-center rounded-2xl`} style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, color: c }}><Icon size={24} /></span>
-                  <span className="t-soft text-[13px] font-bold leading-tight">{it.label}</span>
+      <PageHeader title="Tout Life OS" />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {NAV_GROUPS.map((g) => (
+          <section key={g.title}>
+            <h2 className="t-cap mb-2 px-4 text-[13px] text-muted">{g.title}</h2>
+            <div className="card overflow-hidden">
+              {g.items.map((it, i) => (
+                <Link key={it.to} to={it.to} className="flex items-center gap-3.5 pl-4 transition-colors active:bg-soft">
+                  <it.icon size={20} strokeWidth={1.6} className="shrink-0 text-accent" />
+                  <span className={`flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 pr-3.5 text-[16px] ${i ? 'border-t border-line' : ''}`}>
+                    <span className="truncate">{it.label}</span>
+                    <ChevronRight size={17} className="shrink-0 text-muted opacity-60" />
+                  </span>
                 </Link>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

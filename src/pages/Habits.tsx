@@ -111,7 +111,7 @@ function HabitCard({ h, restDays, onEdit }: { h: Habit; restDays: Set<string>; o
           <div className="text-xs font-semibold text-muted">
             {h.targetMinutes ? `${minutesLabel(h.targetMinutes)}` : `${h.targetCount}×`} {FREQ_LABEL[h.frequency]} · 🔥 {st.current} {st.current > 1 ? w2 : w1} · record {st.best} · {pct(st.rate)} sur 12 {w2}
           </div>
-          {h.minimalVersion && <div className="text-xs text-muted">🌱 Version minimale : {h.minimalVersion}</div>}
+          {h.minimalVersion && <div className="text-xs text-muted">Version minimale : {h.minimalVersion}</div>}
         </div>
         <button className="btn-ghost btn-sm px-2" onClick={onEdit} aria-label="Modifier"><Pencil size={15} /></button>
       </div>

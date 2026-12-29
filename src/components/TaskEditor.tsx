@@ -108,10 +108,10 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
           <div className="label mb-2">C’est quoi comme tâche ?</div>
           <div className="grid grid-cols-2 gap-2">
             {([
-              ['impact', '🌱 Impact', 'Ça change quelque chose dans ma vie', impact],
-              ['urgent', '⏰ Urgent', 'Il y a une date limite', urgent],
-              ['quick', '⚡ Rapide', 'Moins de 15 min', quick],
-              ['someday', '💭 Un jour', 'Une idée, pas pressé', someday],
+              ['impact', 'Impact', 'Ça change quelque chose dans ma vie', impact],
+              ['urgent', 'Urgent', 'Il y a une date limite', urgent],
+              ['quick', 'Rapide', 'Moins de 15 min', quick],
+              ['someday', 'Un jour', 'Une idée, pas pressé', someday],
             ] as const).map(([k, label, hint, on]) => (
               <button key={k} type="button" onClick={() => kind(k)} className={clsx('rounded-2xl border-2 p-2 text-left transition', on ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/50')}>
                 <div className="text-sm font-black">{label}</div>
@@ -133,7 +133,7 @@ export default function TaskEditor({ draft, onClose }: { draft: TaskDraft | null
             ))}
           </div>
         </div>
-        {!t.id && <Toggle checked={plan} onChange={setPlan} label="📅 Me la caler dans l’agenda (dans un créneau libre)" />}
+        {!t.id && <Toggle checked={plan} onChange={setPlan} label="Me la caler dans l’agenda (dans un créneau libre)" />}
         <Field label="Contribue à l’objectif" hint="Le temps et la progression remonteront jusqu’au grand objectif.">
           <GoalSelect value={t.goalId} onChange={(goalId) => set({ goalId })} />
         </Field>

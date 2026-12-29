@@ -43,7 +43,7 @@ export default defineConfig({
           .replace('<div id="root"></div>', () => '<div id="root"></div>\n' + readFileSync(fileURLToPath(new URL('./src/artifact-widget.html', import.meta.url)), 'utf8'))
           .replace(
             '</title>',
-            '</title>\n    <meta name="claude:search" content="Application personnelle de pilotage de vie en français : vision, objectifs imbriqués, projets, agenda idéal et réel, chronomètre, habitudes, journal, bilans et finances. On y planifie ses semaines, chronomètre son temps et suit sa progression avec XP, niveaux et badges, et un assistant Claude analyse ses vraies données. Interface crème et bordeaux façon planner papier, léopard, satin et dentelle, titres en écriture cursive, pensée pour l’iPhone, façon tableau de bord personnel ou bullet journal numérique. Installée sur ordinateur, elle s’ouvre en petit widget « ma journée » : agenda et tâches du jour à cocher." />',
+            '</title>\n    <meta name="claude:search" content="Application personnelle de pilotage de vie en français : vision, objectifs imbriqués, projets, agenda idéal et réel, chronomètre, habitudes, journal, bilans et finances. On y planifie ses semaines, chronomètre son temps et suit sa progression avec XP, niveaux et badges, et un assistant Claude analyse ses vraies données. Interface claire et sobre, fond blanc cassé, une seule couleur bordeaux, titres fins en italique, pensée pour l’iPhone, façon tableau de bord personnel ou bullet journal numérique. Installée sur ordinateur, elle s’ouvre en petit widget « ma journée » : agenda et tâches du jour à cocher." />',
           ),
     },
     {

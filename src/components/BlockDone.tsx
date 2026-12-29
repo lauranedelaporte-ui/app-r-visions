@@ -70,7 +70,7 @@ export function DoneDialog({ block, onClose }: { block: PlanBlock; onClose: () =
   const [keep, setKeep] = useState<Set<string>>(() => new Set(linked.map((t) => t.id)));
   return (
     <DurationDialog
-      title={<>✅ C’est fait : {block.title}</>}
+      title={<>C’est fait : {block.title}</>}
       planned={Math.round(minutesOf(block))}
       onSave={async (m) => {
         await markBlockDone(block, m, linked.filter((t) => keep.has(t.id)).map((t) => t.id));
@@ -110,7 +110,7 @@ export function TaskCheck({ task, color }: { task: Task; color?: string }) {
       <Checkbox checked={done} onChange={() => (done ? reopenTask(task.id) : setOpen(true))} color={color} />
       {open && (
         <DurationDialog
-          title={<>✅ C’est fait : {task.title}</>}
+          title={<>C’est fait : {task.title}</>}
           planned={task.estimateMin}
           onSave={async (m) => { await markTaskDone(task.id, m, block); return true; }}
           onSkip={async () => { await markTaskDone(task.id, null); }}

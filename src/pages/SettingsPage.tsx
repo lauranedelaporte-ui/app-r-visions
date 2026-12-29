@@ -119,15 +119,15 @@ export default function SettingsPage() {
         ))}
       </nav>
 
-      <Block id="profil" title="👤 Profil & apparence">
+      <Block id="profil" title="Profil & apparence">
         <Field label="Prénom"><input className="input" defaultValue={s.name} onBlur={(e) => set({ name: e.target.value })} /></Field>
-        <Field label="Thème"><Segmented value={s.theme} onChange={(theme) => set({ theme })} options={[{ value: 'system', label: 'Planner' }, { value: 'dark', label: 'Bordeaux' }, { value: 'light', label: 'Pastel' }]} /></Field>
+        <Field label="Thème"><Segmented value={s.theme} onChange={(theme) => set({ theme })} options={[{ value: 'system', label: 'Clair' }, { value: 'dark', label: 'Bordeaux' }, { value: 'light', label: 'Pastel' }]} /></Field>
         <Field label="Couleur principale"><ColorPicker value={s.accent} onChange={(accent) => set({ accent })} palette={PALETTE} /></Field>
         <Toggle checked={s.sound} onChange={(sound) => set({ sound })} label="Sons de réussite" />
         <Toggle checked={s.haptics} onChange={(haptics) => set({ haptics })} label="Vibrations (Android ; non disponibles dans Safari iOS)" />
       </Block>
 
-      <Block id="dispo" title="🗓️ Disponibilités & planification">
+      <Block id="dispo" title="Disponibilités & planification">
         <p className="-mt-2 text-sm text-muted">Utilisées par « Planifier pour moi » : l’application ne remplit jamais 100 % de ces plages.</p>
         <div className="space-y-2">
           {s.availability.map((a, i) => (
@@ -148,7 +148,7 @@ export default function SettingsPage() {
         </div>
       </Block>
 
-      <Block id="chrono" title="⏱️ Chronomètre & XP">
+      <Block id="chrono" title="Chronomètre & XP">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field label="Travail (min)"><input type="number" className="input" value={s.pomodoro.workMin} onChange={(e) => set({ pomodoro: { ...s.pomodoro, workMin: Math.max(1, +e.target.value || 25) } })} /></Field>
           <Field label="Pause (min)"><input type="number" className="input" value={s.pomodoro.breakMin} onChange={(e) => set({ pomodoro: { ...s.pomodoro, breakMin: Math.max(1, +e.target.value || 5) } })} /></Field>
@@ -161,7 +161,7 @@ export default function SettingsPage() {
         </Field>
       </Block>
 
-      <Block id="rappels" title="🔔 Rappels">
+      <Block id="rappels" title="Rappels">
         {embedded ? (
           <p className="-mt-2 text-sm text-muted">
             Dans claude.ai, Life OS ne peut pas envoyer de notifications : les rappels s’affichent dans l’app quand elle est ouverte. Pour être prévenue même app fermée, crée-les dans Google Agenda (bouton ci-dessous) : ton téléphone les notifiera.
@@ -172,7 +172,7 @@ export default function SettingsPage() {
           </p>
         )}
         <div className={clsx('flex flex-wrap items-center gap-3', embedded && 'hidden')}>
-          <span className="text-sm font-bold">Autorisation : {perm === 'granted' ? '✅ accordée' : perm === 'denied' ? '⛔ refusée (à changer dans les réglages du navigateur)' : perm === 'unsupported' ? 'non prise en charge ici' : 'pas encore demandée'}</span>
+          <span className="text-sm font-bold">Autorisation : {perm === 'granted' ? 'accordée' : perm === 'denied' ? 'refusée (à changer dans les réglages du navigateur)' : perm === 'unsupported' ? 'non prise en charge ici' : 'pas encore demandée'}</span>
           {perm === 'default' && <button className="btn-soft btn-sm" onClick={async () => setPerm(await Notification.requestPermission())}>Autoriser les notifications</button>}
         </div>
         <Toggle checked={s.reminders.enabled} onChange={(enabled) => set({ reminders: { ...s.reminders, enabled } })} label="Activer les rappels" />
@@ -185,19 +185,19 @@ export default function SettingsPage() {
         {(connector || s.google.clientId) && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <button className={reminderIds ? 'btn-soft' : 'btn-primary'} disabled={remBusy} onClick={toggleGoogleReminders}>
-              {remBusy ? 'Un instant…' : reminderIds ? 'Retirer les rappels de Google Agenda' : '📅 Créer ces rappels dans Google Agenda'}
+              {remBusy ? 'Un instant…' : reminderIds ? 'Retirer les rappels de Google Agenda' : 'Créer ces rappels dans Google Agenda'}
             </button>
             <span className="text-xs text-muted">{reminderIds ? 'Rappels actifs dans Google Agenda. Si tu changes les heures, retire-les puis recrée-les.' : 'Matin et soir chaque jour, et le bilan hebdo : 3 événements récurrents avec notification.'}</span>
           </div>
         )}
       </Block>
 
-      <Block id="categories" title="🏷️ Catégories">
+      <Block id="categories" title="Catégories">
         {d.categories.map((c) => <CategoryRow key={c.id} c={c} />)}
         <button className="btn-soft btn-sm" onClick={() => saveCategory({ id: undefined, name: 'Nouvelle catégorie', color: PALETTE[d.categories.length % PALETTE.length], kind: 'personal', emoji: '🏷️' })}><Plus size={14} /> Ajouter une catégorie</button>
       </Block>
 
-      <Block id="google" title="📅 Google Agenda">
+      <Block id="google" title="Google Agenda">
         {connector ? (
           <>
             <p className="-mt-2 text-sm text-muted">
@@ -239,7 +239,7 @@ export default function SettingsPage() {
         )}
       </Block>
 
-      <Block id="ia" title="🤖 Assistant IA (optionnel)">
+      <Block id="ia" title="Assistant IA (optionnel)">
         {hostedAi && (
           <p className="-mt-2 rounded-2xl bg-good/10 p-3 text-sm font-semibold">
             ✓ Claude est disponible via ton compte claude.ai : aucune clé API nécessaire. La première question te demandera d’autoriser Life OS à utiliser Claude (cela compte dans ton utilisation de claude.ai).
@@ -267,7 +267,7 @@ export default function SettingsPage() {
         )}
       </Block>
 
-      <Block id="donnees" title="💾 Mes données">
+      <Block id="donnees" title="Mes données">
         <CloudPanel />
         <p className="text-sm text-muted">{memoryOnly ? 'Stockage local indisponible ici (la copie en ligne fait foi).' : <>Stockage local (IndexedDB) {estimate && `· ${estimate}`}.</>} {embedded ? 'Une sauvegarde JSON de temps en temps reste une bonne idée.' : 'Fais une sauvegarde régulière : si tu effaces les données de Safari, elles disparaissent.'}</p>
         <div className="flex flex-wrap gap-2">
@@ -298,7 +298,7 @@ export default function SettingsPage() {
         </div>
       </Block>
 
-      <Block id="securite" title="🔒 Verrouillage">
+      <Block id="securite" title="Verrouillage">
         <p className="-mt-2 text-sm text-muted">Un code demandé à l’ouverture de l’app (haché localement avec PBKDF2, jamais stocké en clair). Il protège l’écran, pas le fichier de base de données lui-même.</p>
         {s.lock.enabled ? (
           <button className="btn-soft" onClick={() => set({ lock: { enabled: false, hash: '', salt: '' } })}>Désactiver le code</button>

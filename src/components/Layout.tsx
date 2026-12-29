@@ -3,7 +3,7 @@ import { SearchButton } from './SearchDialog';
 import { NAV_GROUPS } from './nav';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
-import { Flame, Plus, Star } from 'lucide-react';
+import { CalendarDays, Flame, Home, LayoutGrid, ListChecks, Plus, Star, Target, Wallet, type LucideIcon } from 'lucide-react';
 import { useUI } from './UIProvider';
 import { dayKey, fmt } from '@/lib/util';
 import { useLife } from '@/db/hooks';
@@ -14,13 +14,14 @@ import BackgroundJobs from './BackgroundJobs';
 import { ProgressBar, releaseScrollIfNoDialog } from '@/ui/kit';
 import { MemoryWarning } from './CloudStatus';
 
-const DOCK: { to: string; label: string; wide?: boolean }[] = [
-  { to: '/', label: 'Accueil' },
-  { to: '/agenda', label: 'Agenda' },
-  { to: '/taches', label: 'Tâches' },
-  { to: '/objectifs', label: 'Objectifs' },
-  { to: '/finances', label: 'Finances', wide: true },
+const DOCK: { to: string; label: string; icon: LucideIcon; wide?: boolean }[] = [
+  { to: '/', label: 'Accueil', icon: Home },
+  { to: '/agenda', label: 'Agenda', icon: CalendarDays },
+  { to: '/taches', label: 'Tâches', icon: ListChecks },
+  { to: '/objectifs', label: 'Objectifs', icon: Target },
+  { to: '/finances', label: 'Finances', icon: Wallet, wide: true },
 ];
+const DOCK_ITEM = 'dock-item flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] leading-none transition-colors sm:w-[84px] sm:flex-none';
 
 function TopStats() {
   const { d } = useLife();
@@ -100,30 +101,26 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <TimerPill />
 
-      {/* Barre flottante en verre : les pages du quotidien + « Plus » pour tout le reste + ajout rapide */}
-      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-6 lg:hidden">
-        <div className="t-soft dock glass pointer-events-auto flex max-w-full items-center gap-0.5 rounded-full p-1.5 text-[12.5px] sm:text-[13.5px]" style={{ background: 'var(--dock)' }}>
+      {/* Barre du bas : les pages du quotidien, « Plus » pour tout le reste, et l'ajout rapide à côté */}
+      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-1.5 z-40 flex items-center justify-center gap-2 px-3 sm:bottom-4 lg:hidden">
+        <div className="dock glass pointer-events-auto flex h-[60px] min-w-0 flex-1 rounded-full p-1 sm:flex-none" style={{ background: 'var(--dock)' }}>
           {DOCK.map((it) => (
-            <NavLink
-              key={it.to}
-              to={it.to}
-              end={it.to === '/'}
-              className={({ isActive }) => clsx('t-soft flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', it.wide && 'hidden md:flex', isActive ? 'dock-on' : 'hover:bg-veil/30')}
-            >
+            <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx(DOCK_ITEM, it.wide && 'hidden md:flex', isActive ? 'dock-on' : 'hover:bg-veil/30')}>
+              <it.icon size={21} strokeWidth={1.6} />
               {it.label}
             </NavLink>
           ))}
-          <NavLink to="/plus" className={clsx('t-soft flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', inMore ? 'dock-on' : 'hover:bg-veil/30')}>Plus</NavLink>
-          <button
-            type="button"
-            className="ml-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-dark text-white transition-transform active:scale-95"
-            onClick={() => ui.editTask({ plannedDate: dayKey() })}
-            aria-label="Ajouter une tâche"
-            title="Ajouter une tâche"
-          >
-            <Plus size={18} />
-          </button>
+          <NavLink to="/plus" className={clsx(DOCK_ITEM, inMore ? 'dock-on' : 'hover:bg-veil/30')}><LayoutGrid size={21} strokeWidth={1.6} />Plus</NavLink>
         </div>
+        <button
+          type="button"
+          className="dock-add pointer-events-auto grid h-[60px] w-[60px] shrink-0 place-items-center rounded-full bg-dark text-white shadow-lg transition-transform active:scale-95"
+          onClick={() => ui.editTask({ plannedDate: dayKey() })}
+          aria-label="Ajouter une tâche"
+          title="Ajouter une tâche"
+        >
+          <Plus size={24} strokeWidth={1.6} />
+        </button>
       </nav>
 
       <CelebrationLayer />

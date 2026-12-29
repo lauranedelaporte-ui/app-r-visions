@@ -18,7 +18,7 @@ const TYPE_EMOJI: Record<HistoryEvent['type'], string> = { created: '🌱', upda
 function LetterEditor({ onClose }: { onClose: () => void }) {
   const [l, setL] = useState({ title: `Lettre à moi dans un an`, content: '', openAt: dayKey(addYears(new Date(), 1)) });
   return (
-    <Modal open onClose={onClose} title="✉️ Lettre à mon futur moi" footer={
+    <Modal open onClose={onClose} title="Lettre à mon futur moi" footer={
       <>
         <button className="btn-soft" onClick={onClose}>Annuler</button>
         <button className="btn-primary" onClick={async () => { if (!l.content.trim()) return; await saveLetter(l); onClose(); }}>Sceller la lettre</button>
@@ -88,10 +88,10 @@ export default function Evolution() {
     return [...m.entries()];
   }, [events]);
   const groups: { status: GoalStatus; title: string; hint: string }[] = [
-    { status: 'done', title: '🏆 Accomplis', hint: 'Bravo. Chacun de ces objectifs a demandé du courage.' },
-    { status: 'evolved', title: '🦋 Ont évolué', hint: 'Tu as grandi, ton objectif aussi. Ce n’est pas un abandon.' },
-    { status: 'abandoned', title: '🍃 Laissés partir volontairement', hint: 'Choisir de renoncer est une décision lucide, pas un échec.' },
-    { status: 'paused', title: '⏸️ En pause', hint: 'Ils t’attendent, sans pression.' },
+    { status: 'done', title: 'Accomplis', hint: 'Bravo. Chacun de ces objectifs a demandé du courage.' },
+    { status: 'evolved', title: 'Ont évolué', hint: 'Tu as grandi, ton objectif aussi. Ce n’est pas un abandon.' },
+    { status: 'abandoned', title: 'Laissés partir volontairement', hint: 'Choisir de renoncer est une décision lucide, pas un échec.' },
+    { status: 'paused', title: 'En pause', hint: 'Ils t’attendent, sans pression.' },
   ];
   const archived = d.goals.filter((g) => !g.suggested && g.status !== 'active');
   const years = [...new Set(d.goals.filter((g) => g.status === 'done' && g.statusChangedAt).map((g) => g.statusChangedAt!.slice(0, 4)))].sort().reverse();

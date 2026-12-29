@@ -16,7 +16,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; emoji?
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="h-page" data-sticker={(title.length % 5) + 1} data-long={title.length > 16 || undefined}>
+        <h1 className="h-page">
           {title}
         </h1>
         {subtitle && <p className="t-soft mt-1 text-sm text-muted">{subtitle}</p>}
@@ -92,7 +92,7 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={clsx('anim-slide-up flex max-h-[92dvh] w-full flex-col rounded-t-[26px] bg-surface shadow-2xl sm:rounded-[26px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div className="t-title text-lg font-medium">{title}</div>
+          <div className="sheet-title t-title text-lg font-medium">{title}</div>
           <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Fermer">
             <X size={18} />
           </button>
@@ -117,7 +117,7 @@ export function Field({ label, children, hint, className }: { label: string; chi
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={clsx('scrollbar-none inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-soft p-1', className)}>
+    <div className={clsx('scrollbar-none seg inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-soft p-1', className)}>
       {options.map((o) => (
         <button key={o.value} type="button" className={clsx('tab', value === o.value && 'tab-active')} onClick={() => onChange(o.value)}>
           {o.label}
@@ -130,7 +130,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 export function Empty({ emoji, title, children, action }: { emoji: string; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-[26px] border border-dashed border-line px-6 py-10 text-center">
-      <div className="text-4xl">{emoji}</div>
+      <div className="empty-emoji text-4xl">{emoji}</div>
       <div className="t-name font-black">{title}</div>
       {children && <div className="max-w-sm text-sm text-muted">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
@@ -146,11 +146,10 @@ export function Chip({ color, children, className }: { color?: string; children:
   );
 }
 
-export function Stat({ label, value, sub, emoji, color }: { label: string; value: ReactNode; sub?: ReactNode; emoji?: string; color?: string }) {
+export function Stat({ label, value, sub, color }: { label: string; value: ReactNode; sub?: ReactNode; emoji?: string; color?: string }) {
   return (
     <div className="card card-pad">
       <div className="flex items-center gap-2 label">
-        {emoji && <span className="text-base">{emoji}</span>}
         {label}
       </div>
       <div className="t-title mt-1 text-2xl font-black" style={{ color }}>
@@ -182,11 +181,11 @@ export function Checkbox({ checked, onChange, color, size = 26, label }: { check
       }}
       aria-pressed={checked}
       aria-label={label ?? (checked ? 'Décocher' : 'Cocher')}
-      className={clsx('grid shrink-0 place-items-center rounded-full border-[3px] transition active:scale-90')}
+      className={clsx('ck-round grid shrink-0 place-items-center rounded-full border-[3px] transition active:scale-90')}
       style={{ width: size, height: size, borderColor: checked ? color ?? 'var(--good)' : 'var(--line)', background: checked ? color ?? 'var(--good)' : 'transparent' }}
     >
       {checked && (
-        <svg viewBox="0 0 24 24" className="check-pop" width={size * 0.6} height={size * 0.6} fill="none" stroke="white" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className="check-pop" width={size * 0.6} height={size * 0.6} fill="none" stroke="white" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       )}

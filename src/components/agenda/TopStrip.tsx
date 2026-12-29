@@ -11,7 +11,7 @@ import type { TopItem } from '@/domain/agendaTop';
 
 function hint(it: TopItem): string | null {
   if (it.kind === 'late') return `depuis ${fmt(it.date, 'EEE d')}`;
-  if (it.kind === 'due') return '⏰ aujourd’hui';
+  if (it.kind === 'due') return 'aujourd’hui';
   if (it.kind === 'week') return `avant ${fmt(it.date, 'EEE d')}`;
   return null;
 }

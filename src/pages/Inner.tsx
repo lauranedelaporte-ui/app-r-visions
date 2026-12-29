@@ -264,7 +264,7 @@ function MeditateTab() {
           <button className="btn-primary px-8 py-3 text-base" onClick={() => { setDoneMin(null); setStartAt(Date.now()); }}><Play size={18} /> Commencer</button>
         </div>
       )}
-      {doneMin !== null && <p className="mt-4 font-bold text-good">🌿 {doneMin} min de calme offertes à toi-même.</p>}
+      {doneMin !== null && <p className="mt-4 font-bold text-good">{doneMin} min de calme offertes à toi-même.</p>}
       <p className="mt-4 text-xs text-muted">{medSessions.length} séances enregistrées · {Math.round(medSessions.reduce((a, s) => a + s.durationSec, 0) / 60)} min au total</p>
     </Card>
   );
@@ -328,7 +328,7 @@ export default function Inner() {
     <div className="space-y-5">
       <PageHeader title="Mon espace intérieur" emoji="🌿" subtitle="Journal, gratitude, respiration, méditation, routines. Un moment pour toi, sans performance." />
       <div className="scrollbar-none -mx-1 overflow-x-auto px-1">
-        <Segmented value={tab} onChange={(t) => setParams({ t })} options={[{ value: 'journal', label: '📓 Journal' }, { value: 'checkin', label: '🌤️ Humeur' }, { value: 'breathe', label: '🫁 Respirer' }, { value: 'meditate', label: '🧘 Méditer' }, { value: 'routines', label: '🌅 Routines' }]} />
+        <Segmented value={tab} onChange={(t) => setParams({ t })} options={[{ value: 'journal', label: 'Journal' }, { value: 'checkin', label: 'Humeur' }, { value: 'breathe', label: 'Respirer' }, { value: 'meditate', label: 'Méditer' }, { value: 'routines', label: 'Routines' }]} />
       </div>
       {tab === 'journal' && <JournalTab />}
       {tab === 'checkin' && <CheckinTab />}

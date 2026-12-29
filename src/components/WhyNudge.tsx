@@ -28,7 +28,7 @@ export default function WhyNudge({ task, onClose }: { task: Task | null; onClose
   const image = withWhy.flatMap((g) => g.whyFileIds ?? [])[0];
   const affirmation = pick(AFFIRMATIONS, seeded(dayKey() + task.id));
   return (
-    <Modal open onClose={onClose} title="💡 Un petit coup de pouce">
+    <Modal open onClose={onClose} title="Un petit coup de pouce">
       <div className="space-y-4">
         {image && <WhyImage id={image} />}
         {answers.length > 0 ? (

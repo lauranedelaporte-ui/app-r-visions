@@ -92,7 +92,7 @@ export default function Ritual() {
       body: (
         <div className="space-y-4 text-center">
           <p className="t-title text-2xl font-black leading-snug">« {affirmation} »</p>
-          {firstWhy && <div className="rounded-3xl bg-soft p-4 text-left text-sm"><div className="t-name font-black">🎯 {firstWhy.title}</div><p className="mt-1">{firstWhy.why?.feel || firstWhy.why?.why || Object.values(firstWhy.why ?? {}).find(Boolean)}</p></div>}
+          {firstWhy && <div className="rounded-3xl bg-soft p-4 text-left text-sm"><div className="t-name font-black">{firstWhy.title}</div><p className="mt-1">{firstWhy.why?.feel || firstWhy.why?.why || Object.values(firstWhy.why ?? {}).find(Boolean)}</p></div>}
           <Link to="/vision" className="text-sm font-bold text-accent">Ouvrir mon tableau de vision →</Link>
         </div>
       ),
@@ -114,7 +114,7 @@ export default function Ritual() {
               <p className="text-xs text-muted">Le reste n’est pas un échec : tu pourras le reporter à l’étape « demain ».</p>
             </div>
           )}
-          {doneToday.length > 0 && <div className="text-sm font-bold text-good">✅ {doneToday.length} tâche(s) terminée(s) aujourd’hui : {doneToday.map((t) => t.title).join(', ')}</div>}
+          {doneToday.length > 0 && <div className="text-sm font-bold text-good">{doneToday.length} tâche(s) terminée(s) aujourd’hui : {doneToday.map((t) => t.title).join(', ')}</div>}
         </div>
       ),
     },
@@ -161,7 +161,7 @@ export default function Ritual() {
       <div className="flex items-center gap-2">
         <button className="btn-ghost btn-sm" onClick={() => (step ? setStep(step - 1) : nav(-1))}><ArrowLeft size={16} /></button>
         <div className="flex flex-1 gap-1 rounded-full bg-soft p-1">
-          {(['morning', 'evening'] as Kind[]).map((k) => <button key={k} onClick={() => { setKind(k); setStep(0); }} className={clsx('tab flex-1', kind === k && 'tab-active')}>{k === 'morning' ? '🌅 Matin' : '🌙 Soir'}</button>)}
+          {(['morning', 'evening'] as Kind[]).map((k) => <button key={k} onClick={() => { setKind(k); setStep(0); }} className={clsx('tab flex-1', kind === k && 'tab-active')}>{k === 'morning' ? 'Matin' : 'Soir'}</button>)}
         </div>
       </div>
       <ProgressBar value={Math.min(1, step / steps.length)} showOver={false} />

@@ -35,7 +35,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const nothing = q.trim() && !res.blocks.length && !res.tasks.length;
 
   return (
-    <Modal open onClose={onClose} title="🔎 Rechercher">
+    <Modal open onClose={onClose} title="Rechercher">
       <input
         autoFocus
         className="input mb-4 w-full"

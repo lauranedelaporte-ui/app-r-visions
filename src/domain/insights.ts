@@ -6,7 +6,7 @@ import { addDays, differenceInCalendarDays } from 'date-fns';
 import type { Goal, ID, Task } from '@/db/types';
 import type { LifeData } from './model';
 import { type Graph, sessionGoalId, subtreeIds, subtreeTasks } from './tree';
-import { computeProgress, goalMinutes } from './progress';
+import { computeProgress, progressText, goalMinutes } from './progress';
 import { comparePlanReal, minutesOf, sessionCategory } from './time';
 import { dayKey, minutesLabel, parseDay, sum } from '@/lib/util';
 import { LEVEL_SHORT } from './constants';
@@ -32,7 +32,7 @@ function capacityMinutes(d: LifeData, from: Date, to: Date): number {
 
 export function analyze(d: LifeData, graph: Graph, now = new Date()): Insight[] {
   const out: Insight[] = [];
-  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, now };
+  const ctx = { graph, sessions: d.sessions, habitLogs: d.habitLogs, contributions: d.contributions, plans: d.plans, now };
   const active = d.goals.filter((g) => g.status === 'active' && !g.suggested);
   const since14 = addDays(now, -14);
 
@@ -57,7 +57,7 @@ export function analyze(d: LifeData, graph: Graph, now = new Date()): Insight[] 
     const end = parseDay(g.targetDate!);
     if (end < now) {
       const p = computeProgress(g, ctx);
-      if (p.capped < 1) out.push({ id: 'late-' + g.id, kind: 'overdue', severity: 'warn', title: `Échéance dépassée : « ${g.title} »`, detail: `Date cible ${g.targetDate}, progression ${Math.round(p.capped * 100)} %.`, suggestion: 'Ajuste la date cible, réduis le périmètre ou marque l’objectif comme évolué. Changer de plan n’est pas échouer.', to: `/objectifs/${g.id}` });
+      if (p.capped < 1) out.push({ id: 'late-' + g.id, kind: 'overdue', severity: 'warn', title: `Échéance dépassée : « ${g.title} »`, detail: `Date cible ${g.targetDate}, progression ${progressText(p)}.`, suggestion: 'Ajuste la date cible, réduis le périmètre ou marque l’objectif comme évolué. Changer de plan n’est pas échouer.', to: `/objectifs/${g.id}` });
       continue;
     }
     const open = subtreeTasks(graph, g.id).filter((t) => t.status === 'todo' || t.status === 'doing');
