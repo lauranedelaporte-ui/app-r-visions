@@ -16,10 +16,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; emoji?
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="h-page">
+        <h1 className="h-page" data-sticker={(title.length % 5) + 1} data-long={title.length > 16 || undefined}>
           {title}
         </h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="t-soft mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -92,7 +92,7 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={clsx('anim-slide-up flex max-h-[92dvh] w-full flex-col rounded-t-[26px] bg-surface shadow-2xl sm:rounded-[26px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div className="text-lg font-medium">{title}</div>
+          <div className="t-title text-lg font-medium">{title}</div>
           <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Fermer">
             <X size={18} />
           </button>
@@ -131,7 +131,7 @@ export function Empty({ emoji, title, children, action }: { emoji: string; title
   return (
     <div className="flex flex-col items-center gap-2 rounded-[26px] border border-dashed border-line px-6 py-10 text-center">
       <div className="text-4xl">{emoji}</div>
-      <div className="font-black">{title}</div>
+      <div className="t-name font-black">{title}</div>
       {children && <div className="max-w-sm text-sm text-muted">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -140,7 +140,7 @@ export function Empty({ emoji, title, children, action }: { emoji: string; title
 
 export function Chip({ color, children, className }: { color?: string; children: ReactNode; className?: string }) {
   return (
-    <span className={clsx('chip', className)} style={{ background: color ? `color-mix(in oklab, ${color} 16%, transparent)` : 'var(--soft)', color: color ?? 'var(--muted)' }}>
+    <span className={clsx('chip', className)} style={{ background: color ? `color-mix(in oklab, ${color} 16%, transparent)` : 'var(--soft)', color: color ? `color-mix(in oklab, ${color} var(--chip-mix), var(--ink))` : 'var(--muted)' }}>
       {children}
     </span>
   );
@@ -149,11 +149,11 @@ export function Chip({ color, children, className }: { color?: string; children:
 export function Stat({ label, value, sub, emoji, color }: { label: string; value: ReactNode; sub?: ReactNode; emoji?: string; color?: string }) {
   return (
     <div className="card card-pad">
-      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-muted">
+      <div className="flex items-center gap-2 label">
         {emoji && <span className="text-base">{emoji}</span>}
         {label}
       </div>
-      <div className="mt-1 text-2xl font-black" style={{ color }}>
+      <div className="t-title mt-1 text-2xl font-black" style={{ color }}>
         {value}
       </div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
@@ -197,7 +197,7 @@ export function Checkbox({ checked, onChange, color, size = 26, label }: { check
 export function Section({ title, action, children, className }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={clsx('space-y-3', className)}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="sec-head flex items-center justify-between gap-2">
         <h2 className="h-section">{title}</h2>
         {action}
       </div>

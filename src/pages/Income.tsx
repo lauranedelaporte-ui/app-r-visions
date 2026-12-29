@@ -80,14 +80,14 @@ export default function Income() {
       <Card className="mb-5">
         <div className="mb-3 flex items-baseline justify-between">
           <span className="font-bold text-muted">Total</span>
-          <span className="text-2xl font-black">{euros(total)}</span>
+          <span className="t-title text-2xl font-black">{euros(total)}</span>
         </div>
         <div className="space-y-3">
           {byCat.map(({ category: c, total: t, count }) => (
             <div key={c.id}>
               <div className="mb-1 flex items-center justify-between text-sm">
                 <span className="font-bold">{c.emoji ? `${c.emoji} ` : ''}{c.name}</span>
-                <span className="font-black">{euros(t)} <span className="text-xs font-normal text-muted">· {count} entrée{count > 1 ? 's' : ''}</span></span>
+                <span className="t-name font-black">{euros(t)} <span className="text-xs font-normal text-muted">· {count} entrée{count > 1 ? 's' : ''}</span></span>
               </div>
               <ProgressBar value={t / max} height={8} showOver={false} />
             </div>
@@ -106,7 +106,7 @@ export default function Income() {
                 <div key={e.id} className="flex items-center gap-3 py-2">
                   <span className="w-14 shrink-0 text-xs font-bold text-muted">{fmt(e.date, 'd MMM')}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">{c?.emoji ? `${c.emoji} ` : ''}<b>{c?.name ?? 'Sans catégorie'}</b>{e.note ? ` · ${e.note}` : ''}</span>
-                  <span className="font-black">{euros(e.amount)}</span>
+                  <span className="t-name font-black">{euros(e.amount)}</span>
                   <button className="btn-ghost btn-sm text-muted" aria-label="Supprimer ce revenu" onClick={async () => { if (await ask(`Supprimer ce revenu de ${euros(e.amount)} ?`, { danger: true })) await deleteIncome(e.id); }}><Trash2 size={14} /></button>
                 </div>
               );

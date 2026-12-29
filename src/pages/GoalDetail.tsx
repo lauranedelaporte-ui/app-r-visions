@@ -132,7 +132,7 @@ function PlanTab({ goal }: { goal: Goal }) {
   return (
     <div className="space-y-5">
       <div className="rounded-3xl bg-soft p-4">
-        <div className="font-black">📚 Répartir avant une échéance</div>
+        <div className="t-name font-black">📚 Répartir avant une échéance</div>
         <p className="mt-1 text-sm text-muted">Ex. 8 chapitres à réviser avant un contrôle dans 10 jours : l’application calcule une répartition réaliste, garde du temps pour une révision globale, et respecte tes jours disponibles.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Éléments (un par ligne)" className="sm:col-span-2" hint={kids.length ? <button className="font-bold text-accent" onClick={fillFromChildren}>Utiliser les sous-objectifs ({kids.length})</button> : undefined}>
@@ -235,7 +235,7 @@ export default function GoalDetail() {
         <div className="flex flex-wrap items-start gap-5">
           <ProgressRing value={p.periodic ? p.ratio : p.capped} size={112} stroke={12} color={color}>
             <div>
-              <div className="text-2xl font-black">{pct(p.periodic ? p.ratio : p.capped)}</div>
+              <div className="t-title text-2xl font-black">{pct(p.periodic ? p.ratio : p.capped)}</div>
               {p.ratio > 1 && <div className="text-[10px] font-black text-yellow-600">dépassé !</div>}
             </div>
           </ProgressRing>
@@ -245,7 +245,7 @@ export default function GoalDetail() {
               <Chip color={STATUS_COLOR[goal.status]}>{STATUS_LABEL[goal.status]}</Chip>
               {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}
             </div>
-            <h1 className="text-2xl font-black sm:text-3xl">{goal.emoji} {goal.title}</h1>
+            <h1 className="t-title text-2xl font-black sm:text-3xl">{goal.emoji} {goal.title}</h1>
             {goal.description && <p className="whitespace-pre-line text-muted">{goal.description}</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <span><b>Mesure :</b> {METHOD_LABEL[goal.method].split(' (')[0]} — {p.label}</span>
@@ -330,7 +330,7 @@ export default function GoalDetail() {
                     <Link key={k.id} to={`/objectifs/${k.id}`} className="block rounded-2xl p-2 hover:bg-soft">
                       <div className="flex justify-between gap-2 text-sm">
                         <span className="truncate font-bold">{k.emoji ?? LEVEL_EMOJI[k.level]} {k.title}</span>
-                        <span className="font-black text-muted">{pct(kp.periodic ? kp.ratio : kp.capped)}</span>
+                        <span className="t-name font-black text-muted">{pct(kp.periodic ? kp.ratio : kp.capped)}</span>
                       </div>
                       <ProgressBar value={kp.periodic ? kp.ratio : kp.capped} color={k.color ?? goal.color} height={8} />
                     </Link>
@@ -392,9 +392,9 @@ export default function GoalDetail() {
           <Card>
             <Section title="⏱️ Temps consacré (objectif + toute sa branche)">
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Semaine</div><div className="text-lg font-black">{minutesLabel(weekMin)}</div></div>
-                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Mois</div><div className="text-lg font-black">{minutesLabel(monthMin)}</div></div>
-                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Total</div><div className="text-lg font-black">{minutesLabel(totalMin)}</div></div>
+                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Semaine</div><div className="t-title text-lg font-black">{minutesLabel(weekMin)}</div></div>
+                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Mois</div><div className="t-title text-lg font-black">{minutesLabel(monthMin)}</div></div>
+                <div className="rounded-2xl bg-soft p-3"><div className="text-xs font-bold text-muted">Total</div><div className="t-title text-lg font-black">{minutesLabel(totalMin)}</div></div>
               </div>
               <div className="space-y-2">
                 {byChild.map(({ k, min }) => <HBar key={k.id} label={k.title} value={min} max={maxChild} color={k.color ?? goal.color} />)}

@@ -22,7 +22,7 @@ export default function LockScreen({ settings, onUnlock }: { settings: Settings;
     <div className="grid h-full place-items-center p-6">
       <div className="w-full max-w-xs space-y-4 text-center">
         <div className="text-5xl">🔒</div>
-        <h1 className="text-2xl font-black">Life OS est verrouillé</h1>
+        <h1 className="t-title text-2xl font-black">Life OS est verrouillé</h1>
         <input type="password" inputMode="numeric" autoFocus className={`input text-center text-2xl tracking-[0.5em] ${err ? 'border-bad' : ''}`} value={pin} onChange={(e) => { setPin(e.target.value); setErr(false); }} onKeyDown={(e) => e.key === 'Enter' && check()} />
         {err && <p className="text-sm font-bold text-bad">Code incorrect</p>}
         <button className="btn-primary w-full" onClick={check}>Déverrouiller</button>

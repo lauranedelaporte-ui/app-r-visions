@@ -70,7 +70,7 @@ function ProjectCard({ p, linkable }: { p: Project; linkable: boolean }) {
           <div className="text-2xl">{p.emoji ?? '📁'}</div>
           <Chip color={st.color}>{st.label}</Chip>
         </div>
-        <div className="mt-1 font-black">{p.title}</div>
+        <div className="t-name mt-1 font-black">{p.title}</div>
         {goal && <div className="truncate text-xs font-semibold text-muted">🎯 {goal.title}</div>}
         <div className="mt-2 flex items-center gap-2">
           <ProgressBar value={pr.ratio} color={p.color} />
@@ -116,7 +116,7 @@ export default function Projects() {
         <div className="space-y-3">
           {groups.map(({ root, items }) => (
             <details key={root?.id ?? 'none'} className="card card-pad" style={root ? { borderLeft: `6px solid ${root.color ?? 'var(--accent)'}` } : undefined}>
-              <summary className="flex cursor-pointer items-center gap-2 font-black">
+              <summary className="t-name flex cursor-pointer items-center gap-2 font-black">
                 <span className="text-xl">{root ? root.emoji ?? LEVEL_EMOJI[root.level] : '📥'}</span>
                 <span className="min-w-0 flex-1 truncate">{root ? root.title : 'Pas encore reliés à un objectif'}</span>
                 <Chip>{items.length} projet{items.length > 1 ? 's' : ''}</Chip>

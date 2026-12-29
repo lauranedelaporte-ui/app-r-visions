@@ -105,7 +105,7 @@ function HabitCard({ h, restDays, onEdit }: { h: Habit; restDays: Set<string>; o
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: `color-mix(in oklab, ${color} 18%, transparent)` }}>{h.emoji ?? '🔁'}</div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <div className="truncate font-black">{h.title}</div>
+            <div className="t-name truncate font-black">{h.title}</div>
             {h.essential && <Chip color="#f59e0b">essentielle</Chip>}
           </div>
           <div className="text-xs font-semibold text-muted">
@@ -183,7 +183,7 @@ export default function Habits() {
             <Card className="mb-4 flex items-center gap-4">
               <div className="text-3xl">{todayDone === todayTotal ? '🌟' : '🌱'}</div>
               <div className="flex-1">
-                <div className="font-black">Aujourd’hui : {todayDone}/{todayTotal} habitudes quotidiennes</div>
+                <div className="t-name font-black">Aujourd’hui : {todayDone}/{todayTotal} habitudes quotidiennes</div>
                 <ProgressBar value={todayDone / todayTotal} className="mt-1" />
               </div>
             </Card>
@@ -216,7 +216,7 @@ export default function Habits() {
                   <div className="flex items-start gap-3">
                     <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: `color-mix(in oklab, ${i.color ?? '#7c5cff'} 18%, transparent)` }}>{i.emoji ?? '✨'}</div>
                     <div className="flex-1">
-                      <div className="text-lg font-black">{i.statement}</div>
+                      <div className="t-title text-lg font-black">{i.statement}</div>
                       <div className="text-sm text-muted">30 derniers jours : <b className="text-ink">{votes}</b> votes d’habitude · <b className="text-ink">{tasksDone}</b> tâches · <b className="text-ink">{minutesLabel(minutes)}</b></div>
                     </div>
                     <button className="btn-ghost btn-sm px-2" onClick={() => setEditI(i)}><Pencil size={15} /></button>

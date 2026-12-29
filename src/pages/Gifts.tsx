@@ -67,7 +67,7 @@ function PersonCard({ p, onChange, onDelete }: { p: GiftPerson; onChange: (f: (p
     <Card className={done ? 'border-2 border-good/40' : undefined}>
       <div className="mb-2 flex items-center gap-2">
         <Gift size={18} className={done ? 'text-good' : 'text-accent'} />
-        <h3 className="flex-1 text-lg font-black">{p.name}</h3>
+        <h3 className="t-title flex-1 text-lg font-black">{p.name}</h3>
         {done && <span className="text-xs font-bold text-good">✓ Cadeau pris</span>}
         <button className="btn-ghost btn-sm text-muted" onClick={onDelete} aria-label={`Retirer ${p.name}`}><Trash2 size={14} /></button>
       </div>

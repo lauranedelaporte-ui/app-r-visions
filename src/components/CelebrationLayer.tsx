@@ -91,24 +91,24 @@ export default function CelebrationLayer() {
           <div className="anim-pop w-full max-w-sm rounded-[2rem] bg-surface p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
             {big.type === 'level' && (
               <>
-                <div className="mx-auto grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-accent to-pink-400 text-5xl font-black text-white shadow-xl">{big.level}</div>
-                <div className="mt-4 text-2xl font-black">Niveau {big.level} !</div>
+                <div className="t-title mx-auto grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-accent to-pink-400 text-5xl font-black text-white shadow-xl">{big.level}</div>
+                <div className="t-title mt-4 text-2xl font-black">Niveau {big.level} !</div>
                 <div className="text-muted">Tu deviens : <b className="text-ink">{big.title}</b></div>
               </>
             )}
             {big.type === 'badge' && (
               <>
                 <div className="anim-wiggle text-7xl">{big.emoji}</div>
-                <div className="mt-3 text-xs font-black uppercase tracking-widest text-accent">Nouveau badge</div>
-                <div className="text-2xl font-black">{big.title}</div>
+                <div className="t-cap mt-3 text-xs font-black uppercase tracking-widest text-accent">Nouveau badge</div>
+                <div className="t-title text-2xl font-black">{big.title}</div>
                 <div className="mt-1 text-muted">{big.desc}</div>
               </>
             )}
             {(big.type === 'goal' || big.type === 'goal-100') && (
               <>
                 <div className="text-7xl">🏆</div>
-                <div className="mt-2 text-xs font-black uppercase tracking-widest text-accent">{big.type === 'goal' ? 'Objectif accompli' : 'Objectif atteint à 100 %'}</div>
-                <div className="mt-1 text-2xl font-black">{big.title}</div>
+                <div className="t-cap mt-2 text-xs font-black uppercase tracking-widest text-accent">{big.type === 'goal' ? 'Objectif accompli' : 'Objectif atteint à 100 %'}</div>
+                <div className="t-title mt-1 text-2xl font-black">{big.title}</div>
                 {big.type === 'goal' ? (
                   <div className="mt-2 text-muted">+{big.xp} XP. Prends un instant pour savourer : tu l’as construit, action après action.</div>
                 ) : (

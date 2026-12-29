@@ -26,8 +26,8 @@ export default function YearCard() {
   ];
   return (
     <section className="card card-pad" aria-label={`Mon année ${year} en chiffres`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[26px] tracking-tight">Mon année en chiffres</h2>
+      <div className="card-head flex items-center justify-between gap-3">
+        <h2 className="t-title text-[26px] tracking-tight">Mon année en chiffres</h2>
         <div className="flex items-center text-sm text-muted">
           {years.length > 1 && <button type="button" className="grid h-9 w-9 place-items-center rounded-full hover:bg-soft disabled:opacity-30" disabled={i <= 0} onClick={() => setYear(years[i - 1])} aria-label="Année précédente"><ChevronLeft size={16} /></button>}
           <span className="tabular-nums">{year}</span>

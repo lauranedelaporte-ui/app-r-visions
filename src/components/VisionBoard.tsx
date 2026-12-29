@@ -31,7 +31,7 @@ export default function VisionBoard() {
       {photos.map((v, i) => (
         <Link key={v.id} to="/vision" aria-label={v.caption || 'Ma vie idéale'} className={clsx('relative overflow-hidden rounded-[22px] border border-[var(--glass-line)] transition-transform duration-200 hover:-translate-y-0.5', i > 0 ? spans[i - 1] : photos.length === 1 ? 'col-span-4 row-span-2' : 'col-span-2 row-span-2')}>
           <StoredImage id={v.fileId!} className="absolute inset-0 h-full w-full object-cover" />
-          {v.caption && <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-[#463a5e]/70 to-transparent px-3 pb-2 pt-6 text-[12.5px] text-white">{v.caption}</span>}
+          {v.caption && <span className="t-soft absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-[#463a5e]/70 to-transparent px-3 pb-2 pt-6 text-[12.5px] text-white">{v.caption}</span>}
         </Link>
       ))}
     </section>

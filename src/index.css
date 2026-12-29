@@ -5,6 +5,7 @@
 @import '@fontsource/poppins/latin-600.css';
 @import '@fontsource/anton/latin-400.css';
 @import '@fontsource/bodoni-moda/latin-500-italic.css';
+@import '@fontsource/petit-formal-script/latin-400.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -49,10 +50,12 @@
   --logo-page: #ffffff;
   --logo-band: #b396ee;
   --logo-check: #3fae8a;
+  --font-text: 'Poppins';
+  --chip-mix: 100%;
   --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
   color-scheme: light;
 }
-/* Thème principal « femme fatale » : bordeaux presque noir, crème et rouge profond, titres Bodoni en italique. */
+/* Thème « Bordeaux » sombre, au choix dans Réglages : bordeaux presque noir, crème et rouge profond, titres Bodoni en italique. */
 .dark {
   --accent: #d13a58;
   --accent-ink: #ffffff;
@@ -76,6 +79,9 @@
   --bad: #ff7488;
   --display-ink: #f8ebdf;
   --display-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+  --font-text: 'Jost Life';
+  --chip-mix: 45%;
+  --font-soft: 'Cormorant Life', 'Hoefler Text', Georgia, serif;
   --font-display: 'Bodoni Moda', 'Didot', 'Bodoni MT', 'Playfair Display', serif;
   --display-style: italic;
   --display-weight: 500;
@@ -97,6 +103,57 @@
   color-scheme: dark;
 }
 
+/* Thème principal « day planner » : papier crème, bordeaux profond, filets dorés, léopard, satin et dentelle. */
+.planner {
+  --accent: #9c2340;
+  --accent-ink: #fff6ee;
+  --dark: #5a0f22;
+  --bg: #f4e6da;
+  --bg2: #ecd8ca;
+  --page: linear-gradient(160deg, #faf0e6 0%, #f4e6da 45%, #eed6cb 100%);
+  --card: #fdf6ee;
+  --glass: #fbf2e8;
+  --glass-line: rgba(74, 13, 28, 0.34);
+  --glass-shadow: rgba(74, 13, 28, 0.42);
+  --surface: #fbf2e8;
+  --dock: #43091a;
+  --dock-on: rgba(255, 226, 214, 0.2);
+  --ink: #3a0d18;
+  --muted: #7d5250;
+  --line: rgba(74, 13, 28, 0.22);
+  --soft: rgba(122, 30, 52, 0.08);
+  --good: #55785a;
+  --warn: #9a5c14;
+  --bad: #b3202f;
+  --display-ink: #4a0d1c;
+  --display-shadow: none;
+  --font-text: 'Jost Life';
+  --chip-mix: 62%;
+  --font-soft: 'Cormorant Life', 'Hoefler Text', Georgia, serif;
+  --font-script: 'Petit Formal Script', 'Snell Roundhand', cursive;
+  --font-display: 'Bodoni Moda', 'Didot', 'Bodoni MT', 'Playfair Display', serif;
+  --display-style: italic;
+  --display-weight: 500;
+  --display-case: none;
+  --display-spacing: -0.02em;
+  --veil: rgba(122, 30, 52, 0.26);
+  --on-white: #5a0f22;
+  --pill: #fbeee2;
+  --scrim: rgba(52, 10, 22, 0.5);
+  --cell: #f8e7df;
+  --heat: #86122f;
+  --no-cat: #a3324c;
+  --now: linear-gradient(100deg, rgba(58, 7, 20, 0.86), rgba(74, 13, 28, 0.42)), url('./assets/decor/satin.webp') center / cover;
+  --dot: radial-gradient(circle at 34% 28%, #e2607a, #8d1431 55%, #4a0d1c);
+  --orb: none;
+  --logo-page: #fdf6ee;
+  --logo-band: #6a1127;
+  --logo-check: #8d1431;
+  --cream: #f8e8dc;
+  --band: linear-gradient(180deg, #55101f, #400818);
+  color-scheme: light;
+}
+
 @theme inline {
   --color-accent: var(--accent);
   --color-dark: var(--dark);
@@ -112,7 +169,7 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: 'Poppins', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-text), 'Poppins', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Poppins est déjà large : on allège toutes les graisses (plus de texte « trop gras »). */
   --font-weight-semibold: 500;
   --font-weight-bold: 500;
@@ -414,4 +471,379 @@ body::after {
 .dark option {
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Écritures du thème bordeaux : Bodoni italique (titres, chiffres), Cormorant italique (noms, menus, légendes), Jost fine (texte courant).
+   size-adjust compense leurs lettres plus petites que celles de Poppins. */
+@font-face {
+  font-family: 'Jost Life';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  size-adjust: 108%;
+  src: url('../node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost Life';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 108%;
+  src: url('../node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost Life';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  size-adjust: 108%;
+  src: url('../node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost Life';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 108%;
+  src: url('../node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Life';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  size-adjust: 124%;
+  src: url('../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Life';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 124%;
+  src: url('../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2') format('woff2');
+}
+:is(.dark, .planner) body {
+  letter-spacing: 0.005em;
+}
+:is(.dark, .planner) :is(.t-title, .h-section) {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+:is(.dark, .planner) .h-section {
+  font-size: 22px;
+}
+:is(.dark, .planner) :is(.t-name, .t-soft, .t-cap, .label, .eyebrow, .tab, .btn, .btn-primary, .btn-good, .btn-soft, .btn-ghost, .btn-danger, .day-card small, .splash-date) {
+  font-family: var(--font-soft);
+  font-style: italic;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0;
+}
+:is(.dark, .planner) :is(.label, .eyebrow, .t-cap) {
+  font-size: 14px;
+  text-transform: none;
+}
+:is(.dark, .planner) :is(.day-card small, .t-soft.text-\[12\.5px\]) {
+  font-size: 13.5px;
+}
+:is(.dark, .planner) :is(input, textarea)::placeholder {
+  font-family: var(--font-soft);
+  font-style: italic;
+  font-weight: 500;
+}
+:is(.dark, .planner) .font-mono {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+:is(.dark, .planner) #lw :is(h1, h2) {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+}
+:is(.dark, .planner) #lw h2 {
+  font-size: 19px;
+  align-items: baseline;
+}
+:is(.dark, .planner) #lw :is(.mut, h2 span, footer button) {
+  font-variant-numeric: lining-nums; /* widget */
+  font-family: var(--font-soft);
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ---- Style « day planner » ---- */
+.planner body::after {
+  display: none;
+}
+.planner .card,
+.planner .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.planner .card {
+  border-radius: 20px;
+  box-shadow: 0 16px 30px -24px var(--glass-shadow);
+}
+.planner .card-dark {
+  border-radius: 20px;
+  color: var(--cream);
+  background: linear-gradient(150deg, #5e1124, #3a0714);
+  --ink: var(--cream);
+  --muted: rgba(248, 232, 220, 0.72);
+  --line: rgba(248, 232, 220, 0.5);
+}
+/* Bandeau bordeaux en haut des cartes, titre en écriture cursive */
+.planner :is(.card-pad > .card-head, .card-pad > .sec-head:first-child, .card-pad > section:first-child > .sec-head, .card-pad > div[id]:first-child > section:first-child > .sec-head, .stack-head) {
+  --ink: var(--cream);
+  --muted: rgba(248, 232, 220, 0.78);
+  --soft: rgba(248, 232, 220, 0.14);
+  --glass-line: rgba(248, 232, 220, 0.3);
+  align-items: center;
+  min-height: 50px;
+  margin: -17px -17px 16px;
+  padding: 8px 16px 9px;
+  color: var(--cream);
+  background: var(--band);
+  border-bottom: 1.5px solid #c39a5c;
+  border-radius: 20px 20px 0 0;
+}
+@media (min-width: 640px) {
+  .planner :is(.card-pad > .card-head, .card-pad > .sec-head:first-child, .card-pad > section:first-child > .sec-head, .card-pad > div[id]:first-child > section:first-child > .sec-head) {
+    margin: -25px -25px 20px;
+    padding-inline: 24px;
+  }
+  .planner .stack-head {
+    padding-inline: 24px;
+  }
+}
+.planner :is(.card-head, .stack-head, .sec-head:first-child) :is(.text-accent, .btn-ghost:hover) {
+  color: #e6c48f;
+}
+.planner .stack-head.stack-head {
+  margin: 0 !important;
+}
+.planner :is(.card-head, .stack-head) > .t-soft {
+  white-space: nowrap;
+}
+.planner .day-card.opacity-70 {
+  opacity: 1;
+  color: var(--muted);
+}
+.planner .stack-head + .stack {
+  margin-top: 0;
+  border: 1px solid var(--glass-line);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+}
+.planner :is(.h-section, .head-title, .card-head .t-title, .stack-head .t-title) {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  -webkit-text-stroke: 0.25px currentColor;
+}
+.planner :is(.h-section, .head-title, .card-head .t-title, .stack-head .t-title) {
+  font-size: clamp(17px, 0.5vw + 14.500px, 20px);
+  line-height: 1.35;
+}
+.planner :is(.card-head, .sec-head, .stack-head) .text-muted {
+  color: var(--muted);
+}
+.planner :is(.card-pad > .card-head, .card-pad > .sec-head:first-child, .card-pad > section:first-child > .sec-head, .card-pad > div[id]:first-child > section:first-child > .sec-head, .stack-head) :is(.t-title, .h-section, .head-title)::after,
+.planner .card-dark .card-head .t-title::after {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-left: 9px;
+  vertical-align: -1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1Q12.6 11.4 23 12 12.6 12.6 12 23 11.4 12.6 1 12 11.4 11.4 12 1Z' fill='%23e6c48f'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.planner :is(.head-title, .stack-head a.t-title, .card-dark .card-head .t-title)::after {
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C5 15 2 11.500 3 7.500 4.200 3.500 9.500 3.500 12 8 14 3 20 2.500 21.300 7 22.300 11 18.500 15.500 12 20.500 11.300 21 10.600 21.600 10 22.500' fill='none' stroke='%23e6c48f' stroke-width='1.500' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+.planner .day-card {
+  background: var(--glass);
+  border-color: rgba(74, 13, 28, 0.24);
+}
+.planner .day-now {
+  color: var(--cream);
+  background: var(--now);
+  --display-ink: #fdf1e6;
+}
+.planner .goal-band {
+  background: var(--glass);
+}
+.planner :is(.card-dark, .day-now) .display {
+  color: #fdf1e6;
+}
+.planner .tab-active,
+.planner .btn-primary {
+  color: #fff3e8;
+  background: linear-gradient(180deg, #74152c, #4c0c1c);
+}
+.planner .btn-soft {
+  background: #fdf6ee;
+}
+.planner .dock,
+.planner .side {
+  --ink: var(--cream);
+  --muted: rgba(248, 232, 220, 0.7);
+  --display-ink: #fdf1e6;
+  --veil: rgba(255, 226, 214, 0.26);
+  color: var(--cream);
+  border-color: #b98d4f;
+}
+.planner .side {
+  background: linear-gradient(170deg, #55101f, #31060f);
+}
+.planner .dock > button,
+.planner .side .btn-primary {
+  color: #4a0d1c;
+  background: linear-gradient(160deg, #fdf1e6, #e9c9a6);
+}
+/* Dentelle en haut de chaque page */
+.planner .top {
+  padding-top: calc(env(safe-area-inset-top) + 16px);
+}
+.planner .top::before {
+  content: '';
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+  height: 28px;
+  background: url('./assets/decor/lace.svg') center top / auto 100% repeat-x;
+  pointer-events: none;
+}
+/* Accueil : coin léopard, nœud en satin, grand titre */
+.planner .hero {
+  display: flex;
+  align-items: center;
+  min-height: 196px;
+  margin: -6px -16px 0;
+  padding: 26px 8px 0 168px;
+  background: url('./assets/decor/coin.webp') left top / 270px auto no-repeat;
+}
+.planner .hero h1 {
+  position: relative;
+  font-size: clamp(48px, 14.300vw, 64px);
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .planner .hero {
+    margin: 0;
+    border-radius: 20px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1499px) {
+  .planner .hero {
+    min-height: 250px;
+    padding-left: 270px;
+    background-size: 345px auto;
+  }
+  .planner .hero h1 {
+    font-size: 104px;
+  }
+}
+/* Autocollants à côté des titres de page */
+.planner .h-page[data-sticker]::after {
+  content: '';
+  display: inline-block;
+  width: 46px;
+  height: 46px;
+  margin: -8px 0 -8px 8px;
+  vertical-align: middle;
+  background: var(--sticker) center / contain no-repeat;
+}
+.planner .h-page[data-sticker='1'] { --sticker: url('./assets/decor/cherries.webp'); }
+.planner .h-page[data-sticker='2'] { --sticker: url('./assets/decor/heart.webp'); }
+.planner .h-page[data-sticker='3'] { --sticker: url('./assets/decor/star.webp'); }
+.planner .h-page[data-sticker='4'] { --sticker: url('./assets/decor/disco.webp'); }
+.planner .h-page[data-sticker='5'] { --sticker: url('./assets/decor/bow-leopard.webp'); }
+@media (max-width: 639px) {
+  .planner .h-page {
+    font-size: 36px;
+  }
+  .planner .h-page[data-long]::after,
+  .planner .card-head > h2.h-section::after {
+    display: none;
+  }
+}
+/* Bas de page : satin et léopard, sous le contenu */
+.planner .page {
+  position: relative;
+  padding-bottom: 230px;
+}
+.planner .page::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 190px;
+  background: url('./assets/decor/bas.webp') center bottom / max(100%, 860px) auto no-repeat;
+  pointer-events: none;
+}
+/* Page « Plus » : des petits dossiers en matière */
+.planner .folder {
+  position: relative;
+  width: 62px;
+  height: 46px;
+  margin-top: 8px;
+  color: #6a1127 !important;
+  border-radius: 4px 9px 9px 9px;
+  background: var(--fold) !important;
+  box-shadow: inset 0 0 0 1px rgba(58, 7, 20, 0.35), 0 6px 10px -6px rgba(58, 7, 20, 0.6);
+}
+.planner .folder::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -7px;
+  width: 28px;
+  height: 8px;
+  border-radius: 6px 9px 0 0;
+  background: var(--tab);
+}
+.planner .folder svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #fdf6ee;
+  box-shadow: 0 0 0 1px #c39a5c;
+}
+.planner .folder-0 { --tab: #55101f; --fold: url('./assets/decor/satin.webp') center / 240px; }
+.planner .folder-1 { --tab: #e9bfc4; --fold: radial-gradient(circle, #55101f 1.6px, transparent 2px) 0 0 / 12px 12px, radial-gradient(circle, #55101f 1.6px, transparent 2px) 6px 6px / 12px 12px, #f3d3d6; }
+.planner .folder-2 { --tab: #b98a5c; --fold: url('./assets/decor/leopard.webp') center / 120px; }
+.planner .folder-3 { --tab: #2a0711; --fold: url('./assets/decor/lace.svg') 0 0 / 60px auto, #f6dfd6; }
+/* Écran d'ouverture */
+.planner .splash-orb {
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  opacity: 1;
+  background: url('./assets/decor/coin.webp') left top / min(92vw, 560px) auto no-repeat, url('./assets/decor/bas.webp') center bottom / max(100%, 900px) auto no-repeat;
+  animation-name: splash-fade;
+}
+@keyframes splash-fade { from { opacity: 0; } }
+.planner .splash-word {
+  font-size: clamp(76px, 22vw, 150px);
+}
+.planner .splash-date {
+  font-size: 17px;
+}
+.planner #lw :is(h1, h2) {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+}
+.planner #lw section {
+  border: 1px solid var(--glass-line);
 }

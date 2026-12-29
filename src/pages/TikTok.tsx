@@ -62,7 +62,7 @@ export default function TikTok() {
             <span className="shrink-0 tabular-nums">{nf(best)} / {nf(goal.targetValue ?? 0)}</span>
           </div>
           <div className="mt-3"><ProgressBar value={goal.targetValue ? best / goal.targetValue : 0} height={6} /></div>
-          <div className="mt-2 text-[12.5px] text-muted">{pct(goal.targetValue ? best / goal.targetValue : 0)}{goal.targetDate ? ` · avant le ${fmt(goal.targetDate, 'd MMMM yyyy')}` : ''}</div>
+          <div className="t-soft mt-2 text-[12.5px] text-muted">{pct(goal.targetValue ? best / goal.targetValue : 0)}{goal.targetDate ? ` · avant le ${fmt(goal.targetDate, 'd MMMM yyyy')}` : ''}</div>
         </Link>
       )}
       <Card className="mb-5">
@@ -108,19 +108,19 @@ function AccountCard({ a, onChange, onDelete }: { a: TikTokAccount; onChange: (f
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="h-section truncate">{a.name}</div>
-          <div className="text-[12.5px] text-muted">{last ? `Dernier relevé le ${fmt(last.date, 'd MMM yyyy')}` : 'Pas encore de relevé'}</div>
+          <div className="t-soft text-[12.5px] text-muted">{last ? `Dernier relevé le ${fmt(last.date, 'd MMM yyyy')}` : 'Pas encore de relevé'}</div>
         </div>
         <button className="btn-ghost btn-sm !px-2" onClick={onDelete} aria-label={`Retirer ${a.name}`} title="Retirer ce compte"><Trash2 size={15} /></button>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div>
-          <div className="text-[12.5px] text-muted">Abonnés</div>
-          <div className="text-3xl tabular-nums tracking-tight">{last ? nf(last.followers) : '–'}</div>
-          {gained !== null && <div className="text-[12.5px] text-muted">{gained >= 0 ? '+' : ''}{nf(gained)} depuis le {fmt(first.date, 'd MMM')}</div>}
+          <div className="t-soft text-[12.5px] text-muted">Abonnés</div>
+          <div className="t-title text-3xl tabular-nums tracking-tight">{last ? nf(last.followers) : '–'}</div>
+          {gained !== null && <div className="t-soft text-[12.5px] text-muted">{gained >= 0 ? '+' : ''}{nf(gained)} depuis le {fmt(first.date, 'd MMM')}</div>}
         </div>
         <div>
-          <div className="text-[12.5px] text-muted">Record de vues</div>
-          <div className="text-3xl tabular-nums tracking-tight">{record ? nf(record) : '–'}</div>
+          <div className="t-soft text-[12.5px] text-muted">Record de vues</div>
+          <div className="t-title text-3xl tabular-nums tracking-tight">{record ? nf(record) : '–'}</div>
         </div>
       </div>
       <form className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-[1.2fr_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); add(); }}>
@@ -131,7 +131,7 @@ function AccountCard({ a, onChange, onDelete }: { a: TikTokAccount; onChange: (f
       </form>
       {logs.length > 0 && (
         <div className="mt-4 space-y-1">
-          <div className="grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 text-[12.5px] text-muted"><span>Date</span><span className="text-right">Abonnés</span><span className="text-right">Vues max</span><span /></div>
+          <div className="t-soft grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 text-[12.5px] text-muted"><span>Date</span><span className="text-right">Abonnés</span><span className="text-right">Vues max</span><span /></div>
           {logs.map((l) => (
             <div key={l.id} className="grid grid-cols-[1fr_1fr_1fr_2rem] items-center gap-2 text-sm tabular-nums">
               <span>{fmt(l.date, 'd MMM yyyy')}</span>

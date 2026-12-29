@@ -82,10 +82,10 @@ export default function Rewards() {
       <PageHeader title="Ma progression" emoji="🏆" subtitle="Tes efforts réels, transformés en XP. Le repos compte aussi." />
       <Card className="flex flex-wrap items-center gap-5 bg-gradient-to-br from-accent/15 to-accent/5">
         <ProgressRing value={lvl.ratio} size={110} stroke={12}>
-          <div className="text-center"><div className="text-xs font-bold text-muted">niveau</div><div className="text-3xl font-black">{lvl.level}</div></div>
+          <div className="text-center"><div className="text-xs font-bold text-muted">niveau</div><div className="t-title text-3xl font-black">{lvl.level}</div></div>
         </ProgressRing>
         <div className="flex-1">
-          <div className="text-2xl font-black">{levelTitle(lvl.level)}</div>
+          <div className="t-title text-2xl font-black">{levelTitle(lvl.level)}</div>
           <div className="text-sm text-muted">{lvl.into} / {lvl.need} XP vers le niveau {lvl.level + 1} · {total} XP au total</div>
           <ProgressBar value={lvl.ratio} className="mt-2" />
         </div>
@@ -120,7 +120,7 @@ export default function Rewards() {
             return (
               <Card key={b.id} className={clsx('text-center', !at && 'opacity-50 grayscale')}>
                 <div className={clsx('text-4xl', at && 'anim-pop')}>{at ? b.emoji : '🔒'}</div>
-                <div className="mt-1 font-black">{b.title}</div>
+                <div className="t-name mt-1 font-black">{b.title}</div>
                 <div className="text-xs text-muted">{b.desc}</div>
                 {at && <div className="mt-1 text-[11px] font-bold text-good">obtenu le {fmt(at, 'd MMM yyyy')}</div>}
               </Card>
@@ -132,7 +132,7 @@ export default function Rewards() {
       {tab === 'shop' && (
         <>
           <div className="flex items-center justify-between">
-            <div className="font-black">Tu as <span className="text-warn">{purse} ⭐</span></div>
+            <div className="t-name font-black">Tu as <span className="text-warn">{purse} ⭐</span></div>
             <button className="btn-primary" onClick={() => setEdit({})}><Plus size={16} /> Récompense</button>
           </div>
           {d.rewards.length ? (
@@ -142,7 +142,7 @@ export default function Rewards() {
                   <div className="flex items-start gap-3">
                     <div className="text-4xl">{r.emoji ?? '🎁'}</div>
                     <div className="flex-1">
-                      <div className="font-black">{r.title}</div>
+                      <div className="t-name font-black">{r.title}</div>
                       <div className="text-sm font-bold text-warn">{r.cost} ⭐</div>
                       {r.redemptions.length > 0 && <div className="text-xs text-muted">Offerte {r.redemptions.length}× · dernière fois le {fmt(r.redemptions[r.redemptions.length - 1], 'd MMM')}</div>}
                     </div>
@@ -166,7 +166,7 @@ export default function Rewards() {
                 <div key={x.id} className="flex items-center gap-2 border-b border-line py-1.5 text-sm last:border-0">
                   <span className="w-24 shrink-0 text-xs font-bold text-muted">{fmt(x.at, 'd MMM HH:mm')}</span>
                   <span className="flex-1 truncate">{x.reason}</span>
-                  <span className={clsx('font-black', x.amount >= 0 ? 'text-warn' : 'text-muted')}>{x.amount >= 0 ? '+' : ''}{x.amount}</span>
+                  <span className={clsx('t-name font-black', x.amount >= 0 ? 'text-warn' : 'text-muted')}>{x.amount >= 0 ? '+' : ''}{x.amount}</span>
                 </div>
               ))}
               {!d.xp.length && <p className="text-sm text-muted">Aucun XP pour l’instant : termine une tâche ou lance le chronomètre.</p>}

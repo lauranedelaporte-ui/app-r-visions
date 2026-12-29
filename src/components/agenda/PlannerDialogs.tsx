@@ -48,7 +48,7 @@ export function AutoPlanDialog({ onClose }: { onClose: () => void }) {
         </Field>
         {res.unplaceable.length > 0 && (
           <div className="space-y-1 rounded-2xl border-2 border-warn/40 bg-warn/10 p-3 text-sm">
-            <div className="font-black text-warn">⚠️ Conflits détectés</div>
+            <div className="t-name font-black text-warn">⚠️ Conflits détectés</div>
             {res.unplaceable.map((u) => <div key={u.taskId}>« {u.title} » — il manque {minutesLabel(u.missingMin)} : {u.reason}</div>)}
             <div className="text-xs text-muted">Pistes : allonger l’horizon, augmenter le taux de remplissage, réduire l’estimation, ou utiliser une version minimale.</div>
           </div>
@@ -71,7 +71,7 @@ export function AutoPlanDialog({ onClose }: { onClose: () => void }) {
             return (
               <div key={day}>
                 <div className="mb-1 flex items-center justify-between text-sm">
-                  <span className="font-black capitalize">{fmt(day, 'EEEE d MMMM')}</span>
+                  <span className="t-name font-black capitalize">{fmt(day, 'EEEE d MMMM')}</span>
                   {load && <span className="text-xs text-muted">{minutesLabel(load.plannedMin)} / {minutesLabel(load.capacityMin)} max</span>}
                 </div>
                 {list.map((p) => (
@@ -117,7 +117,7 @@ export function DisruptedDialog({ weekStart, onClose }: { weekStart: Date; onClo
           if (!items.length) return null;
           return (
             <div key={g.key}>
-              <div className="mb-1 font-black" style={{ color: g.color }}>{g.title} ({items.length})</div>
+              <div className="t-name mb-1 font-black" style={{ color: g.color }}>{g.title} ({items.length})</div>
               {items.map((i) => (
                 <div key={i.task.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 text-sm">
                   <span className="font-semibold">{i.task.title}</span>
@@ -131,7 +131,7 @@ export function DisruptedDialog({ weekStart, onClose }: { weekStart: Date; onClo
         {!plan.items.length && <p className="text-sm text-muted">Aucune tâche planifiée cette semaine : rien à alléger. Prends soin de toi. 💜</p>}
         {plan.essentialHabits.length > 0 && (
           <div>
-            <div className="mb-1 font-black text-good">🌱 Habitudes essentielles préservées</div>
+            <div className="t-name mb-1 font-black text-good">🌱 Habitudes essentielles préservées</div>
             <div className="flex flex-wrap gap-2">
               {plan.essentialHabits.map((h) => <Chip key={h.id} color="#22c55e">{h.emoji ?? LEVEL_EMOJI.day} {h.title}{h.minimalVersion ? ` (min. ${h.minimalVersion})` : ''}</Chip>)}
             </div>

@@ -45,7 +45,7 @@ function PriorityPicker({ day, max = 3 }: { day: Date; max?: number }) {
     <div className="space-y-2">
       <div className="text-sm font-bold text-muted">{chosen.length} choisie(s) — vise {max}, pas plus. Le reste peut attendre.</div>
       {chosen.map(row)}
-      {others.length > 0 && <div className="pt-2 text-xs font-black uppercase tracking-wide text-muted">Suggestions (importance × urgence × échéance)</div>}
+      {others.length > 0 && <div className="t-cap pt-2 text-xs font-black uppercase tracking-wide text-muted">Suggestions (importance × urgence × échéance)</div>}
       {others.map(row)}
       <div className="flex gap-2 pt-2">
         <input className="input" placeholder="Autre chose ? (Entrée)" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={async (e) => { if (e.key === 'Enter' && quick.trim()) { await createTask({ title: quick.trim(), plannedDate: k }); setQuick(''); } }} />
@@ -91,8 +91,8 @@ export default function Ritual() {
       title: 'Souviens-toi pourquoi', emoji: '💜',
       body: (
         <div className="space-y-4 text-center">
-          <p className="text-2xl font-black leading-snug">« {affirmation} »</p>
-          {firstWhy && <div className="rounded-3xl bg-soft p-4 text-left text-sm"><div className="font-black">🎯 {firstWhy.title}</div><p className="mt-1">{firstWhy.why?.feel || firstWhy.why?.why || Object.values(firstWhy.why ?? {}).find(Boolean)}</p></div>}
+          <p className="t-title text-2xl font-black leading-snug">« {affirmation} »</p>
+          {firstWhy && <div className="rounded-3xl bg-soft p-4 text-left text-sm"><div className="t-name font-black">🎯 {firstWhy.title}</div><p className="mt-1">{firstWhy.why?.feel || firstWhy.why?.why || Object.values(firstWhy.why ?? {}).find(Boolean)}</p></div>}
           <Link to="/vision" className="text-sm font-bold text-accent">Ouvrir mon tableau de vision →</Link>
         </div>
       ),
@@ -109,7 +109,7 @@ export default function Ritual() {
           <button className="btn-soft btn-sm" onClick={() => { const e = new Date(); setSessionDraft({ start: new Date(e.getTime() - 3600000).toISOString(), end: e.toISOString() }); }}><Plus size={14} /> Ajouter une activité oubliée</button>
           {plannedToday.filter((t) => t.status !== 'done').length > 0 && (
             <div className="pt-2">
-              <div className="mb-1 text-xs font-black uppercase tracking-wide text-muted">Prévu aujourd’hui — coche ce qui est fait</div>
+              <div className="t-cap mb-1 text-xs font-black uppercase tracking-wide text-muted">Prévu aujourd’hui — coche ce qui est fait</div>
               {plannedToday.filter((t) => t.status !== 'done').map((t) => <label key={t.id} className="flex items-center gap-3 py-1"><TaskCheck task={t} /><span className="text-sm font-semibold">{t.title}</span></label>)}
               <p className="text-xs text-muted">Le reste n’est pas un échec : tu pourras le reporter à l’étape « demain ».</p>
             </div>
@@ -168,7 +168,7 @@ export default function Ritual() {
       {finished ? (
         <Card className="anim-pop space-y-4 text-center">
           <div className="text-6xl">{kind === 'morning' ? '☀️' : '🌙'}</div>
-          <h1 className="text-2xl font-black">{kind === 'morning' ? 'Ta journée est prête.' : 'Belle soirée à toi.'}</h1>
+          <h1 className="t-title text-2xl font-black">{kind === 'morning' ? 'Ta journée est prête.' : 'Belle soirée à toi.'}</h1>
           <p className="text-muted">{kind === 'morning' ? 'Commence par la plus petite étape de ta première priorité.' : 'Ce que tu as fait aujourd’hui compte. Demain est déjà préparé.'}</p>
           <div className="flex justify-center gap-2">
             <Link to="/" className="btn-primary">Accueil</Link>
@@ -179,8 +179,8 @@ export default function Ritual() {
         <Card key={kind + step} className="anim-slide-up space-y-4">
           <div className="text-center">
             <div className="text-5xl">{cur.emoji}</div>
-            <div className="mt-1 text-xs font-black uppercase tracking-wide text-muted">Étape {step + 1} / {steps.length} · environ {kind === 'morning' ? 3 : 4} min au total</div>
-            <h1 className="mt-1 text-2xl font-black">{cur.title}</h1>
+            <div className="t-cap mt-1 text-xs font-black uppercase tracking-wide text-muted">Étape {step + 1} / {steps.length} · environ {kind === 'morning' ? 3 : 4} min au total</div>
+            <h1 className="t-title mt-1 text-2xl font-black">{cur.title}</h1>
           </div>
           {cur.body}
           {!(cur as { auto?: boolean }).auto && (

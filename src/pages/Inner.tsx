@@ -75,12 +75,12 @@ function JournalTab() {
     <div className="space-y-5">
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="bg-gradient-to-br from-accent/10 to-transparent">
-          <div className="text-xs font-black uppercase tracking-wide text-accent">Question du jour</div>
-          <div className="mt-1 text-lg font-black">{question}</div>
+          <div className="t-cap text-xs font-black uppercase tracking-wide text-accent">Question du jour</div>
+          <div className="t-title mt-1 text-lg font-black">{question}</div>
           <button className="btn-primary btn-sm mt-3" onClick={() => setEdit({ kind: 'reflection', prompt: question, date: dayKey(), content: '' })}><Pencil size={14} /> Y répondre</button>
         </Card>
         <Card>
-          <div className="text-xs font-black uppercase tracking-wide text-muted">Gratitude express</div>
+          <div className="t-cap text-xs font-black uppercase tracking-wide text-muted">Gratitude express</div>
           <div className="mt-2 flex gap-2">
             <input className="input" value={grat} onChange={(e) => setGrat(e.target.value)} placeholder="Je suis reconnaissante pour…" onKeyDown={async (e) => { if (e.key === 'Enter') { await quick('gratitude', grat); setGrat(''); } }} />
             <button className="btn-primary" onClick={async () => { await quick('gratitude', grat); setGrat(''); }}><Plus size={16} /></button>
@@ -104,7 +104,7 @@ function JournalTab() {
                 <span>{KIND_EMOJI[j.kind]} {JOURNAL_KIND_LABEL[j.kind]}</span>·<span className="capitalize">{fmt(j.date, 'EEEE d MMMM yyyy')}</span>
                 {j.mood && <span>{MOODS[j.mood - 1]}</span>}
               </div>
-              {j.title && <div className="mt-1 font-black">{j.title}</div>}
+              {j.title && <div className="t-name mt-1 font-black">{j.title}</div>}
               {j.prompt && <div className="mt-1 text-sm font-bold text-accent">{j.prompt}</div>}
               <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm">{j.content}</p>
             </Card>
@@ -207,8 +207,8 @@ function BreatheTab() {
         <div className="absolute inset-0 rounded-full bg-accent/10" />
         <div className="absolute inset-0 rounded-full bg-gradient-to-br from-accent to-pink-400 opacity-80 shadow-2xl" style={{ transform: `scale(${startAt ? scale : 0.6})`, transition: 'transform 0.2s linear' }} />
         <div className="relative text-white">
-          <div className="text-2xl font-black drop-shadow">{startAt ? label : 'Prête ?'}</div>
-          {startAt && <div className="text-4xl font-black tabular-nums drop-shadow">{Math.ceil(dur - t)}</div>}
+          <div className="t-title text-2xl font-black drop-shadow">{startAt ? label : 'Prête ?'}</div>
+          {startAt && <div className="t-name text-4xl font-black tabular-nums drop-shadow">{Math.ceil(dur - t)}</div>}
         </div>
       </div>
       {startAt ? (
@@ -253,9 +253,9 @@ function MeditateTab() {
   return (
     <Card className="mx-auto max-w-lg text-center">
       <div className="text-5xl">🧘</div>
-      <h2 className="mt-2 text-xl font-black">Méditation guidée par le silence</h2>
+      <h2 className="t-title mt-2 text-xl font-black">Méditation guidée par le silence</h2>
       <p className="text-sm text-muted">Un minuteur doux, un son à la fin. La session est enregistrée dans ton temps réel (« Méditation »).</p>
-      <div className="my-6 text-6xl font-black tabular-nums">{startAt ? durationClock(Math.max(0, left)) : `${minutes}:00`}</div>
+      <div className="t-name my-6 text-6xl font-black tabular-nums">{startAt ? durationClock(Math.max(0, left)) : `${minutes}:00`}</div>
       {startAt ? (
         <button className="btn-soft" onClick={() => finish(false)}><Square size={16} /> Terminer maintenant</button>
       ) : (

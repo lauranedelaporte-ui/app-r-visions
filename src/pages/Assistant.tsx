@@ -151,7 +151,7 @@ export default function Assistant() {
             <div className="grid gap-3 md:grid-cols-2">
               {insights.map((i) => (
                 <div key={i.id} className={clsx('rounded-3xl border-2 p-4', SEV[i.severity].cls)}>
-                  <div className="font-black">{SEV[i.severity].emoji} {i.title}</div>
+                  <div className="t-name font-black">{SEV[i.severity].emoji} {i.title}</div>
                   <div className="mt-1 text-sm text-muted">{i.detail}</div>
                   {i.suggestion && <div className="mt-2 text-sm font-semibold">👉 {i.suggestion}</div>}
                   {i.to && <Link to={i.to} className="mt-2 inline-block text-sm font-bold text-accent">Y aller →</Link>}
@@ -184,7 +184,7 @@ export default function Assistant() {
                 </div>
               </div>
               <div className="rounded-3xl bg-accent/10 p-4">
-                <div className="font-black text-accent">🎯 À réviser en priorité la semaine prochaine</div>
+                <div className="t-name font-black text-accent">🎯 À réviser en priorité la semaine prochaine</div>
                 <ol className="mt-1 list-inside list-decimal text-sm">{report.recommendations.map((l) => <li key={l.id}><b>{l.title}</b>{l.path && <span className="text-muted"> · {l.path}</span>}{l.minutes ? <span className="text-muted"> ({minutesLabel(l.minutes)})</span> : <Chip className="ml-1">jamais</Chip>}</li>)}</ol>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn-primary btn-sm" disabled={!report.recommendations.length} onClick={planRecommendations}><CalendarPlus size={14} /> Proposer un planning</button>
@@ -211,7 +211,7 @@ export default function Assistant() {
           </div>
           {hostDb && (
             <div className="mt-4 rounded-2xl border-2 border-accent/30 p-3 text-sm">
-              <div className="font-black">🔗 Relier à mes conversations Claude</div>
+              <div className="t-name font-black">🔗 Relier à mes conversations Claude</div>
               <p className="mt-1 text-muted">
                 Enregistre ce rapport dans l’artefact pour que Claude puisse le lire quand tu lui demandes, dans n’importe quelle conversation (« lis mon rapport Life OS »). Il est privé : seul ton compte y a accès. Il n’est mis à jour que quand tu cliques.
               </p>

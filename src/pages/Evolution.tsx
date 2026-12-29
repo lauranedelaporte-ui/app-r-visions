@@ -47,7 +47,7 @@ function LetterCard({ l }: { l: Letter }) {
       <div className="flex items-start gap-3">
         <div className="text-3xl">{locked ? '🔒' : l.openedAt ? '📖' : '💌'}</div>
         <div className="min-w-0 flex-1">
-          <div className="font-black">{l.title}</div>
+          <div className="t-name font-black">{l.title}</div>
           <div className="text-xs font-semibold text-muted">Écrite le {fmt(l.writtenAt, 'd MMMM yyyy')} · {locked ? `s’ouvre le ${fmt(l.openAt, 'd MMMM yyyy')}` : l.openedAt ? `ouverte le ${fmt(l.openedAt, 'd MMMM yyyy')}` : 'prête à être ouverte !'}</div>
         </div>
         <button className="btn-ghost btn-sm px-2 text-muted" onClick={async () => { if (await ask('Supprimer cette lettre définitivement ?', { danger: true })) await deleteLetter(l.id); }}><Trash2 size={14} /></button>
@@ -122,7 +122,7 @@ export default function Evolution() {
                         <div key={e.id} className="relative">
                           <span className="absolute -left-[1.6rem] top-1 grid h-5 w-5 place-items-center rounded-full bg-card text-xs">{TYPE_EMOJI[e.type]}</span>
                           <div className="text-sm">
-                            {g ? <Link to={`/objectifs/${g.id}`} className="font-black hover:text-accent">{e.entityTitle}</Link> : <span className="font-black">{e.entityTitle}</span>} <span className="text-muted">— {e.summary}</span>
+                            {g ? <Link to={`/objectifs/${g.id}`} className="t-name font-black hover:text-accent">{e.entityTitle}</Link> : <span className="t-name font-black">{e.entityTitle}</span>} <span className="text-muted">— {e.summary}</span>
                           </div>
                           {e.reason && <div className="text-xs italic text-muted">« {e.reason} »</div>}
                           {e.entityType === 'vision' && typeof e.before === 'string' && (

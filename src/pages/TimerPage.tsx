@@ -46,7 +46,7 @@ export default function TimerPage() {
           {!running && <Segmented value={mode} onChange={setMode} options={[{ value: 'free', label: '⏱️ Libre' }, { value: 'pomodoro', label: '🍅 Focus (Pomodoro)' }]} />}
           <ProgressRing value={ringValue} size={240} stroke={16} color={pv && pv.phase !== 'work' ? 'var(--good)' : undefined}>
             <div>
-              <div className="text-xs font-black uppercase tracking-widest text-muted">
+              <div className="t-cap text-xs font-black uppercase tracking-widest text-muted">
                 {!running ? 'Prête ?' : pv ? (pv.phase === 'work' ? `Focus · ${t.completedPomodoros + 1}` : pv.phase === 'long' ? 'Grande pause' : 'Pause') : t.status === 'paused' ? 'En pause' : 'En cours'}
               </div>
               <div className="font-mono text-5xl font-black tabular-nums">{pv ? durationClock(Math.max(0, pv.remainingMs)) : durationClock(elapsed)}</div>
@@ -55,14 +55,14 @@ export default function TimerPage() {
           </ProgressRing>
           {running && (
             <div className="max-w-sm">
-              <div className="text-lg font-black">{timerTitle(t, life)}</div>
+              <div className="t-title text-lg font-black">{timerTitle(t, life)}</div>
               {path.length > 0 && <div className="text-xs font-semibold text-muted">{path.map((g) => g.title).join(' › ')}</div>}
             </div>
           )}
           <div className="flex items-center gap-3">
             {!running && (
               <button className="btn-primary px-8 py-4 text-lg" onClick={() => ui.start({ ...link, mode })}>
-                <Play size={22} className="fill-white" /> DÉMARRER
+                <Play size={22} className="fill-white" /> Démarrer
               </button>
             )}
             {running && t.status === 'running' && (
@@ -149,7 +149,7 @@ export default function TimerPage() {
                     <div className="truncate font-bold">{sessionLabel(s, graph)}</div>
                     <div className="truncate text-xs text-muted">{fmt(s.start, 'EEE d MMM · HH:mm')}–{fmt(s.end, 'HH:mm')}{chain.length ? ` · ${chain.map((g) => g.title).join(' › ')}` : ''}</div>
                   </div>
-                  <span className={clsx('shrink-0 font-black', s.source === 'manual' && 'text-muted')}>{minutesLabel(s.durationSec / 60)}{s.pomodoros ? ` · 🍅${s.pomodoros}` : ''}</span>
+                  <span className={clsx('t-name shrink-0 font-black', s.source === 'manual' && 'text-muted')}>{minutesLabel(s.durationSec / 60)}{s.pomodoros ? ` · 🍅${s.pomodoros}` : ''}</span>
                 </button>
               );
             })}

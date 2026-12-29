@@ -54,12 +54,12 @@ export default function Shortcut() {
     <div className="mx-auto max-w-lg space-y-4">
       <Card className="text-center">
         <div className="text-4xl">⚡</div>
-        <div className="mt-2 text-lg font-black">{msg || '…'}</div>
+        <div className="t-title mt-2 text-lg font-black">{msg || '…'}</div>
         <div className="mt-1 text-sm text-muted">État actuel : {timer.status === 'running' ? 'en cours' : timer.status === 'paused' ? 'en pause' : 'arrêté'}</div>
         <Link to="/chrono" className="btn-primary mt-4">Ouvrir le chronomètre</Link>
       </Card>
       <Card>
-        <div className="font-black">Liens pour Raccourcis iOS</div>
+        <div className="t-name font-black">Liens pour Raccourcis iOS</div>
         <p className="mt-1 text-sm text-muted">Dans l’app Raccourcis : action « Ouvrir les URL » avec l’un de ces liens (l’app doit être installée ou ouverte dans Safari).</p>
         <div className="mt-2 space-y-1 break-all font-mono text-[11px]">
           <div>{base}?action=toggle</div>

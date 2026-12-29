@@ -52,7 +52,7 @@ export function HBar({ label, value, max, color, right }: { label: string; value
     <div>
       <div className="flex justify-between gap-2 text-sm">
         <span className="truncate font-bold">{label}</span>
-        <span className="shrink-0 font-black text-muted">{right ?? minutesLabel(value)}</span>
+        <span className="t-name shrink-0 font-black text-muted">{right ?? minutesLabel(value)}</span>
       </div>
       <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full" style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%`, background: color ?? 'var(--accent)' }} />

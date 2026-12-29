@@ -72,7 +72,7 @@ function Tile({ v, onClick, mini }: { v: VisionItem; onClick?: () => void; mini?
       ) : (
         <div className={clsx('flex flex-col justify-center p-5', h)} style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${c.color} 30%, var(--card)), color-mix(in oklab, ${c.color} 8%, var(--card)))` }}>
           {v.type === 'quote' ? <Quote className="mb-1 opacity-40" size={20} /> : <Sparkles className="mb-1 opacity-40" size={20} />}
-          <div className={clsx('font-black leading-snug', mini ? 'text-sm' : v.size === 'l' ? 'text-2xl' : 'text-lg')}>{v.text}</div>
+          <div className={clsx('t-name font-black leading-snug', mini ? 'text-sm' : v.size === 'l' ? 'text-2xl' : 'text-lg')}>{v.text}</div>
           {v.caption && <div className="mt-2 text-sm font-semibold opacity-70">— {v.caption}</div>}
         </div>
       )}
@@ -93,10 +93,10 @@ function Slideshow({ items, statement, onClose }: { items: VisionItem[]; stateme
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-black text-white" onClick={() => setI((x) => (x + 1) % slides.length)}>
       <button className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] rounded-full bg-white/15 p-2" onClick={(e) => { e.stopPropagation(); onClose(); }}><X /></button>
-      {s?.type === 'statement' && <div className="anim-pop max-w-2xl whitespace-pre-wrap p-8 text-center text-2xl font-black leading-relaxed sm:text-3xl">{statement}</div>}
+      {s?.type === 'statement' && <div className="t-title anim-pop max-w-2xl whitespace-pre-wrap p-8 text-center text-2xl font-black leading-relaxed sm:text-3xl">{statement}</div>}
       {s?.type === 'item' && (
         <div key={s.id} className="anim-pop flex max-h-full w-full max-w-3xl flex-col items-center p-6">
-          {s.v.type === 'image' && s.v.fileId ? <StoredImage id={s.v.fileId} className="max-h-[75vh] rounded-3xl object-contain" /> : <div className="p-6 text-center text-3xl font-black leading-snug sm:text-4xl">{s.v.text}</div>}
+          {s.v.type === 'image' && s.v.fileId ? <StoredImage id={s.v.fileId} className="max-h-[75vh] rounded-3xl object-contain" /> : <div className="t-title p-6 text-center text-3xl font-black leading-snug sm:text-4xl">{s.v.text}</div>}
           {s.v.caption && <div className="mt-4 text-center text-lg font-bold opacity-80">{s.v.type === 'quote' ? '— ' : ''}{s.v.caption}</div>}
           <div className="mt-2 text-sm opacity-60">{catOf(s.v.category).emoji} {catOf(s.v.category).label}</div>
         </div>
@@ -146,7 +146,7 @@ export default function Vision() {
 
       <Card className="bg-gradient-to-br from-accent/10 via-transparent to-accent/5">
         <div className="flex items-center justify-between">
-          <div className="text-xs font-black uppercase tracking-wide text-accent">Ma vision de vie {year}</div>
+          <div className="t-cap text-xs font-black uppercase tracking-wide text-accent">Ma vision de vie {year}</div>
           {!editingText && <button className="btn-ghost btn-sm" onClick={() => setEditingText(true)}><Pencil size={14} /></button>}
         </div>
         {editingText ? (
@@ -154,7 +154,7 @@ export default function Vision() {
             <textarea autoFocus className="input min-h-40" value={text} onChange={(e) => setText(e.target.value)} placeholder="Décris une journée de ta vie idéale : où tu te réveilles, ce que tu fais, avec qui, ce que tu ressens…" />
             <div className="flex justify-end gap-2"><button className="btn-soft btn-sm" onClick={() => { setText(statement?.text ?? ''); setEditingText(false); }}>Annuler</button><button className="btn-primary btn-sm" onClick={async () => { await saveVisionStatement(year, text); setEditingText(false); }}>Enregistrer</button></div>
           </div>
-        ) : statement?.text ? <p className="mt-2 whitespace-pre-wrap text-lg font-semibold leading-relaxed">{statement.text}</p> : <button className="mt-2 text-left text-muted" onClick={() => setEditingText(true)}>Écris ta vision de vie pour {year}… (les anciennes versions sont gardées dans l’historique)</button>}
+        ) : statement?.text ? <p className="t-name mt-2 whitespace-pre-wrap text-lg font-semibold leading-relaxed">{statement.text}</p> : <button className="mt-2 text-left text-muted" onClick={() => setEditingText(true)}>Écris ta vision de vie pour {year}… (les anciennes versions sont gardées dans l’historique)</button>}
       </Card>
 
       <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">

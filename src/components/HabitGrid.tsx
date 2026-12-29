@@ -18,7 +18,7 @@ export default function HabitGrid({ habits }: { habits: Habit[] }) {
   if (!habits.length) return null;
   return (
     <section className="card card-pad mb-4" aria-label="Grille du mois">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="card-head mb-3 flex items-center justify-between gap-2">
         <h2 className="h-section">Ma grille du mois</h2>
         <div className="flex items-center text-sm text-muted">
           <button type="button" className="grid h-9 w-9 place-items-center rounded-full hover:bg-soft" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mois précédent"><ChevronLeft size={16} /></button>

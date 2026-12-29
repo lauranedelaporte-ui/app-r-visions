@@ -49,7 +49,7 @@ function Column({ status, label, color, tasks }: { status: TaskStatus; label: st
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <div ref={setNodeRef} className={clsx('min-h-48 space-y-2 rounded-3xl bg-soft p-3 transition', isOver && 'ring-4 ring-accent/30')}>
-      <div className="flex items-center gap-2 font-black"><span className="h-3 w-3 rounded-full" style={{ background: color }} />{label} <span className="text-muted">({tasks.length})</span></div>
+      <div className="t-name flex items-center gap-2 font-black"><span className="h-3 w-3 rounded-full" style={{ background: color }} />{label} <span className="text-muted">({tasks.length})</span></div>
       {tasks.map((t) => <KanbanCard key={t.id} task={t} />)}
     </div>
   );
@@ -103,10 +103,10 @@ export default function ProjectDetail() {
     <div className="space-y-5">
       <button className="btn-ghost btn-sm" onClick={() => nav(-1)}><ArrowLeft size={16} /> Projets</button>
       <div className="card card-pad flex flex-wrap items-center gap-5" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${project.color ?? '#7c5cff'} 14%, var(--card)), var(--card) 60%)` }}>
-        <ProgressRing value={pr.ratio} size={100} stroke={11} color={project.color}><span className="text-xl font-black">{pct(pr.ratio)}</span></ProgressRing>
+        <ProgressRing value={pr.ratio} size={100} stroke={11} color={project.color}><span className="t-title text-xl font-black">{pct(pr.ratio)}</span></ProgressRing>
         <div className="min-w-0 flex-1 space-y-1">
           <Chip color={PROJECT_STATUS[project.status].color}>{PROJECT_STATUS[project.status].label}</Chip>
-          <h1 className="text-2xl font-black">{project.emoji ?? '📁'} {project.title}</h1>
+          <h1 className="t-title text-2xl font-black">{project.emoji ?? '📁'} {project.title}</h1>
           {project.description && <p className="text-muted">{project.description}</p>}
           {/tik ?tok/i.test(project.title) && <Link to="/tiktok" className="btn-soft btn-sm mt-2">Mes comptes et relevés d’abonnés</Link>}
           {project.finalGoal && <p className="text-sm"><b>Objectif final :</b> {project.finalGoal}</p>}

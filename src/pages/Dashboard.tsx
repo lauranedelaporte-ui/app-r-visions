@@ -39,8 +39,8 @@ function Motivation() {
   const m = pick(pool, rnd);
   return (
     <Link to={m.to ?? '/vision'} className="card card-pad block">
-      <div className="text-[12.5px] text-muted">Boussole du jour</div>
-      <div className="mt-2 text-lg leading-snug tracking-tight">{m.text}</div>
+      <div className="t-soft text-[12.5px] text-muted">Boussole du jour</div>
+      <div className="t-title mt-2 text-lg leading-snug tracking-tight">{m.text}</div>
       {m.source && <div className="mt-1 text-sm text-muted">{m.source}</div>}
     </Link>
   );
@@ -87,8 +87,8 @@ function HabitDots() {
   };
   return (
     <div className="card card-pad">
-      <div className="flex justify-between text-[12.5px] text-muted">
-        <Link to="/habitudes">Mes habitudes</Link>
+      <div className="card-head t-soft flex items-baseline justify-between text-[12.5px] text-muted">
+        <Link to="/habitudes" className="head-title">Mes habitudes</Link>
         <span>{nDone} sur {list.length}</span>
       </div>
       <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
@@ -108,7 +108,7 @@ function HabitDots() {
         })}
       </div>
       {state.length > SHORT && (
-        <button type="button" className="mt-4 w-full rounded-full bg-veil/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-veil/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
+        <button type="button" className="t-soft mt-4 w-full rounded-full bg-veil/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-veil/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
           {all ? 'Réduire' : `Voir les ${state.length} habitudes`}
         </button>
       )}
@@ -202,9 +202,9 @@ export default function Dashboard() {
       <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
         {/* Gauche : titre, habitudes, priorités */}
         <div className="space-y-4 xl:col-span-2 min-[1500px]:col-span-1">
-          <h1 className="display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
+          <div className="hero"><h1 className="display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
             Planner
-          </h1>
+          </h1></div>
           <div className="flex flex-wrap gap-2">
             {!ritualDone && (
               <Link to="/rituel" className="btn-soft">
@@ -219,9 +219,9 @@ export default function Dashboard() {
             <HabitDots />
 
             <div className="card-dark px-6 py-5 max-md:order-first">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-2xl tracking-tight">Priorités</span>
-                <span className="text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
+              <div className="card-head flex items-baseline justify-between gap-3">
+                <span className="t-title text-2xl tracking-tight">Priorités</span>
+                <span className="t-soft text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
               </div>
               {priorities.length ? (
                 <div className="mt-3 space-y-1">
@@ -236,19 +236,19 @@ export default function Dashboard() {
               ) : (
                 <p className="mt-3 text-sm opacity-70">Rien d’urgent aujourd’hui. Profite d’une journée plus légère.</p>
               )}
-              <button type="button" className="mt-3 flex items-center gap-1.5 text-[12.5px] opacity-60 hover:opacity-100" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={14} /> Ajouter une priorité</button>
+              <button type="button" className="t-soft mt-3 flex items-center gap-1.5 text-[12.5px] opacity-60 hover:opacity-100" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={14} /> Ajouter une priorité</button>
             </div>
           </div>
         </div>
 
         {/* Centre : ma journée en cartes empilées */}
         <div className="space-y-4 xl:pt-3">
-          <div className="flex items-baseline justify-between gap-3 pb-2">
-            <Link to="/agenda" className="text-[26px] tracking-tight">Ma journée</Link>
-            <span className="text-[12.5px] text-muted">{day.rows.length ? `${day.nDone} fait${day.nDone > 1 ? 's' : ''} · ${day.rows.length - day.nDone} à venir` : ''}</span>
+          <div className="stack-head flex items-baseline justify-between gap-3 pb-2">
+            <Link to="/agenda" className="t-title text-[26px] tracking-tight">Ma journée</Link>
+            <span className="t-soft text-[12.5px] text-muted">{day.rows.length ? `${day.nDone} fait${day.nDone > 1 ? 's' : ''} · ${day.rows.length - day.nDone} à venir` : ''}</span>
           </div>
           {day.rows.length ? (
-            <div className="overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+            <div className="stack overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
               {day.rows.map((r, i) => (
                 <DayCard key={r.b.id} block={r.b} index={i} first={i === 0} done={r.done} label={r.label} now={r.b.id === day.focus ? day.kind : null} />
               ))}
@@ -260,9 +260,9 @@ export default function Dashboard() {
           )}
 
           <Card>
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="card-head flex items-baseline justify-between gap-3">
               <span className="h-section">À faire aujourd’hui</span>
-              <span className="text-[12.5px] text-muted">{open.length} à faire · {doneToday.length} terminée{doneToday.length > 1 ? 's' : ''}</span>
+              <span className="t-soft text-[12.5px] text-muted">{open.length} à faire · {doneToday.length} terminée{doneToday.length > 1 ? 's' : ''}</span>
             </div>
             <div className="mt-3 flex gap-2">
               <input className="input" placeholder="Ajouter une tâche pour aujourd’hui…" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addQuick()} />
@@ -277,9 +277,9 @@ export default function Dashboard() {
 
           {todaySessions.length > 0 && (
             <Card>
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="card-head flex items-baseline justify-between gap-3">
                 <span className="h-section">Temps réel</span>
-                <span className="text-[12.5px] text-muted">{minutesLabel(todayMin)} aujourd’hui</span>
+                <span className="t-soft text-[12.5px] text-muted">{minutesLabel(todayMin)} aujourd’hui</span>
               </div>
               <div className="mt-3 space-y-1">
                 {todaySessions.sort((a, b) => a.start.localeCompare(b.start)).map((s) => (
@@ -296,12 +296,12 @@ export default function Dashboard() {
 
         {/* Droite : objectifs en bandes de verre, boussole, progression */}
         <div className="space-y-4 xl:pt-3">
-          <div className="flex items-baseline justify-between gap-3 pb-2">
-            <span className="text-[26px] tracking-tight">Mes objectifs</span>
-            <Link to="/objectifs" className="text-[12.5px] text-muted">Tout voir</Link>
+          <div className="stack-head flex items-baseline justify-between gap-3 pb-2">
+            <span className="t-title text-[26px] tracking-tight">Mes objectifs</span>
+            <Link to="/objectifs" className="t-soft text-[12.5px] text-muted">Tout voir</Link>
           </div>
           {bigGoals.length ? (
-            <div className="overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
+            <div className="stack overflow-hidden rounded-[26px]" style={{ boxShadow: '0 30px 60px -34px var(--glass-shadow)' }}>
               {bigGoals.map((g) => {
                 const p = progress.get(g.id);
                 const v = p ? (p.periodic ? p.ratio : p.capped) : 0;
@@ -326,7 +326,7 @@ export default function Dashboard() {
 
           {weekGoals.length > 0 && (
             <Card>
-              <span className="h-section">Cette semaine et ce mois</span>
+              <div className="card-head"><span className="h-section">Cette semaine et ce mois</span></div>
               <div className="mt-3 space-y-3">
                 {weekGoals.map((g) => {
                   const p = progress.get(g.id)!;
@@ -345,9 +345,9 @@ export default function Dashboard() {
           )}
 
           <Card>
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="card-head flex items-baseline justify-between gap-3">
               <span className="h-section">Niveau {lvl.level}</span>
-              <span className="text-[12.5px] text-muted">{levelTitle(lvl.level)} · {lvl.into} / {lvl.need} XP</span>
+              <span className="t-soft text-[12.5px] text-muted">{levelTitle(lvl.level)} · {lvl.into} / {lvl.need} XP</span>
             </div>
             <div className="mt-3"><ProgressBar value={lvl.ratio} height={6} /></div>
             <div className="mt-4 space-y-2.5">
@@ -364,7 +364,7 @@ export default function Dashboard() {
                     <span className={clsx('grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full', m.progress >= 1 ? 'bg-good text-white' : 'border-[1.5px] border-ink/30')}>{m.progress >= 1 && <Check size={13} strokeWidth={3} />}</span>
                   )}
                   <Link to={m.to ?? '/'} className={clsx('min-w-0 flex-1 truncate', m.progress >= 1 && 'text-muted line-through')}>{m.title}</Link>
-                  <span className="shrink-0 text-[12.5px] tabular-nums text-muted">+{m.xp} XP</span>
+                  <span className="t-soft shrink-0 text-[12.5px] tabular-nums text-muted">+{m.xp} XP</span>
                 </div>
               ))}
             </div>
@@ -372,8 +372,8 @@ export default function Dashboard() {
               <button type="button" className={clsx('btn-sm', restToday ? 'btn-good' : 'btn-soft')} onClick={() => toggleRest(today)}>
                 <BedDouble size={14} /> {restToday ? 'Jour de repos assumé' : 'Déclarer un jour de repos'}
               </button>
-              {st.graceDays.length > 0 && <span className="text-[12.5px] text-muted" title="Un jour manqué protégé par un joker">Joker utilisé</span>}
-              <Link to="/progression" className="ml-auto text-[12.5px] text-muted">Tout voir</Link>
+              {st.graceDays.length > 0 && <span className="t-soft text-[12.5px] text-muted" title="Un jour manqué protégé par un joker">Joker utilisé</span>}
+              <Link to="/progression" className="t-soft ml-auto text-[12.5px] text-muted">Tout voir</Link>
             </div>
           </Card>
         </div>

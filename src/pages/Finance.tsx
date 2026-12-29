@@ -86,13 +86,13 @@ export default function Finance() {
         <>
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link to={`/objectifs/${goal.id}`} className="text-xl font-black hover:text-accent">{goal.emoji ?? '💰'} {goal.title}</Link>
+              <Link to={`/objectifs/${goal.id}`} className="t-title text-xl font-black hover:text-accent">{goal.emoji ?? '💰'} {goal.title}</Link>
               {goal.targetDate && <span className="text-sm font-bold text-muted">échéance {fmt(goal.targetDate, 'MMMM yyyy')}</span>}
             </div>
             {target > 0 && (
               <div className="mt-3 flex items-center gap-3">
                 <ProgressBar value={current / target} color={goal.color ?? '#eab308'} height={16} />
-                <span className="shrink-0 font-black">{pct(Math.min(1, current / target))}</span>
+                <span className="t-name shrink-0 font-black">{pct(Math.min(1, current / target))}</span>
               </div>
             )}
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -206,7 +206,7 @@ export default function Finance() {
                   const need = target && monthsLeft ? requiredMonthly({ current, target, months: monthsLeft, annualRate: s.rate - (+fees || 0) }) : null;
                   return (
                     <div key={s.id} className="rounded-2xl border-2 border-line p-3 text-sm">
-                      <div className="font-black" style={{ color: s.color }}>{s.label} · {s.rate} %/an</div>
+                      <div className="t-name font-black" style={{ color: s.color }}>{s.label} · {s.rate} %/an</div>
                       <div>Dans {years} ans : <b>{euros(Number(end[s.label]))}</b> <span className="text-muted">dont {euros(Number(end['versé']))} versés</span></div>
                       {target > 0 && <div>Cible atteinte : <b>{m === null ? 'pas avant 100 ans' : m === 0 ? 'déjà atteinte 🎉' : fmt(addMonths(new Date(), m), 'MMMM yyyy')}</b></div>}
                       {need !== null && <div>Pour l’échéance : <b>{euros(Math.ceil(need))}/mois</b></div>}

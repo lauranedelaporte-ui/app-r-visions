@@ -10,7 +10,7 @@ import './index.css';
 import { embedded } from '@/lib/host';
 import { setMemoryOnly } from '@/lib/cloud';
 
-document.documentElement.classList.add('dark'); // évite un éclair clair avant l'écran d'ouverture
+document.documentElement.classList.add('planner'); // évite un éclair d'un autre style avant l'écran d'ouverture
 
 async function boot() {
   if (memoryOnly) setMemoryOnly(true);

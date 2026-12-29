@@ -174,7 +174,7 @@ export default function Stats() {
                     const p = progress.get(g.id);
                     return (
                       <Link key={g.id} to={`/objectifs/${g.id}`} className="block">
-                        <div className="flex justify-between text-sm"><span className="truncate font-bold">{LEVEL_SHORT[g.level]} · {g.title}</span><span className="font-black">{p ? pct(p.periodic ? p.ratio : p.capped) : '—'}</span></div>
+                        <div className="flex justify-between text-sm"><span className="truncate font-bold">{LEVEL_SHORT[g.level]} · {g.title}</span><span className="t-name font-black">{p ? pct(p.periodic ? p.ratio : p.capped) : '—'}</span></div>
                         <ProgressBar value={p?.ratio ?? 0} color={g.color} height={8} />
                       </Link>
                     );

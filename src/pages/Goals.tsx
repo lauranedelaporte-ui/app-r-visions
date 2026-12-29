@@ -87,7 +87,7 @@ function Node({ goal, depth, filter, showTasks, open, toggle, query, dragging, s
         <span className="shrink-0 text-lg sm:text-xl">{goal.emoji ?? LEVEL_EMOJI[goal.level]}</span>
         <Link to={`/objectifs/${goal.id}`} className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2">
-            <span className="line-clamp-2 break-words font-extrabold leading-snug">{goal.title}</span>
+            <span className="t-name line-clamp-2 break-words font-extrabold leading-snug">{goal.title}</span>
             <Chip>{LEVEL_SHORT[goal.level]}</Chip>
             {goal.status !== 'active' && <Chip color={STATUS_COLOR[goal.status]}>{STATUS_LABEL[goal.status]}</Chip>}
             {goal.suggested && <Chip color="#7c5cff">✨ Proposition</Chip>}

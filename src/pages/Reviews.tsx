@@ -115,7 +115,7 @@ export default function Reviews() {
       <Segmented value={kind} onChange={(k) => { setParams({ k }); setAnchor(new Date()); }} options={[{ value: 'daily', label: 'Jour' }, { value: 'weekly', label: 'Semaine' }, { value: 'monthly', label: 'Mois' }, { value: 'annual', label: 'Année' }]} />
       <div className="flex items-center justify-between gap-2">
         <button className="btn-soft btn-sm" onClick={() => setAnchor(shift(kind, anchor, -1))}><ChevronLeft size={16} /></button>
-        <div className="text-center font-black capitalize">{title(kind, r)} {existing && <Chip color="#22c55e">fait</Chip>}</div>
+        <div className="t-name text-center font-black capitalize">{title(kind, r)} {existing && <Chip color="#22c55e">fait</Chip>}</div>
         <button className="btn-soft btn-sm" disabled={r.end >= now} onClick={() => setAnchor(shift(kind, anchor, 1))}><ChevronRight size={16} /></button>
       </div>
 

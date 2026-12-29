@@ -113,7 +113,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Réglages" emoji="⚙️" subtitle={embedded ? 'Tes données restent dans ton espace privé claude.ai. Rien n’est envoyé ailleurs sans ton action.' : 'Tout est stocké sur cet appareil. Rien n’est envoyé sans ton action.'} />
-      <nav className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 text-sm font-bold">
+      <nav className="t-soft scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 text-sm font-bold">
         {[['profil', 'Profil'], ['dispo', 'Disponibilités'], ['chrono', 'Chronomètre'], ['rappels', 'Rappels'], ['categories', 'Catégories'], ['google', 'Google Agenda'], ['ia', 'Assistant IA'], ['donnees', 'Données'], ['securite', 'Sécurité']].map(([id, l]) => (
           <a key={id} href={`#/reglages#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }} className="chip shrink-0">{l}</a>
         ))}
@@ -121,7 +121,7 @@ export default function SettingsPage() {
 
       <Block id="profil" title="👤 Profil & apparence">
         <Field label="Prénom"><input className="input" defaultValue={s.name} onBlur={(e) => set({ name: e.target.value })} /></Field>
-        <Field label="Thème"><Segmented value={s.theme === 'light' ? 'light' : 'dark'} onChange={(theme) => set({ theme })} options={[{ value: 'dark', label: 'Bordeaux' }, { value: 'light', label: 'Pastel' }]} /></Field>
+        <Field label="Thème"><Segmented value={s.theme} onChange={(theme) => set({ theme })} options={[{ value: 'system', label: 'Planner' }, { value: 'dark', label: 'Bordeaux' }, { value: 'light', label: 'Pastel' }]} /></Field>
         <Field label="Couleur principale"><ColorPicker value={s.accent} onChange={(accent) => set({ accent })} palette={PALETTE} /></Field>
         <Toggle checked={s.sound} onChange={(sound) => set({ sound })} label="Sons de réussite" />
         <Toggle checked={s.haptics} onChange={(haptics) => set({ haptics })} label="Vibrations (Android ; non disponibles dans Safari iOS)" />

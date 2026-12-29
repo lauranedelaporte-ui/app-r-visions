@@ -71,10 +71,10 @@ function CompareTable({ rows }: { rows: CompareRow[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu</div><div className="text-xl font-black">{minutesLabel(planned)}</div>{soFar < planned - 1 && <div className="text-xs text-muted">dont {minutesLabel(soFar)} déjà passées</div>}</div>
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Réel</div><div className="text-xl font-black">{minutesLabel(real)}</div></div>
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu tenu jusqu’ici</div><div className="text-xl font-black">{soFar ? pct(onPlan / soFar) : '—'}</div></div>
-        <div className="rounded-2xl bg-soft p-3"><div className="label">Imprévus</div><div className="text-xl font-black">{minutesLabel(unplanned)}</div></div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu</div><div className="t-title text-xl font-black">{minutesLabel(planned)}</div>{soFar < planned - 1 && <div className="text-xs text-muted">dont {minutesLabel(soFar)} déjà passées</div>}</div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Réel</div><div className="t-title text-xl font-black">{minutesLabel(real)}</div></div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Prévu tenu jusqu’ici</div><div className="t-title text-xl font-black">{soFar ? pct(onPlan / soFar) : '—'}</div></div>
+        <div className="rounded-2xl bg-soft p-3"><div className="label">Imprévus</div><div className="t-title text-xl font-black">{minutesLabel(unplanned)}</div></div>
       </div>
       <div className="space-y-2">
         {rows.map((r) => {
@@ -87,7 +87,7 @@ function CompareTable({ rows }: { rows: CompareRow[] }) {
                 <span className="h-3 w-3 rounded-full" style={{ background: cat?.color ?? '#94a3b8' }} />
                 <span className="min-w-0 flex-1 truncate font-bold">{r.label}</span>
                 <Chip color={st.color}>{st.label}</Chip>
-                {r.ratio !== null && <span className="text-lg font-black" style={{ color: st.color }}>{pct(r.ratio)}</span>}
+                {r.ratio !== null && <span className="t-title text-lg font-black" style={{ color: st.color }}>{pct(r.ratio)}</span>}
               </div>
               <div className="mt-2 grid grid-cols-[3.5rem_1fr_4rem] items-center gap-2 text-xs">
                 <span className="font-bold text-muted">Prévu</span>
@@ -424,7 +424,7 @@ export default function Agenda() {
             </Card>
             <Card className="h-fit space-y-3 min-[1400px]:sticky min-[1400px]:top-4">
               <div className="flex items-center justify-between">
-                <div className="font-black">À caser ({soonList.length + laterList.length})</div>
+                <div className="t-name font-black">À caser ({soonList.length + laterList.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
               <p className="text-xs text-muted">Toutes tes tâches sans créneau. Glisse-en une dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
@@ -447,7 +447,7 @@ export default function Agenda() {
       {view === 'compare' && (
         <Card>
           <div className="mb-3 flex flex-wrap items-baseline gap-2">
-            <span className="font-black">Comparaison idéal / réel</span>
+            <span className="t-name font-black">Comparaison idéal / réel</span>
             <span className="text-sm text-muted">semaine du {fmt(startOfWeek(cursor, WEEK_OPTS), 'd MMMM')}</span>
           </div>
           <CompareTable rows={rows} />
@@ -521,7 +521,7 @@ function HeatView() {
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-black">🔥 Mon activité réelle sur un an</div>
+        <div className="t-name font-black">🔥 Mon activité réelle sur un an</div>
         <select className="input w-auto py-1.5 text-sm" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Toutes les catégories</option>
           {d.categories.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}

@@ -90,8 +90,10 @@ function LifeOS({ onReady }: { onReady: () => void }) {
   const theme = data?.settings.theme;
   const accent = data?.settings.accent;
   useEffect(() => {
-    // Le bordeaux est le style de l'app ; le pastel clair ne s'affiche que s'il est choisi dans Réglages.
-    document.documentElement.classList.toggle('dark', theme !== 'light');
+    // « Day planner » (crème et bordeaux) est le style de l'app ; les deux anciens s'affichent s'ils sont choisis dans Réglages.
+    const c = document.documentElement.classList;
+    c.toggle('planner', theme !== 'light' && theme !== 'dark');
+    c.toggle('dark', theme === 'dark');
   }, [theme]);
   useEffect(() => {
     // l'ancien violet par défaut n'est pas un choix : on garde la teinte du thème
