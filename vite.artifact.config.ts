@@ -36,11 +36,14 @@ export default defineConfig({
           .replace(/\s*<link rel="(icon|apple-touch-icon)"[^>]*>/g, '')
           .replace(
             '</title>',
-            `</title>\n    <link rel="icon" type="image/png" href="${dataUri('public/icon-192.png')}" />\n    <link rel="apple-touch-icon" href="${dataUri('public/apple-touch-icon.png')}" />`,
+            `</title>\n    <link rel="icon" type="image/png" href="${dataUri('public/icon-dock.png')}" />\n    <link rel="apple-touch-icon" href="${dataUri('public/apple-touch-icon.png')}" />`,
           )
+          // petit widget « ma journée » pour la version installée sur ordinateur
+          .replace('<title>', '<script type="application/json" id="claude-artifacts-manifest">{"permissions":["menu-bar"]}</script>\n    <title>')
+          .replace('<div id="root"></div>', () => '<div id="root"></div>\n' + readFileSync(fileURLToPath(new URL('./src/artifact-widget.html', import.meta.url)), 'utf8'))
           .replace(
             '</title>',
-            '</title>\n    <meta name="claude:search" content="Application personnelle de pilotage de vie en français : vision, objectifs imbriqués, projets, agenda idéal et réel, chronomètre, habitudes, journal, bilans et finances. On y planifie ses semaines, chronomètre son temps et suit sa progression avec XP, niveaux et badges, et un assistant Claude analyse ses vraies données. Interface douce et colorée, pensée pour l’iPhone, façon tableau de bord personnel ou bullet journal numérique." />',
+            '</title>\n    <meta name="claude:search" content="Application personnelle de pilotage de vie en français : vision, objectifs imbriqués, projets, agenda idéal et réel, chronomètre, habitudes, journal, bilans et finances. On y planifie ses semaines, chronomètre son temps et suit sa progression avec XP, niveaux et badges, et un assistant Claude analyse ses vraies données. Interface douce et colorée, pensée pour l’iPhone, façon tableau de bord personnel ou bullet journal numérique. Installée sur ordinateur, elle s’ouvre en petit widget « ma journée » : agenda et tâches du jour à cocher." />',
           ),
     },
     {

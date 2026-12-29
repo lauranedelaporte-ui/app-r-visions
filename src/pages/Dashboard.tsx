@@ -9,7 +9,7 @@ import { useUI } from '@/components/UIProvider';
 import { tasksForDay } from '@/domain/today';
 import { activeDays, levelInfo, levelTitle, missions, streak, totalXp } from '@/domain/gamification';
 import { createTask, getKV, logHabit, setKV, toggleRest, unlogHabit } from '@/db/actions';
-import { dayKey, fmt, minutesLabel, pct, pick, seeded, sum } from '@/lib/util';
+import { dayKey, fmt, local, minutesLabel, pct, pick, seeded, sum } from '@/lib/util';
 import { AFFIRMATIONS } from '@/domain/constants';
 import { blocksOfDay, sessionsOfDay, sessionLabel, sessionsForBlock } from '@/domain/time';
 import { periodAmount, periodTarget } from '@/domain/habits';
@@ -77,6 +77,10 @@ function HabitDots() {
   if (!list.length) return null;
   const state = list.map((h) => ({ h, amount: periodAmount(h, d.habitLogs, now), target: periodTarget(h) }));
   const nDone = state.filter((x) => x.amount >= x.target).length;
+  // Beaucoup d'habitudes : deux lignes par défaut, le reste sur demande (choix retenu sur cet appareil).
+  const SHORT = 8;
+  const [all, setAll] = useState(() => local.get('lifeos-habits-all') === '1');
+  const shown = all ? state : state.slice(0, SHORT);
   const toggle = (h: Habit, done: boolean, amount: number, target: number) => {
     if (done) {
       const last = d.habitLogs.filter((l) => l.habitId === h.id).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -91,7 +95,7 @@ function HabitDots() {
         <span>{nDone} sur {list.length}</span>
       </div>
       <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
-        {state.map(({ h, amount, target }) => {
+        {shown.map(({ h, amount, target }) => {
           const done = amount >= target;
           return (
             <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
@@ -106,6 +110,11 @@ function HabitDots() {
           );
         })}
       </div>
+      {state.length > SHORT && (
+        <button type="button" className="mt-4 w-full rounded-full bg-white/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-white/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
+          {all ? 'Réduire' : `Voir les ${state.length} habitudes`}
+        </button>
+      )}
     </div>
   );
 }

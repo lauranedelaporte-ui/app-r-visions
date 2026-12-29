@@ -1,7 +1,11 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, MemoryRouter } from 'react-router-dom';
-import { memoryOnly } from '@/db/db';
+import Dexie from 'dexie';
+import { db, memoryOnly } from '@/db/db';
+import { completeTask, createTask, reopenTask } from '@/db/actions';
+import { tasksForDay } from '@/domain/today';
+import { session } from '@/lib/util';
 import './index.css';
 import { embedded } from '@/lib/host';
 import { setMemoryOnly } from '@/lib/cloud';
@@ -28,4 +32,14 @@ async function boot() {
   );
 }
 
+// Pont pour le petit widget « ma journée » (src/artifact-widget.html, version installée sur ordinateur).
+(window as unknown as { __lifeos: unknown }).__lifeos = {
+  db: () => db,
+  done: completeTask,
+  undo: reopenTask,
+  add: createTask,
+  today: tasksForDay,
+  unlocked: () => session.get('unlocked') === '1',
+  watch: (f: () => void) => Dexie.on('storagemutated', f),
+};
 void boot();
