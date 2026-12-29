@@ -4,6 +4,8 @@ import { Plus, Sunrise, Moon, Lightbulb, BedDouble, ChevronRight, Check } from '
 import { useLife, useTimer } from '@/db/hooks';
 import { Card, Checkbox, ProgressBar } from '@/ui/kit';
 import TaskRow from '@/components/TaskRow';
+import VisionBoard from '@/components/VisionBoard';
+import YearCard from '@/components/YearCard';
 import WhyNudge from '@/components/WhyNudge';
 import { useUI } from '@/components/UIProvider';
 import { tasksForDay } from '@/domain/today';
@@ -201,10 +203,11 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
+      <VisionBoard />
+      <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
         {/* Gauche : bonjour, habitudes, priorités */}
-        <div className="space-y-4 lg:col-span-2 xl:col-span-1">
-          <h1 className="display break-words text-[64px] leading-[.98] sm:text-[88px] xl:text-[clamp(64px,6.6vw,104px)]">
+        <div className="space-y-4 xl:col-span-2 min-[1500px]:col-span-1">
+          <h1 className="display break-words text-[64px] leading-[.98] sm:text-[88px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
             {greeting()}
             {d.settings.name ? <><br />{d.settings.name}</> : null}
           </h1>
@@ -215,10 +218,10 @@ export default function Dashboard() {
           )}
           {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
 
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-1">
+          <div className="grid gap-4 md:grid-cols-2 min-[1500px]:grid-cols-1">
             <HabitDots />
 
-            <div className="card-dark px-6 py-5 max-lg:order-first">
+            <div className="card-dark px-6 py-5 max-md:order-first">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-2xl tracking-tight">Priorités</span>
                 <span className="text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
@@ -378,6 +381,7 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+      <div className="mt-8"><YearCard /></div>
       <WhyNudge task={why} onClose={() => setWhy(null)} />
     </div>
   );

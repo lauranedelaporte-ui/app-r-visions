@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { SearchButton } from './SearchDialog';
+import { NAV_GROUPS } from './nav';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { Flame, Plus, Star } from 'lucide-react';
@@ -47,6 +48,32 @@ function TopStats() {
   );
 }
 
+/** Ordinateur : menu à gauche, rangé par familles (les mêmes que dans « Plus »). */
+function Sidebar() {
+  const ui = useUI();
+  return (
+    <aside className="glass fixed bottom-4 left-4 top-4 z-40 hidden w-60 flex-col rounded-[26px] py-4 lg:flex">
+      <Link to="/" className="display px-6 pb-3 text-[30px] leading-none">Life OS</Link>
+      <nav className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3" aria-label="Menu principal">
+        {NAV_GROUPS.map((g) => (
+          <div key={g.title}>
+            <div className="px-3 pb-1 text-[11px] text-muted">{g.title}</div>
+            {g.items.map((it) => (
+              <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] transition-colors', isActive ? 'bg-white/70 dark:bg-white/15' : 'hover:bg-white/30 dark:hover:bg-white/10')}>
+                <it.icon size={16} strokeWidth={1.6} className="shrink-0 opacity-70" />
+                <span className="truncate">{it.label}</span>
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="px-4 pt-3">
+        <button type="button" className="btn-primary w-full" onClick={() => ui.editTask({ plannedDate: dayKey() })}><Plus size={16} /> Ajouter une tâche</button>
+      </div>
+    </aside>
+  );
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
   const ui = useUI();
   const { pathname } = useLocation();
@@ -58,22 +85,23 @@ export default function Layout({ children }: { children: ReactNode }) {
   const here = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
   const inMore = !DOCK.some((it) => here(it.to));
   return (
-    <div className="min-h-full">
+    <div className="min-h-full lg:pl-64">
+      <Sidebar />
       <header className="safe-top relative z-30">
-        <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-5 lg:px-10">
-          <Link to="/" className="eyebrow whitespace-nowrap">Life OS · <span className="opacity-70">{fmt(new Date(), 'EEE d MMM')}</span></Link>
+        <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-5 lg:px-8">
+          <Link to="/" className="eyebrow whitespace-nowrap"><span className="lg:hidden">Life OS · </span><span className="opacity-70">{fmt(new Date(), 'EEE d MMM')}</span></Link>
           <div className="flex items-center gap-1">
             <SearchButton />
             <TopStats />
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1500px] px-4 pb-40 pt-2 lg:px-10"><MemoryWarning />{children}</main>
+      <main className="mx-auto max-w-[1500px] px-4 pb-40 pt-2 lg:px-8 lg:pb-16"><MemoryWarning />{children}</main>
 
       <TimerPill />
 
       {/* Barre flottante en verre : les pages du quotidien + « Plus » pour tout le reste + ajout rapide */}
-      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-6">
+      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-6 lg:hidden">
         <div className="glass pointer-events-auto flex max-w-full items-center gap-0.5 rounded-full p-1.5 text-[12.5px] sm:text-[13.5px]" style={{ background: 'var(--dock)' }}>
           {DOCK.map((it) => (
             <NavLink

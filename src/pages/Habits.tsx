@@ -6,6 +6,7 @@ import { Archive, Pencil, Plus, Trash2, Minus } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { Habit, Identity } from '@/db/types';
 import { Card, ColorPicker, Empty, Field, Modal, PageHeader, ProgressBar, Section, Segmented, Toggle, Chip } from '@/ui/kit';
+import HabitGrid from '@/components/HabitGrid';
 import { GoalSelect, MultiPick } from '@/components/pickers';
 import { deleteIdentity, logHabit, saveHabit, saveIdentity, unlogHabit } from '@/db/actions';
 import { FREQ_LABEL, habitStats, PERIOD_WORD } from '@/domain/habits';
@@ -187,6 +188,7 @@ export default function Habits() {
               </div>
             </Card>
           )}
+          <HabitGrid habits={habits} />
           {habits.length ? (
             <div className="grid gap-4 lg:grid-cols-2">{habits.map((h) => <HabitCard key={h.id} h={h} restDays={restDays} onEdit={() => setEditH(h)} />)}</div>
           ) : (

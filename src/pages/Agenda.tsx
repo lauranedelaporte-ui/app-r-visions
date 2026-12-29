@@ -1,18 +1,21 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { addDays, addMonths, addWeeks, startOfMonth, startOfWeek, endOfMonth, endOfWeek } from 'date-fns';
-import { DndContext, PointerSensor, TouchSensor, useDraggable, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
+import { addDays, addMonths, addWeeks, endOfDay, startOfMonth, startOfWeek, endOfMonth, endOfWeek } from 'date-fns';
+import { DndContext, useDraggable, type DragStartEvent, DragOverlay } from '@dnd-kit/core';
 import clsx from 'clsx';
 import { ChevronLeft, ChevronRight, Wand2, CloudRain, RefreshCw, GripVertical, Plus, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { PlanBlock, Task, TimeSession } from '@/db/types';
-import { Card, Chip, PageHeader, Segmented, ProgressBar } from '@/ui/kit';
-import { DayColumn, HourRuler, HourPx, START_H, type Lane } from '@/components/agenda/TimeGrid';
+import { Card, Chip, Segmented } from '@/ui/kit';
+import { DayColumn, HourRuler, HourPx, START_H, Tiny } from '@/components/agenda/TimeGrid';
+import { columnAt, getGhost, setGhost, useGhost, useHoldSensors, type Lane } from '@/components/agenda/drag';
+import { droppedStart, minuteAt, movedStart, swipeDir } from '@/domain/agendaMove';
+import { buzz } from '@/lib/feedback';
 import { BlockDialog, SessionDialog, type BlockDraft, type SessionDraft } from '@/components/agenda/dialogs';
 import { AutoPlanDialog, DisruptedDialog } from '@/components/agenda/PlannerDialogs';
 import { TopStrip } from '@/components/agenda/TopStrip';
 import { topTasks, toSchedule } from '@/domain/agendaTop';
-import { comparePlanReal, minutesByDay, minutesOf, type CompareRow } from '@/domain/time';
+import { blockCategory, comparePlanReal, minutesByDay, minutesOf, sessionCategory, sessionLabel, type CompareRow } from '@/domain/time';
 import { Heatmap } from '@/components/charts';
 import { addSession, createBlock, updateBlock, updateSession } from '@/db/actions';
 import { dayKey, fmt, minutesLabel, parseDay, sum, pct, local } from '@/lib/util';
@@ -22,22 +25,29 @@ import { toast } from '@/lib/events';
 import { findConflicts } from '@/domain/scheduler';
 import { WEEK_OPTS } from '@/domain/periods';
 
-type View = 'day' | 'week' | 'month' | 'compare' | 'heat';
+type View = 'day' | 'three' | 'week' | 'month' | 'compare' | 'heat';
 /** Hauteurs d'une heure proposées par le zoom (px). */
 const ZOOMS = [52, 76, 104, 140];
 const ZOOM_KEY = 'lifeos-agenda-zoom';
+const VIEW_KEY = 'lifeos-agenda-view';
 const MODE_KEY = 'lifeos-agenda-mode';
 type Mode = 'plan' | 'real' | 'both';
 
 function DraggableTask({ task }: { task: Task }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `task:${task.id}`, data: { kind: 'task', task } });
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners} className={clsx('flex cursor-grab touch-none items-start gap-2 rounded-xl border-2 border-line bg-card px-2 py-1.5 text-sm active:cursor-grabbing', isDragging && 'opacity-40')}>
+    <div ref={setNodeRef} {...attributes} {...listeners} className={clsx('hold flex cursor-grab items-start gap-2 rounded-xl border-2 border-line bg-card px-2 py-1.5 text-sm active:cursor-grabbing', isDragging && 'opacity-40')}>
       <GripVertical size={14} className="mt-0.5 shrink-0 text-muted" />
       <span className="min-w-0 flex-1 break-words font-semibold leading-snug">{task.title}</span>
       {task.estimateMin && <span className="shrink-0 whitespace-nowrap text-xs text-muted">{minutesLabel(task.estimateMin)}</span>}
     </div>
   );
+}
+
+/** Tâche tenue : elle s'efface dès que l'aperçu apparaît dans la grille, pour laisser lire l'heure. */
+function HeldTask({ title }: { title: string }) {
+  const g = useGhost();
+  return <div className={clsx('rounded-xl bg-accent px-3 py-2 text-sm text-white shadow-xl transition-opacity', g && 'opacity-0')}>{title}</div>;
 }
 
 const STATUS_STYLE: Record<CompareRow['status'], { label: string; color: string }> = {
@@ -104,7 +114,13 @@ export default function Agenda() {
   const { d, graph } = useLife();
   const [params, setParams] = useSearchParams();
   const jour = params.get('jour');
-  const [view, setView] = useState<View>(() => (jour || window.innerWidth < 640 ? 'day' : 'week'));
+  const [view, setViewRaw] = useState<View>(() => {
+    if (jour) return 'day';
+    const saved = local.get(VIEW_KEY);
+    return saved === 'day' || saved === 'three' || saved === 'week' || saved === 'month' ? saved : window.innerWidth < 640 ? 'day' : 'week';
+  });
+  const setView = (v: View) => { setViewRaw(v); local.set(VIEW_KEY, v); };
+  const grid = view === 'day' || view === 'three' || view === 'week';
   // Par défaut : une seule colonne « Prévu », plus lisible. Le choix est retenu.
   const [mode, setModeRaw] = useState<Mode>(() => {
     const saved = local.get(MODE_KEY);
@@ -133,28 +149,29 @@ export default function Agenda() {
     const j = params.get('jour');
     if (j && /^\d{4}-\d{2}-\d{2}$/.test(j)) {
       setCursor(parseDay(j));
-      setView('day');
+      setViewRaw('day');
     }
     if (params.get('mode') || params.get('plan') || j) setParams({}, { replace: true });
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));
+  const sensors = useHoldSensors();
 
   const days = useMemo(() => {
     if (view === 'day') return [dayKey(cursor)];
+    if (view === 'three') return [0, 1, 2].map((i) => dayKey(addDays(cursor, i)));
     const ws = startOfWeek(cursor, WEEK_OPTS);
     return Array.from({ length: 7 }, (_, i) => dayKey(addDays(ws, i)));
   }, [view, cursor]);
 
   const range = useMemo(() => {
     if (view === 'month' || view === 'heat') return { start: startOfMonth(cursor), end: endOfMonth(cursor) };
-    if (view === 'day') return { start: parseDay(days[0]), end: addDays(parseDay(days[0]), 1) };
-    return { start: startOfWeek(cursor, WEEK_OPTS), end: addDays(endOfWeek(cursor, WEEK_OPTS), 0) };
+    if (view === 'day' || view === 'three') return { start: parseDay(days[0]), end: endOfDay(parseDay(days[days.length - 1])) };
+    return { start: startOfWeek(cursor, WEEK_OPTS), end: endOfWeek(cursor, WEEK_OPTS) };
   }, [view, cursor, days]);
 
   const inRange = <T extends { start: string }>(x: T) => {
     const t = new Date(x.start);
-    return t >= range.start && t < addDays(range.end, view === 'day' ? 0 : 1);
+    return t >= range.start && t <= range.end;
   };
   const blocks = d.blocks.filter(inRange);
   const sessions = d.sessions.filter(inRange);
@@ -170,7 +187,7 @@ export default function Agenda() {
   const inTop = new Set([...top.week, ...[...top.byDay.values()].flat()].map((x) => x.task.id));
   const weekEnd = [weekBounds[1], dayKey(endOfWeek(new Date(), WEEK_OPTS))].sort()[1];
   const unscheduled = toSchedule(d.tasks, d.blocks, { weekEnd, soonLimit })
-    .filter((t) => !((view === 'day' || view === 'week') && inTop.has(t.id)));
+    .filter((t) => !(grid && inTop.has(t.id)));
   // tout le reste (plus tard, « un jour », étapes suivantes) : aussi à portée de main pour le caler
   const soonIds = new Set(unscheduled.map((t) => t.id));
   const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -180,9 +197,14 @@ export default function Agenda() {
     .filter((t) => !soonIds.has(t.id) && !inTop.has(t.id) && hit(t))
     .sort((a, b) => (a.dueDate ?? a.plannedDate ?? a.startDate ?? '9999').localeCompare(b.dueDate ?? b.plannedDate ?? b.startDate ?? '9999') || a.order - b.order);
 
-  const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
+  const shift = (n: number) => setCursor((c) => (view === 'day' ? addDays(c, n) : view === 'three' ? addDays(c, 3 * n) : view === 'week' || view === 'compare' ? addWeeks(c, n) : addMonths(c, n)));
   const phone = window.innerWidth < 640;
-  const title = view === 'day' ? fmt(cursor, phone ? 'EEE d MMM' : 'EEEE d MMMM') : view === 'month' || view === 'heat' ? fmt(cursor, 'MMMM yyyy') : `${phone ? 'Sem. du' : 'Semaine du'} ${fmt(parseDay(days[0]), 'd MMM')}`;
+  // comme Google Agenda : le mois en grand (« déc. – janv. 2027 » quand la semaine est à cheval)
+  const [first, last] = view === 'month' || view === 'heat' || view === 'compare' ? [cursor, cursor] : [parseDay(days[0]), parseDay(days[days.length - 1])];
+  const title = first.getMonth() === last.getMonth() ? fmt(first, 'MMMM yyyy') : `${fmt(first, 'MMM')} – ${fmt(last, 'MMM yyyy')}`;
+  const tiny = phone && view === 'week' && mode !== 'both';
+  const strip = phone && view === 'day';
+  const weekOfCursor = Array.from({ length: 7 }, (_, i) => dayKey(addDays(startOfWeek(cursor, WEEK_OPTS), i)));
 
   const onEmpty = (lane: Lane, day: string, minute: number) => {
     const start = new Date(parseDay(day).getTime() + minute * 60000).toISOString();
@@ -191,36 +213,100 @@ export default function Agenda() {
     else setSessionDraft({ start, end });
   };
 
-  const onDragEnd = async (e: DragEndEvent) => {
-    setDragTask(null);
-    const over = e.over?.id as string | undefined;
-    if (!over) return;
-    const [lane, day, minStr] = over.split('|');
-    const minute = Number(minStr);
-    const start = new Date(parseDay(day).getTime() + minute * 60000);
-    const data = e.active.data.current as { kind: 'task'; task: Task } | { kind: 'block'; block: PlanBlock } | { kind: 'session'; session: TimeSession };
-    if (data.kind === 'session') {
-      // décaler ce que j'ai fait réellement : même durée, nouvelle heure
-      if (lane !== 'real') return toast('Glisse-la dans la colonne « Réel ».', 'warn');
-      const dur = new Date(data.session.end).getTime() - new Date(data.session.start).getTime();
-      await updateSession(data.session.id, { start: start.toISOString(), end: new Date(start.getTime() + dur).toISOString() });
-      toast(`Déplacé à ${fmt(start, 'HH:mm')} ✓`, 'good');
-      return;
-    }
+  // ---- Déplacer : position du doigt (ou de la souris), et ce qu'on tient ----
+  type Held = { kind: 'task'; task: Task } | { kind: 'block'; block: PlanBlock } | { kind: 'session'; session: TimeSession };
+  const point = useRef({ x: 0, y: 0 });
+  const held = useRef<{ data: Held; grab: number; start: number; dur: number; title: string; color: string } | null>(null);
+  const stopTracking = useRef<(() => void) | null>(null);
+  useEffect(() => () => { stopTracking.current?.(); setGhost(null); }, []);
+
+  const onDragStart = (e: DragStartEvent) => {
+    const data = e.active.data.current as Held;
+    const ev = e.activatorEvent as MouseEvent & TouchEvent;
+    const p = ev.touches?.[0] ?? ev;
+    point.current = { x: p.clientX, y: p.clientY };
+    const track = (m: MouseEvent | TouchEvent) => {
+      const q = 'touches' in m ? m.touches[0] : m;
+      if (q) point.current = { x: q.clientX, y: q.clientY };
+    };
+    window.addEventListener('mousemove', track, true);
+    window.addEventListener('touchmove', track, { capture: true, passive: true });
+    stopTracking.current = () => { window.removeEventListener('mousemove', track, true); window.removeEventListener('touchmove', track, true); stopTracking.current = null; };
+    const col = columnAt(p.clientX, p.clientY);
+    const grab = col ? minuteAt(col.y, hourPx, START_H) : 0;
+    const colorOf = (id?: string) => d.categories.find((c) => c.id === id)?.color ?? '#9a78dc';
     if (data.kind === 'task') {
-      const dur = data.task.estimateMin ?? 60;
-      const end = new Date(start.getTime() + dur * 60000);
-      if (lane === 'plan') {
-        await createBlock({ start: start.toISOString(), end: end.toISOString(), title: data.task.title, taskId: data.task.id, goalId: data.task.goalId ?? undefined, categoryId: data.task.categoryId });
+      setDragTask(data.task);
+      held.current = { data, grab: 0, start: 0, dur: data.task.estimateMin ?? 60, title: data.task.title, color: colorOf(data.task.categoryId) };
+    } else {
+      const x = data.kind === 'block' ? data.block : data.session;
+      const s = new Date(x.start);
+      held.current = {
+        data, grab, start: s.getHours() * 60 + s.getMinutes(), dur: (new Date(x.end).getTime() - s.getTime()) / 60000,
+        title: data.kind === 'block' ? data.block.title : sessionLabel(data.session, graph),
+        color: data.kind === 'block' ? data.block.color ?? colorOf(blockCategory(data.block, graph)) : colorOf(sessionCategory(data.session, graph)),
+      };
+    }
+    buzz(15);
+    onDragMove();
+  };
+  const onDragMove = () => {
+    const h = held.current;
+    if (!h) return;
+    const col = columnAt(point.current.x, point.current.y);
+    if (!col) return setGhost(null);
+    const at = minuteAt(col.y, hourPx, START_H);
+    // un rendez-vous prévu reste dans « Prévu », ce qui est fait reste dans « Fait » : seuls le jour et l'heure changent
+    const lane: Lane = h.data.kind === 'task' ? col.lane : h.data.kind === 'block' ? 'plan' : 'real';
+    setGhost({ lane, day: col.day, start: h.data.kind === 'task' ? droppedStart(at) : movedStart(h.start, h.grab, at), dur: h.dur, title: h.title, color: h.color });
+  };
+  const endDrag = () => {
+    stopTracking.current?.();
+    setDragTask(null);
+    setGhost(null);
+    held.current = null;
+  };
+  const onDragEnd = async () => {
+    onDragMove();
+    const h = held.current;
+    const g = getGhost();
+    endDrag();
+    if (!h || !g) return;
+    const start = new Date(parseDay(g.day).getTime() + g.start * 60000);
+    const end = new Date(start.getTime() + h.dur * 60000);
+    const times = { start: start.toISOString(), end: end.toISOString() };
+    if (h.data.kind === 'task') {
+      const t = h.data.task;
+      if (g.lane === 'plan') {
+        await createBlock({ ...times, title: t.title, taskId: t.id, goalId: t.goalId ?? undefined, categoryId: t.categoryId });
         toast('Tâche planifiée ✓', 'good');
       } else {
-        await addSession({ start: start.toISOString(), end: end.toISOString(), taskId: data.task.id, goalId: data.task.goalId ?? undefined });
+        await addSession({ ...times, taskId: t.id, goalId: t.goalId ?? undefined });
         toast('Activité réelle enregistrée ✓', 'good');
       }
-    } else if (data.kind === 'block' && lane === 'plan') {
-      const dur = minutesOf(data.block);
-      await updateBlock(data.block.id, { start: start.toISOString(), end: new Date(start.getTime() + dur * 60000).toISOString() });
+      return;
     }
+    const old = h.data.kind === 'block' ? h.data.block : h.data.session;
+    // appui long sans bouger : rien ne change
+    if (g.start === h.start && g.day === dayKey(new Date(old.start))) return;
+    if (h.data.kind === 'block') await updateBlock(old.id, times);
+    else await updateSession(old.id, times);
+    toast(`Déplacé : ${fmt(start, 'EEE d MMM')} à ${fmt(start, 'HH:mm')} ✓`, 'good');
+  };
+
+  // ---- Balayer vers la gauche ou la droite pour changer de jour ----
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    swipe.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const s = swipe.current;
+    swipe.current = null;
+    const box = e.currentTarget;
+    if (!s || held.current || box.scrollWidth > box.clientWidth + 2) return;
+    const q = e.changedTouches[0];
+    const dir = swipeDir(q.clientX - s.x, q.clientY - s.y, Date.now() - s.t);
+    if (dir) shift(dir);
   };
 
   const hasConnector = !!useCapability('mcp');
@@ -238,57 +324,62 @@ export default function Agenda() {
   };
 
   const lanes: Lane[] = mode === 'both' ? ['plan', 'real'] : [mode];
-  const colMin = view === 'day' ? 0 : mode === 'both' ? 150 : 110;
+  const colMin = view === 'day' || phone && mode !== 'both' ? 0 : mode === 'both' ? 150 : 92;
 
   return (
     <div>
-      <PageHeader
-        title="Agenda"
-        emoji="🗓️"
-        subtitle={<span className="hidden sm:inline">Ce que je prévois, et ce que je fais vraiment.</span>}
-        actions={
-          <>
-            {(d.settings.google.clientId || hasConnector) && <button className="btn-soft btn-sm" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
-            <button className="btn-soft btn-sm" onClick={() => setDisrupted(true)} aria-label="Semaine imprévue"><CloudRain size={16} /> <span className="hidden sm:inline">Semaine imprévue</span><span className="sm:hidden">Imprévu</span></button>
-            <button className="btn-primary btn-sm" onClick={() => setAuto(true)} aria-label="Planifier pour moi"><Wand2 size={16} /> <span className="hidden sm:inline">Planifier pour moi</span><span className="sm:hidden">Planifier</span></button>
-          </>
-        }
-      />
-
-      <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-3">
-        <Segmented value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Bilan' }, { value: 'heat', label: '🔥' }]} />
-        {(view === 'day' || view === 'week') && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Prévu' }, { value: 'real', label: 'Fait' }, { value: 'both', label: 'Les deux' }]} />}
-        {(view === 'day' || view === 'week') && (
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="h-page !text-[30px] sm:!text-[46px]">{title}</h1>
+        {view !== 'heat' && (
+          <div className="ml-auto flex items-center gap-1 sm:ml-2">
+            <button className="btn-soft btn-sm max-sm:!px-2.5" onClick={() => setCursor(new Date())} aria-label="Aujourd’hui">
+              <span className="max-sm:hidden">Aujourd’hui</span>
+              <span className="grid h-[18px] w-[18px] place-items-center rounded-[5px] border-[1.5px] border-current text-[10px] leading-none sm:hidden">{new Date().getDate()}</span>
+            </button>
+            <button className="btn-ghost btn-sm !px-2" onClick={() => shift(-1)} aria-label="Précédent"><ChevronLeft size={18} /></button>
+            <button className="btn-ghost btn-sm !px-2" onClick={() => shift(1)} aria-label="Suivant"><ChevronRight size={18} /></button>
+          </div>
+        )}
+        <Segmented className="lg:ml-auto" value={view} onChange={setView} options={[{ value: 'day', label: 'Jour' }, { value: 'three', label: '3 jours' }, { value: 'week', label: 'Semaine' }, { value: 'month', label: 'Mois' }, { value: 'compare', label: 'Bilan' }, { value: 'heat', label: '🔥' }]} />
+      </div>
+      <div className="scrollbar-none -mx-4 mb-3 flex items-center gap-2 overflow-x-auto px-4 [&>*]:shrink-0">
+        {grid && <Segmented value={mode} onChange={setMode} options={[{ value: 'plan', label: 'Prévu' }, { value: 'real', label: 'Fait' }, { value: 'both', label: 'Les deux' }]} />}
+        {grid && (
           <div className="flex items-center gap-1">
             <button className="btn-soft btn-sm" onClick={() => zoom(-1)} disabled={hourPx === ZOOMS[0]} aria-label="Réduire l’agenda"><ZoomOut size={16} /></button>
             <button className="btn-soft btn-sm" onClick={() => zoom(1)} disabled={hourPx === ZOOMS[ZOOMS.length - 1]} aria-label="Agrandir l’agenda"><ZoomIn size={16} /></button>
           </div>
         )}
+        <button className="btn-primary btn-sm sm:ml-auto" onClick={() => setAuto(true)}><Wand2 size={16} /> Planifier pour moi</button>
+        <button className="btn-soft btn-sm" onClick={() => setDisrupted(true)}><CloudRain size={16} /> Semaine imprévue</button>
+        {(d.settings.google.clientId || hasConnector) && <button className="btn-soft btn-sm" onClick={sync} disabled={syncing}><RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> Google</button>}
       </div>
-      {view !== 'heat' && (
-        <div className="mb-3 flex items-center gap-2">
-          <button className="btn-soft btn-sm" onClick={() => shift(-1)}><ChevronLeft size={16} /></button>
-          <button className="btn-ghost btn-sm" onClick={() => setCursor(new Date())}>Aujourd’hui</button>
-          <button className="btn-soft btn-sm" onClick={() => shift(1)}><ChevronRight size={16} /></button>
-          <span className="ml-2 text-lg font-black capitalize">{title}</span>
-        </div>
-      )}
 
-      {conflicts.length > 0 && (view === 'day' || view === 'week') && (
+      {conflicts.length > 0 && grid && (
         <details className="mb-3 rounded-2xl bg-warn/10 px-3 py-1.5 text-xs font-bold text-warn">
           <summary className="cursor-pointer">⚠️ {conflicts.length} créneau{conflicts.length > 1 ? 'x' : ''} se chevauche{conflicts.length > 1 ? 'nt' : ''} (voir)</summary>
           <div className="mt-1 space-y-0.5 font-semibold">{conflicts.slice(0, 8).map(([a, b]) => <div key={a.id + b.id}>« {a.title} » / « {b.title} » · {fmt(a.start, 'EEE HH:mm')}</div>)}</div>
         </details>
       )}
 
-      {(view === 'day' || view === 'week') && (
-        <DndContext sensors={sensors} onDragStart={(e) => { const dt = e.active.data.current as { kind: string; task?: Task }; if (dt.kind === 'task') setDragTask(dt.task!); }} onDragEnd={onDragEnd} onDragCancel={() => setDragTask(null)}>
-          <div className="grid gap-4 xl:grid-cols-[1fr_20rem] 2xl:grid-cols-[1fr_22rem]">
-            <Card className="overflow-hidden p-0 sm:p-0">
-              <div className="overflow-x-auto">
+      {grid && (
+        <DndContext sensors={sensors} autoScroll={{ threshold: { x: 0, y: 0.08 }, acceleration: 5 }} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={endDrag}>
+          <div className="grid gap-4 min-[1400px]:grid-cols-[1fr_18rem] 2xl:grid-cols-[1fr_20rem]">
+            <Card className="!overflow-hidden !p-0 max-sm:-mx-2">
+              <div className="overflow-x-auto" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
                 <div style={{ minWidth: view === 'day' ? undefined : 40 + days.length * colMin }}>
                   <div className="sticky top-0 z-20 border-b border-line bg-surface">
-                    <div className="flex">
+                    {strip && (
+                      <div className="grid grid-cols-7 px-1 pt-1.5">
+                        {weekOfCursor.map((day) => (
+                          <button key={day} className="flex flex-col items-center gap-0.5 pb-1" onClick={() => setCursor(parseDay(day))} aria-label={fmt(day, 'EEEE d MMMM')} aria-current={day === days[0] ? 'date' : undefined}>
+                            <span className={clsx('text-[11px] uppercase', day === dayKey() ? 'text-accent' : 'text-muted')}>{fmt(day, 'EEEEE')}</span>
+                            <span className={clsx('grid h-8 w-8 place-items-center rounded-full text-[15px]', day === dayKey() ? 'bg-accent text-white' : day === days[0] && 'bg-accent/20', day === days[0] && day === dayKey() && 'ring-2 ring-accent/30')}>{fmt(day, 'd')}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className={clsx('flex', strip && mode !== 'both' && !blocks.length && !sessions.length && 'hidden')}>
                       <div className="w-10 shrink-0" />
                       {days.map((day) => {
                         const isToday = day === dayKey();
@@ -296,18 +387,18 @@ export default function Agenda() {
                         const rm = sum(d.sessions.filter((s) => dayKey(new Date(s.start)) === day), (s) => s.durationSec / 60);
                         return (
                           <button key={day} className="min-w-0 flex-1 border-l border-line px-1 py-1.5 text-center" onClick={() => { setCursor(parseDay(day)); setView('day'); }}>
-                            <div className={clsx('text-[11px] font-black uppercase', isToday ? 'text-accent' : 'text-muted')}>{fmt(day, view === 'day' ? 'EEEE' : 'EEE')}</div>
-                            <div className={clsx('mx-auto grid h-8 w-8 place-items-center rounded-full text-lg font-black', isToday && 'bg-accent text-white')}>{fmt(day, 'd')}</div>
-                            {view === 'day' && (pm > 0 || rm > 0) && <div className="text-[11px] font-bold text-muted">{minutesLabel(pm)} prévues · <span className="text-good">{minutesLabel(rm)} faites</span></div>}
+                            {!strip && <div className={clsx('text-[11px] uppercase', isToday ? 'text-accent' : 'text-muted')}>{fmt(day, view === 'day' ? 'EEEE' : tiny ? 'EEEEE' : 'EEE')}</div>}
+                            {!strip && <div className={clsx('mx-auto grid place-items-center rounded-full', tiny ? 'h-7 w-7 text-sm' : 'h-9 w-9 text-xl', isToday && 'bg-accent text-white')}>{fmt(day, 'd')}</div>}
+                            {view === 'day' && (pm > 0 || rm > 0) && <div className="text-[11px] text-muted">{minutesLabel(pm)} prévues · <span className="text-good">{minutesLabel(rm)} faites</span></div>}
                             {mode === 'both' && <div className={clsx('mt-1 grid text-[10px] font-black uppercase', view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2')}><span className="text-accent">Prévu</span><span className="text-good">Fait</span></div>}
                           </button>
                         );
                       })}
                     </div>
-                    <TopStrip days={days} byDay={top.byDay} week={top.week} narrow={view === 'week'} />
+                    <TopStrip days={days} byDay={top.byDay} week={top.week} narrow={view !== 'day'} tiny={tiny} phone={phone} />
                   </div>
-                  <HourPx.Provider value={hourPx}>
-                  <div className="relative flex max-h-[calc(100dvh-9rem)] overflow-y-auto pt-2" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollTop = (Math.max(START_H, new Date().getHours() - 1) - START_H) * hourPx; el.dataset.scrolled = '1'; } }}>
+                  <HourPx.Provider value={hourPx}><Tiny.Provider value={tiny}>
+                  <div className="relative flex max-h-[calc(100dvh-15rem)] min-h-80 overflow-y-auto overscroll-y-auto lg:max-h-[calc(100dvh-13rem)]" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollTop = (Math.max(START_H, new Date().getHours() - 1) - START_H) * hourPx; el.dataset.scrolled = '1'; } }}>
                     <HourRuler />
                     {days.map((day) => (
                       <div key={day} className={clsx('grid flex-1 border-l border-line', lanes.length === 2 ? (view === 'day' ? 'grid-cols-[3fr_2fr]' : 'grid-cols-2') : 'grid-cols-1')}>
@@ -327,18 +418,18 @@ export default function Agenda() {
                       </div>
                     ))}
                   </div>
-                  </HourPx.Provider>
+                  </Tiny.Provider></HourPx.Provider>
                 </div>
               </div>
             </Card>
-            <Card className="h-fit space-y-3 xl:sticky xl:top-20">
+            <Card className="h-fit space-y-3 min-[1400px]:sticky min-[1400px]:top-4">
               <div className="flex items-center justify-between">
                 <div className="font-black">À caser ({soonList.length + laterList.length})</div>
                 <button className="btn-ghost btn-sm" onClick={() => setBlockDraft({ start: new Date().toISOString(), end: new Date(Date.now() + 3600000).toISOString(), title: '' })}><Plus size={14} /></button>
               </div>
               <p className="text-xs text-muted">Toutes tes tâches sans créneau. Glisse-en une dans l’agenda pour lui donner une heure (sur téléphone : appui long puis glisse). Ce qui a déjà un jour est en haut de l’agenda.</p>
               <input className="input !py-2 text-sm" value={caseQ} onChange={(e) => setCaseQ(e.target.value)} placeholder="Chercher une tâche…" aria-label="Chercher une tâche à caser" />
-              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto xl:max-h-[calc(100dvh-19rem)]">
+              <div className="max-h-[50vh] space-y-1.5 overflow-y-auto min-[1400px]:max-h-[calc(100dvh-15rem)]">
                 {soonList.length > 0 && <div className="label pt-1">À faire bientôt ({soonList.length})</div>}
                 {soonList.map((t) => <DraggableTask key={t.id} task={t} />)}
                 {laterList.length > 0 && <div className="label pt-2">Plus tard ou « un jour » ({laterList.length})</div>}
@@ -347,7 +438,7 @@ export default function Agenda() {
               </div>
             </Card>
           </div>
-          <DragOverlay>{dragTask && <div className="rounded-xl bg-accent px-3 py-2 text-sm font-bold text-white shadow-xl">{dragTask.title}</div>}</DragOverlay>
+          <DragOverlay>{dragTask && <HeldTask title={dragTask.title} />}</DragOverlay>
         </DndContext>
       )}
 
@@ -355,8 +446,9 @@ export default function Agenda() {
 
       {view === 'compare' && (
         <Card>
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-3 flex flex-wrap items-baseline gap-2">
             <span className="font-black">Comparaison idéal / réel</span>
+            <span className="text-sm text-muted">semaine du {fmt(startOfWeek(cursor, WEEK_OPTS), 'd MMMM')}</span>
           </div>
           <CompareTable rows={rows} />
         </Card>
@@ -372,43 +464,50 @@ export default function Agenda() {
   );
 }
 
+/** Mois façon Google Agenda : chaque jour montre ses rendez-vous en petites étiquettes. */
 function MonthView({ cursor, onPick }: { cursor: Date; onPick: (day: string) => void }) {
-  const { d } = useLife();
+  const { d, graph } = useLife();
   const start = startOfWeek(startOfMonth(cursor), WEEK_OPTS);
   const end = endOfWeek(endOfMonth(cursor), WEEK_OPTS);
   const cells: string[] = [];
   for (let x = start; x <= end; x = addDays(x, 1)) cells.push(dayKey(x));
   const month = dayKey(cursor).slice(0, 7);
   const today = dayKey();
+  const MAX = 4;
+  const byDay = new Map<string, PlanBlock[]>();
+  for (const b of [...d.blocks].sort((a, b) => a.start.localeCompare(b.start))) {
+    const k = dayKey(new Date(b.start));
+    byDay.set(k, [...(byDay.get(k) ?? []), b]);
+  }
   return (
-    <Card className="p-2 sm:p-4">
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-black uppercase text-muted">
-        {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => <div key={x}>{x}</div>)}
+    <Card className="!overflow-hidden !p-0 max-sm:-mx-2">
+      <div className="bg-surface/70">
+        <div className="grid grid-cols-7 border-b border-line py-1.5 text-center text-[11px] uppercase text-muted">
+          {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => <div key={x}>{x}</div>)}
+        </div>
+        <div className="grid grid-cols-7">
+          {cells.map((k, i) => {
+            const rm = sum(d.sessions.filter((s) => dayKey(new Date(s.start)) === k), (s) => s.durationSec / 60);
+            const due = d.tasks.filter((t) => t.dueDate === k && t.status !== 'done' && t.status !== 'dropped');
+            const done = d.tasks.filter((t) => t.completedAt && dayKey(new Date(t.completedAt)) === k).length;
+            const rest = d.dayMarks.find((m) => m.id === k)?.rest;
+            const items = [
+              ...due.map((t) => ({ id: t.id, text: `⏰ ${t.title}`, color: '#e09a3a' })),
+              ...(byDay.get(k) ?? []).map((b) => ({ id: b.id, text: b.title, color: b.color ?? d.categories.find((c) => c.id === blockCategory(b, graph))?.color ?? '#9a78dc' })),
+            ];
+            return (
+              <button key={k} onClick={() => onPick(k)} aria-label={`${fmt(k, 'EEEE d MMMM')}, ${items.length} élément${items.length > 1 ? 's' : ''}`} className={clsx('flex min-h-[92px] flex-col gap-0.5 border-line p-0.5 pb-1 text-left transition-colors hover:bg-soft sm:min-h-28 sm:p-1', i % 7 > 0 && 'border-l', i > 6 && 'border-t')}>
+                <span className={clsx('mx-auto grid h-6 w-6 place-items-center rounded-full text-xs', k === today ? 'bg-accent text-white' : k.slice(0, 7) !== month && 'text-muted opacity-60')}>{Number(k.slice(8))}</span>
+                {items.slice(0, items.length > MAX ? MAX - 1 : MAX).map((x) => (
+                  <span key={x.id} className="block w-full overflow-hidden whitespace-nowrap rounded-[4px] px-1 text-[10px] leading-[15px] sm:text-[11.5px] sm:leading-[18px]" style={{ background: `color-mix(in oklab, ${x.color} 30%, var(--surface))` }}>{x.text}</span>
+                ))}
+                {items.length > MAX && <span className="px-1 text-[10px] text-muted">+{items.length - MAX + 1}</span>}
+                {(rm > 0 || done > 0 || rest) && <span className="mt-auto block w-full truncate px-1 text-[10px] text-good">{rest ? '🛌 ' : ''}{done > 0 ? `✓ ${done} ` : ''}<span className="hidden sm:inline">{rm > 0 ? minutesLabel(rm) : ''}</span></span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
-        {cells.map((k) => {
-          const pm = sum(d.blocks.filter((b) => dayKey(new Date(b.start)) === k), minutesOf);
-          const rm = sum(d.sessions.filter((s) => dayKey(new Date(s.start)) === k), (s) => s.durationSec / 60);
-          const due = d.tasks.filter((t) => t.dueDate === k && t.status !== 'done' && t.status !== 'dropped');
-          const done = d.tasks.filter((t) => t.completedAt && dayKey(new Date(t.completedAt)) === k).length;
-          const rest = d.dayMarks.find((m) => m.id === k)?.rest;
-          return (
-            <button key={k} onClick={() => onPick(k)} className={clsx('min-h-20 rounded-xl border-2 p-1 text-left transition hover:border-accent sm:min-h-24 sm:p-1.5', k.slice(0, 7) !== month ? 'border-transparent opacity-40' : 'border-line', k === today && 'border-accent bg-accent/5')}>
-              <div className="flex items-center justify-between text-xs font-black">{Number(k.slice(8))}{rest && <span title="Repos">🛌</span>}</div>
-              {(pm > 0 || rm > 0) && (
-                <div className="mt-1 space-y-0.5">
-                  <ProgressBar value={pm ? Math.min(1, pm / 480) : 0} height={4} color="color-mix(in oklab, var(--accent) 60%, transparent)" showOver={false} />
-                  <ProgressBar value={rm ? Math.min(1, rm / 480) : 0} height={4} color="var(--good)" showOver={false} />
-                </div>
-              )}
-              {rm > 0 && <div className="mt-0.5 hidden text-[10px] font-bold text-good sm:block">{minutesLabel(rm)}</div>}
-              {done > 0 && <div className="text-[10px] font-bold text-muted">✓ {done}</div>}
-              {due.slice(0, 2).map((t) => <div key={t.id} className="truncate rounded bg-orange-500/15 px-1 text-[10px] font-bold text-orange-600">⏰ {t.title}</div>)}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex gap-4 text-xs text-muted"><span><span className="mr-1 inline-block h-2 w-4 rounded bg-accent/60" />Prévu</span><span><span className="mr-1 inline-block h-2 w-4 rounded bg-good" />Réel</span><span>⏰ Échéance</span></div>
     </Card>
   );
 }

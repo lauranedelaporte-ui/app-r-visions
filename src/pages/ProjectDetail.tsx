@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { DndContext, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
+import { useHoldSensors } from '@/components/agenda/drag';
 import { ArrowLeft, Pencil, Plus, Trash2, ExternalLink, Play } from 'lucide-react';
 import clsx from 'clsx';
 import { useLife } from '@/db/hooks';
@@ -32,7 +33,7 @@ function KanbanCard({ task }: { task: Task }) {
       {...attributes}
       {...listeners}
       onClick={() => ui.editTask(task)}
-      className={clsx('cursor-grab touch-none rounded-2xl border-2 border-line bg-card p-3 text-sm font-bold shadow-sm', isDragging && 'z-50 opacity-80 shadow-xl')}
+      className={clsx('hold cursor-grab rounded-2xl border-2 border-line bg-card p-3 text-sm font-bold shadow-sm', isDragging && 'z-50 opacity-80 shadow-xl')}
       style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined }}
     >
       {task.title}
@@ -64,7 +65,7 @@ export default function ProjectDetail() {
   const [ms, setMs] = useState('');
   const [res, setRes] = useState({ label: '', url: '' });
   const project = d.projects.find((p) => p.id === id);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }));
+  const sensors = useHoldSensors();
   const tasks = useMemo(() => (project ? projectTasks(project, d.tasks) : []), [project, d.tasks]);
   if (!project) return <Empty emoji="🔍" title="Projet introuvable" action={<Link to="/projets" className="btn-primary">Retour</Link>} />;
   const pr = projectProgress(project, d.tasks);

@@ -11,6 +11,7 @@ import { TABLE_FR, useCloudStatus } from '@/components/CloudStatus';
 import LockScreen from '@/components/LockScreen';
 import Onboarding from '@/pages/Onboarding';
 import Dashboard from '@/pages/Dashboard';
+import Splash from '@/components/Splash';
 import { session } from '@/lib/util';
 
 const Goals = lazy(() => import('@/pages/Goals'));
@@ -37,7 +38,19 @@ const Ritual = lazy(() => import('@/pages/Ritual'));
 const More = lazy(() => import('@/pages/More'));
 const Shortcut = lazy(() => import('@/pages/Shortcut'));
 
+/** L'écran d'ouverture couvre le chargement, puis s'efface quand l'app est prête (ou a quelque chose à demander). */
 export default function App() {
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  return (
+    <>
+      <LifeOS onReady={onReady} />
+      <Splash ready={ready} />
+    </>
+  );
+}
+
+function LifeOS({ onReady }: { onReady: () => void }) {
   const [ready, setReady] = useState(false);
   const [unlocked, setUnlocked] = useState(() => session.get('unlocked') === '1');
   // 'wait' : la sauvegarde en ligne n'est pas (toute) arrivée. On n'ouvre pas une app vide sans le dire.
@@ -69,6 +82,10 @@ export default function App() {
   const data = useLifeQuery();
   const now = useNow(30000);
   const value = useLifeValue(data, now);
+  const settled = phase === 'wait' || slow || (ready && !!value);
+  useEffect(() => {
+    if (settled) onReady();
+  }, [settled, onReady]);
 
   const theme = data?.settings.theme;
   const accent = data?.settings.accent;
