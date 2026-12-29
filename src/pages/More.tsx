@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { NAV_GROUPS } from '@/components/nav';
 import { PageHeader } from '@/ui/kit';
 
-const COLORS = ['#7c5cff', '#ec4899', '#22c55e', '#f59e0b', '#06b6d4', '#ef4444', '#8b5cf6', '#14b8a6'];
+const COLORS = ['#e0667d', '#dba08d', '#dfa75f', '#c987a6'];
 
 export default function More() {
   let n = 0;

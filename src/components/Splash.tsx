@@ -26,12 +26,11 @@ export default function Splash({ ready }: { ready: boolean }) {
       <div className="relative flex flex-col items-center">
         <svg viewBox="110 84 292 330" className="splash-logo" aria-hidden="true">
           <defs>
-            <linearGradient id="sp-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c3aaf2" /><stop offset="1" stopColor="#a98bea" /></linearGradient>
             <clipPath id="sp-k"><rect x="126" y="122" width="260" height="276" rx="56" /></clipPath>
           </defs>
-          <g clipPath="url(#sp-k)"><rect x="126" y="122" width="260" height="276" fill="#fff" fillOpacity=".92" /><rect x="126" y="122" width="260" height="78" fill="url(#sp-band)" /></g>
-          <rect x="186" y="98" width="22" height="56" rx="11" fill="#fff" /><rect x="304" y="98" width="22" height="56" rx="11" fill="#fff" />
-          <path className="splash-check" d="M200 300l40 40 74-82" pathLength={1} fill="none" stroke="#3fae8a" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
+          <g clipPath="url(#sp-k)"><rect x="126" y="122" width="260" height="276" fill="var(--logo-page)" /><rect x="126" y="122" width="260" height="78" fill="var(--logo-band)" /></g>
+          <rect x="186" y="98" width="22" height="56" rx="11" fill="var(--logo-page)" /><rect x="304" y="98" width="22" height="56" rx="11" fill="var(--logo-page)" />
+          <path className="splash-check" d="M200 300l40 40 74-82" pathLength={1} fill="none" stroke="var(--logo-check)" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <div className="display splash-word" aria-label="Planner">
           {'Planner'.split('').map((c, i) => <span key={i} aria-hidden="true" style={{ animationDelay: `${350 + i * 55}ms` }}>{c}</span>)}

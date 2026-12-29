@@ -234,7 +234,7 @@ export default function Agenda() {
     stopTracking.current = () => { window.removeEventListener('mousemove', track, true); window.removeEventListener('touchmove', track, true); stopTracking.current = null; };
     const col = columnAt(p.clientX, p.clientY);
     const grab = col ? minuteAt(col.y, hourPx, START_H) : 0;
-    const colorOf = (id?: string) => d.categories.find((c) => c.id === id)?.color ?? '#9a78dc';
+    const colorOf = (id?: string) => d.categories.find((c) => c.id === id)?.color ?? 'var(--no-cat)';
     if (data.kind === 'task') {
       setDragTask(data.task);
       held.current = { data, grab: 0, start: 0, dur: data.task.estimateMin ?? 60, title: data.task.title, color: colorOf(data.task.categoryId) };
@@ -329,7 +329,7 @@ export default function Agenda() {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="h-page !text-[30px] sm:!text-[46px]">{title}</h1>
+        <h1 className="h-page !text-[30px] sm:!text-[46px] first-letter:uppercase">{title}</h1>
         {view !== 'heat' && (
           <div className="ml-auto flex items-center gap-1 sm:ml-2">
             <button className="btn-soft btn-sm max-sm:!px-2.5" onClick={() => setCursor(new Date())} aria-label="Aujourd’hui">
@@ -493,7 +493,7 @@ function MonthView({ cursor, onPick }: { cursor: Date; onPick: (day: string) => 
             const rest = d.dayMarks.find((m) => m.id === k)?.rest;
             const items = [
               ...due.map((t) => ({ id: t.id, text: `⏰ ${t.title}`, color: '#e09a3a' })),
-              ...(byDay.get(k) ?? []).map((b) => ({ id: b.id, text: b.title, color: b.color ?? d.categories.find((c) => c.id === blockCategory(b, graph))?.color ?? '#9a78dc' })),
+              ...(byDay.get(k) ?? []).map((b) => ({ id: b.id, text: b.title, color: b.color ?? d.categories.find((c) => c.id === blockCategory(b, graph))?.color ?? 'var(--no-cat)' })),
             ];
             return (
               <button key={k} onClick={() => onPick(k)} aria-label={`${fmt(k, 'EEEE d MMMM')}, ${items.length} élément${items.length > 1 ? 's' : ''}`} className={clsx('flex min-h-[92px] flex-col gap-0.5 border-line p-0.5 pb-1 text-left transition-colors hover:bg-soft sm:min-h-28 sm:p-1', i % 7 > 0 && 'border-l', i > 6 && 'border-t')}>

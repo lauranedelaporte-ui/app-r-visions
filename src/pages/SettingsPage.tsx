@@ -121,7 +121,7 @@ export default function SettingsPage() {
 
       <Block id="profil" title="👤 Profil & apparence">
         <Field label="Prénom"><input className="input" defaultValue={s.name} onBlur={(e) => set({ name: e.target.value })} /></Field>
-        <Field label="Thème"><Segmented value={s.theme} onChange={(theme) => set({ theme })} options={[{ value: 'light', label: '☀️ Clair' }, { value: 'dark', label: '🌙 Sombre' }, { value: 'system', label: 'Auto' }]} /></Field>
+        <Field label="Thème"><Segmented value={s.theme === 'light' ? 'light' : 'dark'} onChange={(theme) => set({ theme })} options={[{ value: 'dark', label: 'Bordeaux' }, { value: 'light', label: 'Pastel' }]} /></Field>
         <Field label="Couleur principale"><ColorPicker value={s.accent} onChange={(accent) => set({ accent })} palette={PALETTE} /></Field>
         <Toggle checked={s.sound} onChange={(sound) => set({ sound })} label="Sons de réussite" />
         <Toggle checked={s.haptics} onChange={(haptics) => set({ haptics })} label="Vibrations (Android ; non disponibles dans Safari iOS)" />

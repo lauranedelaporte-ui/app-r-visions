@@ -4,10 +4,11 @@
 @import '@fontsource/poppins/latin-500.css';
 @import '@fontsource/poppins/latin-600.css';
 @import '@fontsource/anton/latin-400.css';
+@import '@fontsource/bodoni-moda/latin-500-italic.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Thème « verre pastel » : fond dégradé, cartes translucides, encre prune (jamais de noir pur). */
+/* Ancien thème « verre pastel », gardé en option dans Réglages : fond dégradé, cartes translucides, encre prune (jamais de noir pur). */
 :root {
   --accent: #9a78dc;
   --accent-ink: #ffffff;
@@ -31,25 +32,68 @@
   --bad: #e2647c;
   --display-ink: #ffffff;
   --display-shadow: 0 2px 18px rgba(150, 110, 190, 0.35);
+  --display-style: normal;
+  --display-weight: 400;
+  --display-case: uppercase;
+  --display-spacing: 0.01em;
+  --veil: #ffffff;
+  --on-white: #463a5e;
+  --pill: #ffffff;
+  --scrim: rgba(70, 58, 94, 0.35);
+  --cell: #ffffff;
+  --heat: #e87fa6;
+  --no-cat: #9a78dc;
+  --now: linear-gradient(135deg, rgba(244, 160, 190, 0.85), rgba(190, 160, 240, 0.85));
+  --dot: radial-gradient(circle at 35% 30%, #fff, #f08aa3);
+  --orb: radial-gradient(circle at 36% 28%, #fff 0, #f9c9d6 40%, #e6b6e6 75%, #c9b3ee 100%);
+  --logo-page: #ffffff;
+  --logo-band: #b396ee;
+  --logo-check: #3fae8a;
+  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
   color-scheme: light;
 }
+/* Thème principal « femme fatale » : bordeaux presque noir, crème et rouge profond, titres Bodoni en italique. */
 .dark {
-  --dark: #6a5a8c;
-  --bg: #2b2340;
-  --bg2: #32284a;
-  --page: linear-gradient(135deg, #4a2f4f 0%, #3a2f5e 45%, #2a3558 75%, #24484a 100%);
-  --card: rgba(255, 255, 255, 0.12);
-  --glass: rgba(255, 255, 255, 0.09);
-  --glass-line: rgba(255, 255, 255, 0.16);
-  --glass-shadow: rgba(0, 0, 0, 0.5);
-  --surface: #2f2646;
-  --dock: rgba(60, 48, 88, 0.6);
-  --dock-on: rgba(255, 255, 255, 0.2);
-  --ink: #f1ebfa;
-  --muted: #b9afd0;
-  --line: rgba(255, 255, 255, 0.16);
-  --soft: rgba(255, 255, 255, 0.08);
-  --display-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  --accent: #d13a58;
+  --accent-ink: #ffffff;
+  --dark: #a3213d;
+  --bg: #17070c;
+  --bg2: #210a12;
+  --page: linear-gradient(155deg, #100408 0%, #260913 42%, #470d1f 76%, #1b070d 100%);
+  --card: rgba(255, 226, 220, 0.08);
+  --glass: rgba(255, 214, 212, 0.07);
+  --glass-line: rgba(255, 214, 206, 0.15);
+  --glass-shadow: rgba(0, 0, 0, 0.7);
+  --surface: #280d16;
+  --dock: rgba(40, 13, 22, 0.78);
+  --dock-on: rgba(255, 220, 212, 0.17);
+  --ink: #f6e9e0;
+  --muted: #c9aaa4;
+  --line: rgba(255, 218, 208, 0.17);
+  --soft: rgba(255, 218, 208, 0.08);
+  --good: #8dbd9c;
+  --warn: #e2aa63;
+  --bad: #ff7488;
+  --display-ink: #f8ebdf;
+  --display-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+  --font-display: 'Bodoni Moda', 'Didot', 'Bodoni MT', 'Playfair Display', serif;
+  --display-style: italic;
+  --display-weight: 500;
+  --display-case: none;
+  --display-spacing: -0.02em;
+  --veil: rgba(255, 220, 212, 0.2);
+  --on-white: #5a1024;
+  --pill: #f6e9e0;
+  --scrim: rgba(10, 2, 5, 0.62);
+  --cell: #32111c;
+  --heat: #ee4c69;
+  --no-cat: #d4637c;
+  --now: linear-gradient(135deg, #b3203f, #6d1129);
+  --dot: radial-gradient(circle at 35% 28%, #f0798c, #a61c3a 70%);
+  --orb: radial-gradient(circle at 34% 26%, #d8506a 0, #8e1b36 42%, #460d1e 78%, #2a0912 100%);
+  --logo-page: #f8ebdf;
+  --logo-band: #a3213d;
+  --logo-check: #a3213d;
   color-scheme: dark;
 }
 
@@ -61,6 +105,7 @@
   --color-card: var(--card);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
+  --color-veil: var(--veil);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-soft: var(--soft);
@@ -68,7 +113,6 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: 'Poppins', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
   /* Poppins est déjà large : on allège toutes les graisses (plus de texte « trop gras »). */
   --font-weight-semibold: 500;
   --font-weight-bold: 500;
@@ -107,13 +151,15 @@ body::after {
   aspect-ratio: 1;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 28%, #fff 0, #f9c9d6 40%, #e6b6e6 75%, #c9b3ee 100%);
+  background: var(--orb);
   box-shadow: 0 60px 90px -30px rgba(130, 90, 170, 0.35);
   opacity: 0.85;
   pointer-events: none;
 }
+
 .dark body::after {
-  opacity: 0.16;
+  opacity: 0.34;
+  box-shadow: 0 60px 120px -20px rgba(0, 0, 0, 0.6);
 }
 
 /* Un élément de grille ne doit jamais s'élargir à cause d'un texte tronqué (sinon débordement horizontal sur mobile) */
@@ -148,6 +194,10 @@ body::after {
     --muted: rgba(255, 255, 255, 0.6);
     --soft: rgba(255, 255, 255, 0.1);
   }
+  .dark .card-dark {
+    background: linear-gradient(150deg, #86182f, #4b0d1f);
+    border: 1px solid var(--glass-line);
+  }
   .btn,
   .btn-primary,
   .btn-good,
@@ -162,7 +212,7 @@ body::after {
     background: var(--dark);
   }
   .btn-good {
-    @apply text-white bg-good;
+    @apply text-white bg-good dark:text-[#17070c];
   }
   .btn-soft {
     @apply text-ink;
@@ -176,7 +226,7 @@ body::after {
     @apply bg-transparent text-muted hover:bg-soft hover:text-ink;
   }
   .btn-danger {
-    @apply text-white bg-bad;
+    @apply text-white bg-bad dark:text-[#17070c];
   }
   .btn-sm {
     @apply px-3.5 py-1.5 text-xs;
@@ -196,9 +246,10 @@ body::after {
   }
   .display {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-spacing);
+    text-transform: var(--display-case);
     color: var(--display-ink);
     text-shadow: var(--display-shadow);
   }
@@ -213,7 +264,7 @@ body::after {
     background: var(--tint, var(--glass));
   }
   .dark .day-card {
-    background: color-mix(in srgb, var(--tint, transparent) 22%, transparent);
+    background: color-mix(in srgb, var(--tint, transparent) 9%, transparent);
   }
   .day-card:last-child {
     padding-bottom: 22px;
@@ -227,7 +278,7 @@ body::after {
   .day-now,
   .dark .day-now {
     @apply text-white;
-    background: linear-gradient(135deg, rgba(244, 160, 190, 0.85), rgba(190, 160, 240, 0.85));
+    background: var(--now);
     padding-bottom: 48px;
     --line: rgba(255, 255, 255, 0.7);
     --card: transparent;
@@ -251,9 +302,10 @@ body::after {
   .h-page {
     @apply text-[40px] leading-none sm:text-[56px];
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-spacing);
+    text-transform: var(--display-case);
     color: var(--display-ink);
     text-shadow: var(--display-shadow);
   }
@@ -337,11 +389,11 @@ body::after {
   width: min(560px, 120vw);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 28%, #fff 0, #f9c9d6 40%, #e6b6e6 75%, #c9b3ee 100%);
+  background: var(--orb);
   opacity: 0.7;
   animation: splash-orb 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.dark .splash-orb { opacity: 0.18; }
+.dark .splash-orb { opacity: 0.6; }
 .splash-logo { width: 92px; animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; filter: drop-shadow(0 12px 18px rgba(91, 63, 168, 0.22)); }
 .splash-check { stroke-dasharray: 1; stroke-dashoffset: 1; animation: splash-check 0.45s ease-out 0.55s forwards; }
 .splash-word { margin-top: 14px; font-size: clamp(76px, 21vw, 150px); line-height: 1; white-space: nowrap; }
@@ -353,4 +405,13 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   .splash *, .splash { animation: none !important; transition: opacity 0.2s; }
   .splash-check { stroke-dashoffset: 0; }
+}
+
+/* Petits textes rouges : une teinte plus claire pour rester lisibles sur le bordeaux. */
+.dark .text-accent {
+  color: #f58a9d;
+}
+.dark option {
+  background: var(--surface);
+  color: var(--ink);
 }

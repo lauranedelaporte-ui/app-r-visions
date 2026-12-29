@@ -144,7 +144,7 @@ export default function Vision() {
         {years.length > 1 && <button className="btn-ghost btn-sm" onClick={() => setCompare(years.find((y) => y !== year) ?? null)}><Columns2 size={14} /> Comparer les années</button>}
       </div>
 
-      <Card className="bg-gradient-to-br from-accent/10 via-transparent to-pink-300/10">
+      <Card className="bg-gradient-to-br from-accent/10 via-transparent to-accent/5">
         <div className="flex items-center justify-between">
           <div className="text-xs font-black uppercase tracking-wide text-accent">Ma vision de vie {year}</div>
           {!editingText && <button className="btn-ghost btn-sm" onClick={() => setEditingText(true)}><Pencil size={14} /></button>}

@@ -72,7 +72,7 @@ function BlockView({ b, day, onOpen, bg, inset = 0 }: { b: PlanBlock & { col: nu
   const draggable = b.source === 'local';
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `block:${b.id}`, disabled: !draggable, data: { kind: 'block', block: b } });
   const cat = d.categories.find((c) => c.id === blockCategory(b, graph));
-  const color = b.color ?? cat?.color ?? '#7c5cff';
+  const color = b.color ?? cat?.color ?? 'var(--no-cat)';
   const { min: doneMin, done: isDone } = useBlockDone(b);
   const HOUR = useContext(HourPx);
   const top = ((Math.max(b.s, START_H * 60) - START_H * 60) / 60) * HOUR;

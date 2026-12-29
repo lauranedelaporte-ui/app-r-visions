@@ -10,6 +10,8 @@ import './index.css';
 import { embedded } from '@/lib/host';
 import { setMemoryOnly } from '@/lib/cloud';
 
+document.documentElement.classList.add('dark'); // évite un éclair clair avant l'écran d'ouverture
+
 async function boot() {
   if (memoryOnly) setMemoryOnly(true);
   // Demande au navigateur de ne pas effacer la base locale en cas de manque d'espace

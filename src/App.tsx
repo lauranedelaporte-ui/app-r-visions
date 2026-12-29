@@ -90,11 +90,8 @@ function LifeOS({ onReady }: { onReady: () => void }) {
   const theme = data?.settings.theme;
   const accent = data?.settings.accent;
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => document.documentElement.classList.toggle('dark', theme === 'dark' || (theme !== 'light' && mq.matches));
-    apply();
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
+    // Le bordeaux est le style de l'app ; le pastel clair ne s'affiche que s'il est choisi dans Réglages.
+    document.documentElement.classList.toggle('dark', theme !== 'light');
   }, [theme]);
   useEffect(() => {
     // l'ancien violet par défaut n'est pas un choix : on garde la teinte du thème

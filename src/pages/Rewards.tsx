@@ -80,7 +80,7 @@ export default function Rewards() {
   return (
     <div className="space-y-5">
       <PageHeader title="Ma progression" emoji="🏆" subtitle="Tes efforts réels, transformés en XP. Le repos compte aussi." />
-      <Card className="flex flex-wrap items-center gap-5 bg-gradient-to-br from-accent/15 to-pink-300/10">
+      <Card className="flex flex-wrap items-center gap-5 bg-gradient-to-br from-accent/15 to-accent/5">
         <ProgressRing value={lvl.ratio} size={110} stroke={12}>
           <div className="text-center"><div className="text-xs font-bold text-muted">niveau</div><div className="text-3xl font-black">{lvl.level}</div></div>
         </ProgressRing>

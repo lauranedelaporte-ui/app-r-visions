@@ -22,7 +22,7 @@ function TopChip({ it, slot, compact, tiny }: { it: TopItem; slot: string; compa
   const ui = useUI();
   const t = it.task;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `top:${slot}:${t.id}`, data: { kind: 'task', task: t } });
-  const color = d.categories.find((c) => c.id === t.categoryId)?.color ?? '#7c5cff';
+  const color = d.categories.find((c) => c.id === t.categoryId)?.color ?? 'var(--no-cat)';
   const h = hint(it);
   return (
     <div

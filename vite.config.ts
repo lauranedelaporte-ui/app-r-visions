@@ -26,8 +26,8 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#fff8f0',
-        theme_color: '#7c5cff',
+        background_color: '#17070c',
+        theme_color: '#17070c',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

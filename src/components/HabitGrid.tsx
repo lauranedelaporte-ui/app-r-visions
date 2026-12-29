@@ -35,12 +35,12 @@ export default function HabitGrid({ habits }: { habits: Habit[] }) {
       }}>
         <div className="relative min-w-[820px] space-y-1">
           <div className="grid items-end gap-1" style={{ gridTemplateColumns: `130px repeat(${n}, minmax(0, 1fr))` }}>
-            <span className="sticky left-0 z-10 self-stretch rounded-r-lg bg-surface/90" />
+            <span className="sticky left-0 z-10 self-stretch rounded-r-lg bg-surface" />
             {days.map((k) => <span key={k} data-day={k} className={`text-center text-[10px] tabular-nums ${k === today ? 'text-ink' : 'text-muted'}`}>{Number(k.slice(8))}</span>)}
           </div>
           {habits.map((h) => (
             <div key={h.id} className="grid items-center gap-1" style={{ gridTemplateColumns: `130px repeat(${n}, minmax(0, 1fr))` }}>
-              <span className="sticky left-0 z-10 truncate rounded-r-lg bg-surface/90 py-0.5 pl-1.5 pr-2 text-[12px]" title={h.title}>{h.emoji} {h.title}</span>
+              <span className="sticky left-0 z-10 truncate rounded-r-lg bg-surface py-0.5 pl-1.5 pr-2 text-[12px]" title={h.title}>{h.emoji} {h.title}</span>
               {days.map((k) => {
                 const l = logs.get(`${h.id}|${k}`);
                 const goal = h.targetMinutes ?? (h.frequency === 'daily' ? Math.max(1, h.targetCount) : 1);
@@ -51,7 +51,7 @@ export default function HabitGrid({ habits }: { habits: Habit[] }) {
                   <button key={k} type="button" disabled={k > today} aria-pressed={done} aria-label={`${h.title}, ${fmt(k, 'd MMMM')} : ${done ? 'fait' : 'à faire'}`} title={`${h.title} · ${fmt(k, 'EEE d MMM')}`}
                     onClick={() => (done ? unlogHabit(h.id, k) : logHabit(h.id, k, h.targetMinutes ? { minutes: h.targetMinutes - amount } : {}))}
                     className="aspect-square w-full rounded-[6px] transition-transform active:scale-90 disabled:opacity-40"
-                    style={{ background: done ? `color-mix(in oklab, ${color} 62%, #ffffff)` : amount > 0 ? `color-mix(in oklab, ${color} 28%, #ffffff)` : 'rgba(255,255,255,.45)', outline: k === today ? '1.5px solid color-mix(in srgb, var(--ink) 45%, transparent)' : undefined }} />
+                    style={{ background: done ? `color-mix(in oklab, ${color} 62%, var(--cell))` : amount > 0 ? `color-mix(in oklab, ${color} 28%, var(--cell))` : 'color-mix(in srgb, var(--veil) 45%, transparent)', outline: k === today ? '1.5px solid color-mix(in srgb, var(--ink) 45%, transparent)' : undefined }} />
                 );
               })}
             </div>

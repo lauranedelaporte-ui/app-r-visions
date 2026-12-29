@@ -59,7 +59,7 @@ function Sidebar() {
           <div key={g.title}>
             <div className="px-3 pb-1 text-[11px] text-muted">{g.title}</div>
             {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] transition-colors', isActive ? 'bg-white/70 dark:bg-white/15' : 'hover:bg-white/30 dark:hover:bg-white/10')}>
+              <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] transition-colors', isActive ? 'bg-veil/70' : 'hover:bg-veil/30')}>
                 <it.icon size={16} strokeWidth={1.6} className="shrink-0 opacity-70" />
                 <span className="truncate">{it.label}</span>
               </NavLink>
@@ -108,12 +108,12 @@ export default function Layout({ children }: { children: ReactNode }) {
               key={it.to}
               to={it.to}
               end={it.to === '/'}
-              className={({ isActive }) => clsx('flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', it.wide && 'hidden md:flex', isActive ? 'dock-on' : 'hover:bg-white/30')}
+              className={({ isActive }) => clsx('flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', it.wide && 'hidden md:flex', isActive ? 'dock-on' : 'hover:bg-veil/30')}
             >
               {it.label}
             </NavLink>
           ))}
-          <NavLink to="/plus" className={clsx('flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', inMore ? 'dock-on' : 'hover:bg-white/30')}>Plus</NavLink>
+          <NavLink to="/plus" className={clsx('flex h-10 items-center rounded-full px-2 transition-colors min-[400px]:px-3 sm:px-[18px]', inMore ? 'dock-on' : 'hover:bg-veil/30')}>Plus</NavLink>
           <button
             type="button"
             className="ml-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-dark text-white transition-transform active:scale-95"

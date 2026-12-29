@@ -35,11 +35,11 @@ export default function TimerPill() {
           <div className="font-mono text-lg font-black tabular-nums leading-tight">{display}</div>
         </Link>
         {t.status === 'running' ? (
-          <button className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15" onClick={() => pauseTimer()} aria-label="Pause">
+          <button className="grid h-10 w-10 place-items-center rounded-2xl bg-bg/15" onClick={() => pauseTimer()} aria-label="Pause">
             <Pause size={18} />
           </button>
         ) : (
-          <button className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15" onClick={() => resumeTimer()} aria-label="Reprendre">
+          <button className="grid h-10 w-10 place-items-center rounded-2xl bg-bg/15" onClick={() => resumeTimer()} aria-label="Reprendre">
             <Play size={18} />
           </button>
         )}

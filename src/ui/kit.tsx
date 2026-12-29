@@ -89,7 +89,7 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#463a5e]/35 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={clsx('anim-slide-up flex max-h-[92dvh] w-full flex-col rounded-t-[26px] bg-surface shadow-2xl sm:rounded-[26px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="text-lg font-medium">{title}</div>

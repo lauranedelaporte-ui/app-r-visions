@@ -98,7 +98,7 @@ function HabitDots() {
             <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
               <span
                 className={clsx('grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
-                style={done ? { background: 'radial-gradient(circle at 35% 30%, #fff, #f08aa3)' } : undefined}
+                style={done ? { background: 'var(--dot)' } : undefined}
               >
                 {!done && target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : ''}
               </span>
@@ -108,7 +108,7 @@ function HabitDots() {
         })}
       </div>
       {state.length > SHORT && (
-        <button type="button" className="mt-4 w-full rounded-full bg-white/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-white/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
+        <button type="button" className="mt-4 w-full rounded-full bg-veil/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-veil/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
           {all ? 'Réduire' : `Voir les ${state.length} habitudes`}
         </button>
       )}
@@ -129,11 +129,11 @@ function DayCard({ block: b, index, now, done, label, first }: { block: PlanBloc
           <div className="mt-3.5 flex items-center gap-3">
             {timer.status === 'idle' ? (
               <button type="button" className="flex items-center" onClick={() => ui.start({ taskId: b.taskId, goalId: b.goalId, habitId: b.habitId, categoryId: b.categoryId, label: b.title })}>
-                <span className="-mr-2 flex h-10 items-center rounded-full bg-white pl-5 pr-6 text-[13.5px] text-[#463a5e]">Démarrer le chrono</span>
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[#463a5e] outline outline-[3px] outline-white/35"><ChevronRight size={16} /></span>
+                <span className="-mr-2 flex h-10 items-center rounded-full bg-[var(--pill)] pl-5 pr-6 text-[13.5px] text-[var(--on-white)]">Démarrer le chrono</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--pill)] text-[var(--on-white)] outline outline-[3px] outline-white/35"><ChevronRight size={16} /></span>
               </button>
             ) : (
-              <Link to="/chrono" className="flex h-10 items-center rounded-full bg-white px-5 text-[13.5px] text-[#463a5e]">Chrono en cours</Link>
+              <Link to="/chrono" className="flex h-10 items-center rounded-full bg-[var(--pill)] px-5 text-[13.5px] text-[var(--on-white)]">Chrono en cours</Link>
             )}
             <BlockDoneButton block={b} size={32} />
           </div>
@@ -229,7 +229,7 @@ export default function Dashboard() {
                     <div key={t.id} className="flex items-center gap-3 text-sm">
                       <TaskCheck task={t} />
                       <button type="button" className="min-w-0 flex-1 truncate py-1.5 text-left opacity-90" onClick={() => ui.editTask(t)}>{t.title}</button>
-                      <button type="button" className="grid h-8 w-8 place-items-center rounded-full opacity-50 hover:bg-white/10 hover:opacity-100" onClick={() => setWhy(t)} title="J’ai du mal à commencer" aria-label="J’ai du mal à commencer"><Lightbulb size={15} /></button>
+                      <button type="button" className="grid h-8 w-8 place-items-center rounded-full opacity-50 hover:bg-veil/10 hover:opacity-100" onClick={() => setWhy(t)} title="J’ai du mal à commencer" aria-label="J’ai du mal à commencer"><Lightbulb size={15} /></button>
                     </div>
                   ))}
                 </div>

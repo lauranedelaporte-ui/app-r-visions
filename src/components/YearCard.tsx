@@ -55,14 +55,14 @@ export default function YearCard() {
                     const v = y.byDay.get(k) ?? 0;
                     return (
                       <span key={k} title={`${fmt(k, 'd MMMM')} : ${v} action${v > 1 ? 's' : ''}`} className="aspect-square rounded-[3px]"
-                        style={{ background: v ? `color-mix(in oklab, #e87fa6 ${Math.round(35 + 65 * Math.sqrt(v / max))}%, #ffffff)` : k > today ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.42)', outline: k === today ? '1.5px solid var(--ink)' : undefined }} />
+                        style={{ background: v ? `color-mix(in oklab, var(--heat) ${Math.round(35 + 65 * Math.sqrt(v / max))}%, var(--cell))` : k > today ? 'color-mix(in srgb, var(--veil) 16%, transparent)' : 'color-mix(in srgb, var(--veil) 42%, transparent)', outline: k === today ? '1.5px solid var(--ink)' : undefined }} />
                     );
                   })}
                 </div>
               );
             })}
           </div>
-          <p className="mt-2 text-[11.5px] text-muted">Une case par jour. Plus elle est rose, plus tu as noté de choses.</p>
+          <p className="mt-2 text-[11.5px] text-muted">Une case par jour. Plus elle est vive, plus tu as noté de choses.</p>
         </div>
       </div>
     </section>
