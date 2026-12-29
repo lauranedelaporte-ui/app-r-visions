@@ -40,7 +40,7 @@ function Motivation() {
   if (st?.text) pool.push({ text: st.text.slice(0, 180), source: `Ma vision ${st.year}`, to: '/vision' });
   const m = pick(pool, rnd);
   return (
-    <Link to={m.to ?? '/vision'} className="card card-pad block">
+    <Link to={m.to ?? '/vision'} className="card card-caramel card-pad block">
       <div className="t-soft text-[12.5px] text-muted">Boussole du jour</div>
       <div className="t-title mt-2 text-lg leading-snug tracking-tight">{m.text}</div>
       {m.source && <div className="mt-1 text-sm text-muted">{m.source}</div>}
@@ -88,7 +88,7 @@ function HabitDots() {
     return logHabit(h.id, today, h.targetMinutes ? { minutes: target - amount } : {});
   };
   return (
-    <div className="card card-pad">
+    <div className="card card-rose card-pad">
       <div className="card-head t-soft flex items-baseline justify-between text-[12.5px] text-muted">
         <Link to="/habitudes" className="head-title">Mes habitudes</Link>
         <span>{nDone} sur {list.length}</span>
@@ -200,7 +200,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <Cover id="home" fallback="soie" className="mb-5" />
+      <Cover id="home" fallback="soir" className="mb-5" />
       <VisionBoard />
       <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
         {/* Gauche : titre, habitudes, priorités */}
@@ -305,11 +305,11 @@ export default function Dashboard() {
           </div>
           {bigGoals.length ? (
             <div className="stack overflow-hidden rounded-[26px] shadow-[0_30px_60px_-34px_var(--glass-shadow)]">
-              {bigGoals.map((g) => {
+              {bigGoals.map((g, i) => {
                 const p = progress.get(g.id);
                 const v = p ? (p.periodic ? p.ratio : p.capped) : 0;
                 return (
-                  <Link key={g.id} to={`/objectifs/${g.id}`} className="goal-band glass">
+                  <Link key={g.id} to={`/objectifs/${g.id}`} className={`goal-band glass tone-${i % 5}`}>
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="display min-w-0 truncate text-[26px] leading-none sm:text-[30px]">{g.title}</span>
                       <span className="shrink-0 text-[17px] tabular-nums">{progressText(p)}</span>

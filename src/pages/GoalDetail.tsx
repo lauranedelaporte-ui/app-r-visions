@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import Cover from '@/components/Cover';
-import { GoalFill, GoalShares } from '@/components/GoalCard';
+import { toneOfArt } from '@/lib/tone';
+import { defaultArt } from '@/domain/goalBoard';
+import { GoalFill, GoalShares, useBoardPrefs } from '@/components/GoalCard';
 import Gauge from '@/components/Gauge';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Play, Plus, Sparkles, Check, X, Wand2, Trash2, ListPlus } from 'lucide-react';
@@ -193,6 +195,7 @@ export default function GoalDetail() {
   const [tab, setTab] = useState<Tab>('contenu');
   const [statusTarget, setStatusTarget] = useState<GoalStatus | null>(null);
   const [newMilestone, setNewMilestone] = useState('');
+  const prefs = useBoardPrefs();
   const goal = id ? graph.goalById.get(id) : undefined;
 
   const snapshots = useMemo(() => (goal ? d.snapshots.filter((s) => s.goalId === goal.id).sort((a, b) => a.date.localeCompare(b.date)) : []), [d.snapshots, goal]);
@@ -278,7 +281,7 @@ export default function GoalDetail() {
             )}
           </div>
         </div>
-        {!goal.suggested && <div className="mt-4 border-t border-line pt-4"><GoalFill goal={goal} /></div>}
+        {!goal.suggested && <div className={`goal-panel goal-tone mt-4 ${toneOfArt(prefs?.art?.[goal.id] ?? defaultArt(goal))}`}><GoalFill goal={goal} /></div>}
         {goal.statusReason && <div className="mt-3 rounded-2xl bg-soft p-3 text-sm"><b>{STATUS_LABEL[goal.status]}</b> — {goal.statusReason}</div>}
         {goal.evolvedIntoId && <Link to={`/objectifs/${goal.evolvedIntoId}`} className="mt-2 block text-sm font-bold text-accent">→ Voir la nouvelle version de cet objectif</Link>}
         {previous.map((pv) => <Link key={pv.id} to={`/objectifs/${pv.id}`} className="mt-2 block text-sm font-bold text-muted">← Évolution de « {pv.title} »</Link>)}

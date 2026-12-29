@@ -41,7 +41,7 @@ export default function GoalBoard() {
 
   return (
     <div className="space-y-5">
-      <section className="card p-5 sm:p-6">
+      <section className="card card-wine p-5 sm:p-6">
         {photos.length > 0 && (
           <div className="mb-4 flex justify-center">
             {photos.map((id, i) => <span key={id} className="photo-frame photo-strip" style={{ rotate: `${[-2, 1.5, -1, 2][i % 4]}deg` }}><StoredImage id={id} className="h-full w-full object-cover" /></span>)}

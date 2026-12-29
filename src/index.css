@@ -108,20 +108,20 @@
   --accent: #8a2440;
   --accent-ink: #ffffff;
   --dark: #8a2440;
-  --bg: #f7f4f1;
-  --bg2: #f0ebe7;
-  --page: #f7f4f1;
-  --card: #ffffff;
-  --glass: #ffffff;
+  --bg: #f3dfdb;
+  --bg2: #ecd3cf;
+  --page: linear-gradient(180deg, #f1d6d3 0, #f4e2dc 520px, #f3e3d8 100%);
+  --card: #fffdfb;
+  --glass: #fffdfb;
   --glass-line: transparent;
   --glass-shadow: rgba(60, 30, 36, 0.16);
   --surface: #ffffff;
   --dock: rgba(255, 255, 255, 0.78);
   --dock-on: rgba(138, 36, 64, 0.08);
   --ink: #251a1c;
-  --muted: #7b6f70;
-  --line: rgba(60, 35, 40, 0.11);
-  --soft: rgba(80, 45, 50, 0.055);
+  --muted: #6d5b5e;
+  --line: rgba(90, 40, 50, 0.13);
+  --soft: rgba(138, 50, 70, 0.075);
   --good: #4f7d63;
   --warn: #a5661d;
   --bad: #c0343f;
@@ -664,7 +664,7 @@ body::after {
   gap: 0;
   padding: 2px;
   border-radius: 10px;
-  background: rgba(80, 45, 50, 0.075);
+  background: rgba(138, 50, 70, 0.12);
 }
 .app .seg .tab {
   padding: 6px 13px;
@@ -696,7 +696,7 @@ body::after {
   border-width: 1.5px;
 }
 .app .ck-round[aria-pressed='false'] {
-  border-color: rgba(60, 35, 40, 0.3) !important;
+  border-color: var(--ring, color-mix(in oklab, var(--accent) 45%, #fff)) !important;
 }
 /* Listes : lignes simples séparées par un filet */
 .app .task-row {
@@ -753,13 +753,18 @@ body::after {
 }
 .app .day-now {
   align-items: flex-start;
-  padding-block: 14px 16px;
-  color: var(--ink);
-  background: rgba(138, 36, 64, 0.05);
-  --line: rgba(60, 35, 40, 0.11);
+  padding-block: 16px 18px;
+  color: #fff;
+  background: #8a2440;
+  --ink: #fff;
+  --display-ink: #fff;
+  --muted: #f3d3d2;
+  --pill: #fff;
+  --on-white: #8a2440;
+  --line: rgba(255, 255, 255, 0.55);
 }
 .app .day-now small {
-  color: var(--accent);
+  color: #f6d5d3;
 }
 .app .day-now .display {
   margin-top: 1px;
@@ -1097,4 +1102,93 @@ path.art-leaf {
   .art-level, .art-stem, .art-leaf, .ruler-fill, .ruler-mark { transition: none; }
   .art-coin { display: none; }
   .art-sway { animation: none; }
+}
+
+/* ---- Couleurs du style « Clair » : bordeaux, vieux rose, caramel, sauge, prune ---- */
+.app .tone-0 { --tone: #8a2440; --tint: #f6d9da; }
+.app .tone-1 { --tone: #b34c66; --tint: #f9dcdd; }
+.app .tone-2 { --tone: #96602b; --tint: #f6e2c8; }
+.app .tone-3 { --tone: #51785a; --tint: #dfe9d8; }
+.app .tone-4 { --tone: #7d5079; --tint: #ecdcea; }
+.nav-ico {
+  color: var(--tone, currentColor);
+}
+.app .side .nav-ico {
+  opacity: 1;
+}
+.app .nav-tile {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--tone);
+}
+/* Un objectif = une couleur, pour son dessin, sa jauge et ses boutons */
+.app .goal-tone {
+  --accent: var(--tone);
+}
+.app .goal-panel {
+  margin-inline: -8px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.app .goal-panel .pill-btn {
+  background: rgba(255, 255, 255, 0.75);
+}
+.app .goal-panel .art-empty {
+  fill: rgba(255, 255, 255, 0.7);
+}
+.app .goal-panel .text-muted {
+  color: #5f4e51;
+}
+.app .goal-band .bg-ink {
+  background: var(--tone, var(--accent));
+}
+.app .goal-band .bg-ink\/15 {
+  height: 6px;
+  background: var(--tint, var(--soft));
+}
+/* Cartes pleines */
+.app .card-wine {
+  --card: #8a2440;
+  --ink: #fff;
+  --muted: #f3d3d2;
+  --accent: #fbe3dd;
+  --soft: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  background: linear-gradient(150deg, #9c2f4c, #7c1d38);
+}
+.app .card-rose,
+.app .card-caramel {
+  --muted: #69514f;
+  background: #f8cfd0;
+}
+.app .card-caramel {
+  background: #f3dbb9;
+}
+.app .card-rose .habit-dot:not([style]) {
+  background: rgba(255, 253, 251, 0.85);
+}
+.app .card-rose .opacity-60 {
+  opacity: 0.85;
+}
+.app .stat:nth-child(5n + 1) { background: #f9d9da; }
+.app .stat:nth-child(5n + 2) { background: #f6e2c8; }
+.app .stat:nth-child(5n + 3) { background: #dfe9d8; }
+.app .stat:nth-child(5n + 4) { background: #ecdcea; }
+.app .stat:nth-child(5n + 5) { background: #f8cfd0; }
+.app .stat {
+  --muted: #604f51;
+}
+.app .year-num:nth-child(5n + 1) { --tone: #8a2440; }
+.app .year-num:nth-child(5n + 2) { --tone: #96602b; }
+.app .year-num:nth-child(5n + 3) { --tone: #51785a; }
+.app .year-num:nth-child(5n + 4) { --tone: #7d5079; }
+.app .year-num:nth-child(5n + 5) { --tone: #b34c66; }
+.app .year-num .display {
+  color: var(--tone);
 }

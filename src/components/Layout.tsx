@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { SearchButton } from './SearchDialog';
 import { NAV_GROUPS } from './nav';
+import { toneOf } from '@/lib/tone';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { CalendarDays, Flame, Home, LayoutGrid, ListChecks, Plus, Star, Target, Wallet, type LucideIcon } from 'lucide-react';
@@ -61,7 +62,7 @@ function Sidebar() {
             <div className="t-soft px-3 pb-1 text-[12px] text-muted">{g.title}</div>
             {g.items.map((it) => (
               <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] t-soft transition-colors', isActive ? 'bg-veil/70' : 'hover:bg-veil/30')}>
-                <it.icon size={16} strokeWidth={1.6} className="shrink-0 opacity-70" />
+                <it.icon size={17} strokeWidth={1.7} className={`nav-ico shrink-0 opacity-70 ${toneOf(it.to)}`} />
                 <span className="truncate">{it.label}</span>
               </NavLink>
             ))}

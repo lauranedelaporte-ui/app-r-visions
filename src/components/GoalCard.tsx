@@ -14,6 +14,7 @@ import { Checkbox, Field, Modal } from '@/ui/kit';
 import { dayKey, minutesLabel, nowIso, uid } from '@/lib/util';
 import { buzz, chime } from '@/lib/feedback';
 import { toast } from '@/lib/events';
+import { toneOfArt } from '@/lib/tone';
 import { StoredImage } from './Media';
 import { useUI } from './UIProvider';
 import GoalArt, { ART_LABEL } from './GoalArt';
@@ -265,15 +266,16 @@ function Steps({ goal }: { goal: Goal }) {
 export default function GoalCard({ goal }: { goal: Goal }) {
   const { d, progress } = useLife();
   const p = progress.get(goal.id)!;
+  const prefs = useBoardPrefs();
   const cat = d.categories.find((c) => c.id === goal.categoryId);
   return (
-    <article className="card space-y-4 p-5">
+    <article className={clsx('card goal-tone space-y-4 p-5', toneOfArt(prefs?.art?.[goal.id] ?? defaultArt(goal)))}>
       <div>
         {cat && <div className="mb-0.5 text-[13px] text-muted">{cat.name}</div>}
         <Link to={`/objectifs/${goal.id}`} className="block text-[19px] font-medium leading-snug">{goal.title}</Link>
       </div>
       <Photos goal={goal} />
-      <GoalFill goal={goal} />
+      <div className="goal-panel"><GoalFill goal={goal} /></div>
       <Steps goal={goal} />
       <Gauge value={p.periodic ? p.ratio : p.capped} todo={p.todo} label={goal.status === 'done' ? 'Accompli' : p.periodic ? p.label : ''} />
       <NextMark goal={goal} value={p.capped} />

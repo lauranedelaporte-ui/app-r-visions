@@ -148,7 +148,7 @@ export function Chip({ color, children, className }: { color?: string; children:
 
 export function Stat({ label, value, sub, color }: { label: string; value: ReactNode; sub?: ReactNode; emoji?: string; color?: string }) {
   return (
-    <div className="card card-pad">
+    <div className="stat card card-pad">
       <div className="flex items-center gap-2 label">
         {label}
       </div>
@@ -182,7 +182,7 @@ export function Checkbox({ checked, onChange, color, size = 26, label }: { check
       aria-pressed={checked}
       aria-label={label ?? (checked ? 'Décocher' : 'Cocher')}
       className={clsx('ck-round grid shrink-0 place-items-center rounded-full border-[3px] transition active:scale-90')}
-      style={{ width: size, height: size, borderColor: checked ? color ?? 'var(--good)' : 'var(--line)', background: checked ? color ?? 'var(--good)' : 'transparent' }}
+      style={{ width: size, height: size, borderColor: checked ? color ?? 'var(--good)' : 'var(--line)', background: checked ? color ?? 'var(--good)' : 'transparent', ...(color ? { '--ring': `color-mix(in oklab, ${color} 65%, #fff)` } : {}) } as React.CSSProperties}
     >
       {checked && (
         <svg viewBox="0 0 24 24" className="check-pop" width={size * 0.6} height={size * 0.6} fill="none" stroke="white" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">

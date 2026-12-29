@@ -37,7 +37,7 @@ export default function YearCard() {
       <div className="mt-4 grid gap-6 md:grid-cols-2 md:items-center md:gap-10">
         <div className="grid grid-cols-3 gap-x-3 gap-y-5">
           {stats.map(([v, label]) => (
-            <div key={label}>
+            <div key={label} className="year-num">
               <div className="display text-[34px] leading-none sm:text-[42px]">{v}</div>
               <div className="mt-1.5 text-[12px] leading-tight text-muted">{label}</div>
             </div>
