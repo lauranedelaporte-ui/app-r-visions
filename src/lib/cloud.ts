@@ -17,12 +17,13 @@
 import Dexie from 'dexie';
 import { db, DATA_TABLES } from '@/db/db';
 import { local } from './util';
-import { capability, capabilityRaw, hosted, type DocRef, type HostDB, type HostUser } from './host';
+import { capability, capabilityRaw, expectsHost, hosted, waitForHost, type DocRef, type HostDB, type HostUser } from './host';
 import { lostRows, salvageRows } from './syncmerge';
 
 const CHUNK = 40_000; // caractères par morceau : < 256 Kio même dans le pire cas d'échappement
 const TABLES: string[] = [...DATA_TABLES, 'files'];
 const DEBOUNCE = 2000;
+const PARALLEL = 6;
 
 export type CloudMode = 'off' | 'connecting' | 'on' | 'unavailable' | 'error';
 export interface CloudStatus {
@@ -278,12 +279,26 @@ function timed<T>(p: Promise<T>, ms = 15000): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('Le stockage en ligne ne répond pas.')), ms))]);
 }
 
-async function writeMeta(changed: string[]) {
+/**
+ * Lit la fiche `meta`. Une fiche « absente » alors que des morceaux existent est une lecture ratée,
+ * pas une sauvegarde vide : la croire vide ferait écraser les données en ligne par une app neuve.
+ */
+async function readMeta(): Promise<Meta | null> {
+  const snap = await timed(metaDoc().get(), 10000);
+  if (snap.exists) return snap.data() as unknown as Meta;
+  const probes = await Promise.all(['kv', 'goals', 'tasks', 'categories'].map((t) => timed(chunkDoc(t, 0).get(), 10000)));
+  if (probes.some((p) => p.exists)) throw new Error('Sauvegarde en ligne illisible pour le moment : nouvel essai automatique.');
+  return null;
+}
+
+async function writeMeta(changed: string[], firstSave = false) {
   if (!changed.length) return;
   // On repart de la meta en ligne : un appareil resté en veille ne doit pas
   // republier ses anciennes empreintes pour les tables qu'il n'a pas envoyées.
-  const snap = await metaDoc().get();
-  const remote = snap.exists ? ((snap.data() as unknown as Meta).tables ?? {}) : {};
+  const remote = (await readMeta().catch((e) => {
+    if (firstSave) return null; // toute première sauvegarde : les morceaux viennent d'être écrits, pas encore la fiche
+    throw e;
+  }))?.tables ?? {};
   const tables: Record<string, Known> = {};
   for (const t of TABLES) {
     const k = changed.includes(t) || !remote[t] ? known[t] : remote[t];
@@ -303,15 +318,17 @@ async function writeMeta(changed: string[]) {
 
 /** Compare une table locale avec sa version distante et agit (télécharger / envoyer / fusionner). */
 async function reconcile(t: string, remote: Known | undefined, last: Known | undefined): Promise<'push' | 'none'> {
-  const local = await serialize(t);
+  let local = await serialize(t);
   if (!remote) return local.json === '[]' ? 'none' : 'push';
   if (remote.h === local.h) {
     known[t] = { ...remote, rows: local.rows.length };
     return 'none';
   }
+  const got = await fetchRemote(t, remote);
+  // relue après l'attente du réseau : ce qui a été saisi entre-temps ici ne doit pas être effacé
+  local = await serialize(t);
   const localChanged = last?.h !== local.h;
   const remoteChanged = last?.h !== remote.h;
-  const got = await fetchRemote(t, remote);
   if (!got) {
     // rien de lisible en ligne : la version de cet appareil répare la sauvegarde, si elle a quelque chose
     if (local.json !== '[]') {
@@ -387,8 +404,8 @@ export function flush(): Promise<unknown> {
     try {
       // Jamais d'envoi à l'aveugle : si la version en ligne n'est pas celle que cet appareil
       // connaît (autre appareil, ou récupération ratée au démarrage), on fusionne d'abord.
-      const snap = await metaDoc().get();
-      const remote = snap.exists ? ((snap.data() as unknown as Meta).tables ?? {}) : {};
+      const online = await readMeta();
+      const remote = online?.tables ?? {};
       const changed: string[] = [];
       for (const t of tables) {
         const r = remote[t];
@@ -396,7 +413,7 @@ export function flush(): Promise<unknown> {
         if (r && (r.h !== known[t]?.h || (await shrank(t))) && (await reconcile(t, r, known[t])) === 'none') continue;
         if (await push(t)) changed.push(t);
       }
-      await writeMeta(changed);
+      await writeMeta(changed, !online);
       const pending = status.pending?.filter((t) => !known[t]);
       setStatus({ saving: false, mode: 'on', lastSync: new Date().toISOString(), error: undefined, pending: pending?.length ? pending : undefined });
     } catch (e) {
@@ -424,8 +441,19 @@ function errText(e: unknown) {
 export async function initCloud(waitMs = 40000): Promise<void> {
   if (started) return;
   started = true;
-  if (!hosted()) return setStatus({ mode: status.memoryOnly ? 'unavailable' : 'off' });
+  if (!hosted() && !expectsHost) return setStatus({ mode: status.memoryOnly ? 'unavailable' : 'off' });
   setStatus({ mode: 'connecting', error: undefined });
+  // claude.ai branche parfois la page un peu après son ouverture : sans attendre, l'app se croyait
+  // hors de claude.ai et s'ouvrait vide, sur l'écran de bienvenue.
+  if (!(await waitForHost(waitMs / 2))) {
+    setStatus({ mode: 'unavailable', error: 'claude.ai met du temps à donner accès à ta sauvegarde.' });
+    void waitForHost().then(() => {
+      if (hdb || status.mode === 'connecting') return;
+      started = false;
+      void initCloud(waitMs);
+    });
+    return;
+  }
   // claude.ai répond parfois lentement : on attend vraiment la sauvegarde avant d'ouvrir l'app,
   // sinon elle s'ouvrait vide (ou avec une vieille copie) sans jamais se reconnecter.
   const pair = Promise.all([capabilityRaw<HostDB>('db', retried), capabilityRaw<HostUser>('user', retried)]);
@@ -474,18 +502,21 @@ async function connect(store: HostDB, user: HostUser): Promise<void> {
     try {
       for (let attempt = 1; pending.length; attempt++) {
         try {
-          const metaSnap = await timed(metaDoc().get(), 10000);
-          const meta = metaSnap.exists ? (metaSnap.data() as unknown as Meta) : null;
+          const meta = await readMeta();
           remoteTables = meta?.tables ?? {};
           const failed: string[] = [];
-          for (const t of pending) {
-            try {
-              if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
-            } catch (e) {
-              failed.push(t);
-              lastErr = e;
+          // Plusieurs tables à la fois : une par une, l'ouverture durait plus d'une minute quand claude.ai est lent.
+          const queue = [...pending];
+          await Promise.all(Array.from({ length: PARALLEL }, async () => {
+            for (let t = queue.shift(); t; t = queue.shift()) {
+              try {
+                if ((await reconcile(t, meta?.tables?.[t], last[t])) === 'push') dirty.add(t);
+              } catch (e) {
+                failed.push(t);
+                lastErr = e;
+              }
             }
-          }
+          }));
           pending = failed;
         } catch (e) {
           lastErr = e;
@@ -522,8 +553,7 @@ function retryPending(tables: string[], last: Record<string, Known>) {
     chain = chain.then(async () => {
       tries++;
       try {
-        const snap = await timed(metaDoc().get(), 10000);
-        const meta = snap.exists ? (snap.data() as unknown as Meta) : null;
+        const meta = await readMeta();
         if (meta?.tables) remoteTables = meta.tables;
         const still: string[] = [];
         for (const t of left) {

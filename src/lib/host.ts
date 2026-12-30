@@ -33,6 +33,19 @@ export const embedded: boolean = (() => {
 /** Vrai quand claude.ai fournit ses capacités à cette page. */
 export const hosted = (): boolean => claudeUse() !== null;
 
+/** Version construite pour claude.ai : sans `window.claude`, c'est un branchement en retard, pas un site autonome. */
+export const expectsHost: boolean = typeof __ARTIFACT__ !== 'undefined' && __ARTIFACT__;
+
+/** Attend que claude.ai branche la page. Sans limite si `ms` est absent. */
+export async function waitForHost(ms = Infinity): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (!hosted()) {
+    if (Date.now() >= end) return false;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return true;
+}
+
 const cache = new Map<string, Promise<unknown>>();
 
 /** Résout une capacité claude.ai, ou `null` si elle n'est pas disponible ici. */
@@ -46,7 +59,7 @@ export function capability<T>(name: string): Promise<T | null> {
           new Promise((r) => setTimeout(() => r(null), 12000)),
         ])
       : Promise.resolve(null);
-    cache.set(name, p);
+    if (use) cache.set(name, p);
   }
   return p as Promise<T | null>;
 }
@@ -58,7 +71,7 @@ export function capabilityRaw<T>(name: string, fresh = false): Promise<T | null>
   if (!p) {
     const use = claudeUse();
     p = use ? use(name).catch(() => null) : Promise.resolve(null);
-    rawCache.set(name, p);
+    if (use) rawCache.set(name, p);
   }
   return p as Promise<T | null>;
 }

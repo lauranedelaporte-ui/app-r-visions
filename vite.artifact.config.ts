@@ -16,7 +16,7 @@ const dataUri = (f: string) => 'data:image/png;base64,' + readFileSync(fileURLTo
 
 export default defineConfig({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __ARTIFACT__: 'true' },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

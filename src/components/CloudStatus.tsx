@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { syncNow, retryCloud, getCloudStatus, onCloudStatus, type CloudStatus } from '@/lib/cloud';
-import { hosted } from '@/lib/host';
+import { expectsHost, hosted } from '@/lib/host';
 import { fmt } from '@/lib/util';
 
 export function useCloudStatus(): CloudStatus {
@@ -26,7 +26,7 @@ export function MemoryWarning() {
       </div>
     );
   }
-  if (hosted() && s.mode !== 'on' && s.mode !== 'connecting') {
+  if ((hosted() || expectsHost) && s.mode !== 'on' && s.mode !== 'connecting') {
     return (
       <div className="mb-4 flex items-center gap-3 rounded-2xl bg-warn/15 p-3 text-sm font-semibold">
         <span className="flex-1">Ta sauvegarde en ligne n’est pas branchée sur cette page : ce que tu vois n’est peut-être pas complet. Rien n’est perdu, tout est en ligne.</span>

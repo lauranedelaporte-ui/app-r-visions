@@ -6,7 +6,7 @@ import Layout from '@/components/Layout';
 import { UIProvider } from '@/components/UIProvider';
 import { configureFeedback } from '@/lib/feedback';
 import { cloudHasRows, cloudLoaded, initCloud, retryCloud } from '@/lib/cloud';
-import { hosted } from '@/lib/host';
+import { expectsHost, hosted } from '@/lib/host';
 import { TABLE_FR, useCloudStatus } from '@/components/CloudStatus';
 import LockScreen from '@/components/LockScreen';
 import Onboarding from '@/pages/Onboarding';
@@ -72,15 +72,27 @@ function LifeOS({ onReady }: { onReady: () => void }) {
     // Dans un artefact claude.ai : récupère d'abord les données en ligne (nouvel appareil, autres changements)
     void initCloud()
       .catch(() => {})
-      .then(() => (hosted() && !cloudLoaded() ? setPhase('wait') : start()));
+      .then(() => {
+        if (begun.current) return;
+        if ((hosted() || expectsHost) && !cloudLoaded()) setPhase('wait');
+        else start();
+      });
   }, [start]);
   useEffect(() => {
     if (phase === 'wait' && cloudLoaded(cloud)) start();
   }, [phase, cloud, start]);
+  useEffect(() => {
+    // Accès refusé ou pas encore donné par claude.ai : on redemande tout seul.
+    if (phase !== 'wait' || cloud.mode !== 'unavailable') return;
+    const t = setTimeout(() => void retryCloud(), 8000);
+    return () => clearTimeout(t);
+  }, [phase, cloud.mode]);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 5000);
-    return () => clearTimeout(t);
+    // Lecture très longue : on l'explique au lieu de laisser un écran vide. L'app s'ouvre dès que tout est là.
+    const w = setTimeout(() => setPhase((p) => (p === 'load' && (hosted() || expectsHost) ? 'wait' : p)), 15000);
+    return () => { clearTimeout(t); clearTimeout(w); };
   }, []);
   const data = useLifeQuery();
   const now = useNow(30000);
@@ -107,6 +119,8 @@ function LifeOS({ onReady }: { onReady: () => void }) {
     if (data) configureFeedback({ sound: data.settings.sound, haptics: data.settings.haptics });
   }, [data?.settings.sound, data?.settings.haptics]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Rien (ou presque) sur cet appareil et sauvegarde pas encore lue : ouvrir montrerait une app vide.
+  const hasLocal = !!data?.settings.onboarded && (data.goals.length > 0 || data.tasks.length > 0);
   if (phase === 'wait') {
     const names = [...new Set((cloud.pending ?? []).map((t) => TABLE_FR[t]).filter(Boolean))];
     return (
@@ -119,9 +133,10 @@ function LifeOS({ onReady }: { onReady: () => void }) {
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <button className="btn-primary btn-sm" onClick={() => void retryCloud()}>Réessayer maintenant</button>
-            <button className="btn-soft btn-sm" onClick={start}>Ouvrir quand même</button>
+            {hasLocal && <button className="btn-soft btn-sm" onClick={start}>Ouvrir quand même</button>}
           </div>
-          <p className="text-xs text-muted">Si tu ouvres quand même, il peut manquer des choses à l’écran. Elles ne sont pas perdues.</p>
+          {hasLocal && <p className="text-xs text-muted">Si tu ouvres quand même, il peut manquer des choses à l’écran. Elles ne sont pas perdues.</p>}
+          {cloud.error && <p className="text-xs text-muted">Détail : {cloud.error}</p>}
         </div>
       </div>
     );

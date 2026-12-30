@@ -7,6 +7,7 @@ import { emit } from '@/lib/events';
 import { chime, notify, buzz } from '@/lib/feedback';
 import { dayKey } from '@/lib/util';
 import { autoSyncGoogle } from '@/lib/google';
+import { useCloudStatus } from '@/components/CloudStatus';
 
 /** Tâches de fond : badges, missions, instantanés de progression, Pomodoro, rappels. */
 export default function BackgroundJobs() {
@@ -44,8 +45,13 @@ export default function BackgroundJobs() {
     return () => clearTimeout(t);
   }, [d, graph, progress]);
 
+  // Tant qu'une partie de la sauvegarde manque ici, on n'ajoute rien : ces tâches de fond
+  // recréeraient des créneaux qui existent déjà en ligne.
+  const partial = !!useCloudStatus().pending?.length;
+
   // Instantané quotidien de progression (pour les graphiques d'évolution)
   useEffect(() => {
+    if (partial) return;
     (async () => {
       const today = dayKey();
       if ((await getKV('lastSnapshot', '')) === today) return;
@@ -53,24 +59,26 @@ export default function BackgroundJobs() {
       await saveSnapshots(vals);
       await setKV('lastSnapshot', today);
     })();
-  }, [d.goals, progress]);
+  }, [d.goals, progress, partial]);
 
   // Créneaux qui se répètent (rangés dans Life OS, pas dans Google) : prépare les semaines à venir
   useEffect(() => {
+    if (partial) return;
     const run = () => void materializeRecurring().catch(() => {});
     const t = setTimeout(run, 2500);
     const id = setInterval(run, 60 * 60000);
     return () => { clearTimeout(t); clearInterval(id); };
-  }, []);
+  }, [partial]);
 
   // Google Agenda : synchro automatique à l'ouverture, au retour sur l'app et toutes les 15 min
   useEffect(() => {
+    if (partial) return;
     const t = setTimeout(() => void autoSyncGoogle(0), 1500);
     const id = setInterval(() => void autoSyncGoogle(), 15 * 60000);
     const onVis = () => { if (!document.hidden) void autoSyncGoogle(); };
     document.addEventListener('visibilitychange', onVis);
     return () => { clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
-  }, []);
+  }, [partial]);
 
   // Pomodoro : avance les phases même après une fermeture de l'app
   useEffect(() => {
