@@ -455,6 +455,93 @@ EXTRA = [
 ]
 
 
+# ---------- Méthodes « nerveuses » (ajoutées le 30 déc. à la demande, départ le 31 déc.) ----------
+# Plus de mises, moins de liquide. Elles démarrent après leur création : aucune n'a vu les prix
+# de son propre départ. Mêmes frais que les autres.
+NERV_START = pd.Timestamp("2026-12-31", tz="UTC")
+
+
+def slots_big(ctx, flags, w, maxn):
+    """Comme slots(), mais avec une grosse part (w du total) et au plus maxn positions."""
+    st = ctx["state"]
+    held = {k for k, v in st.items() if v is True}
+    out = {}
+    for k, on in flags.items():
+        if on is None or st.get(k, False) == on:
+            continue
+        if on and len(held) >= maxn:
+            continue
+        out[k] = w if on else 0.0
+        st[k] = on
+        (held.add if on else held.discard)(k)
+    return out
+
+
+def m_rsi_nerv(h, ctx):
+    st, flags = ctx["state"], {}
+    for k in KEYS:
+        r = rsi(h[k]).iloc[-1]
+        was = st.get(k, False)
+        flags[k] = True if (not was and r < 40) else False if (was and r > 50) else None
+    return slots_big(ctx, flags, 0.24, 4)
+
+
+def m_boll_nerv(h, ctx):
+    st, flags = ctx["state"], {}
+    for k in KEYS:
+        s = h[k].tail(20)
+        p, mid, sd = h[k].iloc[-1], s.mean(), s.std()
+        was = st.get(k, False)
+        flags[k] = True if (not was and p < mid - 1.5 * sd) else False if (was and p > mid) else None
+    return slots_big(ctx, flags, 0.24, 4)
+
+
+def m_swing(h, ctx):
+    """Mode nerveux : −1,5 % en un jour → gros achat ; +2 % → je vends tout ; −5 % → je coupe."""
+    st, out = ctx["state"], {}
+    ent = st.setdefault("entry", {})
+    p, prev = h.iloc[-1], h.iloc[-2]
+    for k in list(ent):
+        if p[k] >= ent[k] * 1.02 or p[k] <= ent[k] * 0.95:
+            out[k] = 0.0
+            del ent[k]
+    drops = (p / prev - 1).sort_values()
+    for k, d in drops.items():
+        if len(ent) >= 3 or d > -0.015:
+            break
+        if k not in ent and k not in out:
+            out[k] = 0.31
+            ent[k] = p[k]
+    return out
+
+
+def m_express(h, ctx):
+    """Momentum express : chaque jour, presque tout sur les 2 actifs qui montent le plus sur 3 jours."""
+    perf = h.iloc[-1] / h.iloc[-4] - 1
+    top = [k for k in perf.sort_values(ascending=False).index[:2] if perf[k] > 0]
+    return {k: (0.47 if k in top else 0.0) for k in KEYS}
+
+
+NERVOUS = [
+    ("rsinerv", "RSI nerveux", m_rsi_nerv,
+     "Le RSI, en plus impatient : j’achète dès qu’un actif est « un peu trop bas », avec de grosses parts.",
+     ["RSI sous 40 : j’achète pour 24 % du portefeuille (4 actifs au maximum).", "RSI au-dessus de 50 : je revends tout l’actif."],
+     "Plus d’opérations que le RSI classique, donc plus de frais. Démarre le 31 déc."),
+    ("bollnerv", "Bollinger nerveux", m_boll_nerv,
+     "Les bandes de Bollinger, plus serrées : j’achète dès que le prix sort un peu par le bas.",
+     ["Prix sous la bande basse serrée (moyenne 20 jours − 1,5 écart) : 24 % du portefeuille (4 actifs maximum).", "Retour au-dessus de la moyenne : je revends."],
+     "Plus de signaux, mais plus de faux signaux. Démarre le 31 déc."),
+    ("swing", "Mode nerveux", m_swing,
+     "Je fonce sur ce qui vient de chuter et je prends vite mes gains : peu d’argent de côté.",
+     ["Un actif perd 1,5 % ou plus en un jour : j’achète pour 31 % du portefeuille (3 actifs maximum).", "+2 % depuis mon achat : je vends tout.", "−5 % depuis mon achat : je coupe la perte."],
+     "Très risqué : si la baisse continue, les pertes arrivent vite. Démarre le 31 déc."),
+    ("express", "Momentum express", m_express,
+     "Chaque jour, je mets presque tout sur les 2 actifs qui montent le plus en ce moment.",
+     ["Chaque jour : 47 % dans chacun des 2 actifs qui ont le plus monté sur 3 jours.", "Si rien ne monte : tout de côté."],
+     "Le plus agressif : énormément d’opérations et de frais, gros gains ou grosses pertes. Démarre le 31 déc."),
+]
+
+
 # ---------- Méthode « Selon les infos » ----------
 # Ses opérations sont décidées par Claude à chaque relevé, d'après l'actualité
 # (économie, géopolitique, lois et régulation, résultats d'entreprises…) confirmée
@@ -552,15 +639,17 @@ def build(offline: bool) -> dict:
     test_start = px.index[60]  # 60 jours d'historique pour chauffer les indicateurs
     test_end = px.index[px.index < START][-1]
     out = []
-    for mid, name, fn, idea, rules, note in METHODS + EXTRA:
-        cash, units, trades, _ = simulate(px, fn, START)
+    for mid, name, fn, idea, rules, note in METHODS + EXTRA + NERVOUS:
+        mstart = NERV_START if fn in [x[2] for x in NERVOUS] else START
+        cash, units, trades, _ = simulate(px, fn, mstart)
         live = value(cash, units, now)
         pos = {k: round(units[k] * now[k], 2) for k in KEYS if units[k] * now[k] > 0.5}
         tc, tu, ttr, tcurve = simulate(px, fn, test_start, test_end)
         tval = value(tc, tu, px.loc[test_end])
         wk = tcurve[::7] + [tcurve[-1]]
         out.append({
-            "id": mid, "name": name, "idea": idea, "rules": rules, "note": note,
+            "id": mid, "name": name, "idea": idea, "rules": rules, "note": note, "start": fr(mstart),
+            "nerv": mstart == NERV_START,
             "value": round(live, 2), "cash": round(cash, 2), "pos": pos,
             "trades": [{"d": fr(t), "a": k, "s": s, "eur": round(e, 2)} for t, k, s, e, _ in trades[-8:]][::-1],
             "ntrades": len(trades),
