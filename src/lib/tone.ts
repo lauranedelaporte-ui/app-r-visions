@@ -5,6 +5,7 @@ const ROUTES: Record<string, number> = {
   '/': 0, '/rituel': 2, '/taches': 3, '/agenda': 1, '/chrono': 4,
   '/vision': 1, '/objectifs': 0, '/projets': 2, '/cadeaux': 3, '/habitudes': 4, '/finances': 3, '/revenus': 2, '/tiktok': 1,
   '/interieur': 1, '/progression': 2, '/stats': 4, '/bilans': 3, '/evolution': 0,
+  '/focus': 2, '/corbeille': 3, '/lettres': 4,
   '/assistant': 4, '/reglages': 2,
 };
 export const toneOf = (to: string) => `tone-${ROUTES[to] ?? 0}`;

@@ -115,7 +115,7 @@ export default function Agenda() {
   const [params, setParams] = useSearchParams();
   const jour = params.get('jour');
   const [view, setViewRaw] = useState<View>(() => {
-    if (jour) return 'day';
+    if (jour) return params.get('vue') === 'mois' ? 'month' : 'day';
     const saved = local.get(VIEW_KEY);
     return saved === 'day' || saved === 'three' || saved === 'week' || saved === 'month' ? saved : window.innerWidth < 640 ? 'day' : 'week';
   });
@@ -149,7 +149,7 @@ export default function Agenda() {
     const j = params.get('jour');
     if (j && /^\d{4}-\d{2}-\d{2}$/.test(j)) {
       setCursor(parseDay(j));
-      setViewRaw('day');
+      setViewRaw(params.get('vue') === 'mois' ? 'month' : 'day');
     }
     if (params.get('mode') || params.get('plan') || j) setParams({}, { replace: true });
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps

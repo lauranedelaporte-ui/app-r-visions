@@ -1,5 +1,5 @@
 import {
-  Home, Target, CalendarDays, ListChecks, Gift, Timer, Repeat, BarChart3, Sparkles, BookHeart, History, Wallet, Trophy, Bot, Settings, FolderKanban, Coins, Sunrise, Clapperboard, ClipboardCheck, LayoutGrid,
+  Home, Target, CalendarDays, ListChecks, Gift, Timer, Repeat, BarChart3, Sparkles, BookHeart, History, Wallet, Trophy, Bot, Settings, FolderKanban, Coins, Sunrise, Clapperboard, ClipboardCheck, LayoutGrid, Hourglass, Mail, Trash2,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -11,6 +11,7 @@ export const NAV_GROUPS = [
       { to: '/taches', label: 'Mes tâches', icon: ListChecks },
       { to: '/agenda', label: 'Agenda', icon: CalendarDays },
       { to: '/chrono', label: 'Chronomètre', icon: Timer },
+      { to: '/focus', label: 'Focus 15 min', icon: Hourglass },
     ],
   },
   {
@@ -30,6 +31,8 @@ export const NAV_GROUPS = [
     title: 'Grandir',
     items: [
       { to: '/interieur', label: 'Intérieur & journal', icon: BookHeart },
+      { to: '/corbeille', label: 'Corbeille à pensées', icon: Trash2 },
+      { to: '/lettres', label: 'Lettre au futur', icon: Mail },
       { to: '/progression', label: 'Progression & récompenses', icon: Trophy },
       { to: '/stats', label: 'Statistiques', icon: BarChart3 },
       { to: '/bilans', label: 'Bilans', icon: ClipboardCheck },

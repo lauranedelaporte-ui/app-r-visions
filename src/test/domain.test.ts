@@ -1,3 +1,6 @@
+import { yearMonths, wheelYear } from '@/domain/monthWheel';
+import { letterDates, letterState, sortLetters, type Letter } from '@/domain/letters';
+import { countdownLeft, start as startT, stop as stopT, pause as pauseT } from '@/domain/timer';
 import { groupByKind, reorderWithin, taskKind } from '@/domain/taskKind';
 import { dayScore } from '@/domain/dayScore';
 import { balance, parseSplit } from '@/domain/split';
@@ -655,5 +658,41 @@ describe('habitude du mois ou de la semaine', () => {
     expect(periodDone(h('monthly'), l, new Date(2026, 3, 1))).toBe(false);
     expect(periodDone(h('weekly'), l, new Date(2026, 2, 8))).toBe(true);
     expect(periodDone(h('weekly'), l, new Date(2026, 2, 9))).toBe(false);
+  });
+});
+
+describe('roue des mois', () => {
+  it('compte ce qui est noté dans chaque mois, et prépare l’année suivante en décembre', () => {
+    const m = yearMonths({
+      blocks: [block({ start: '2027-01-05T09:00:00', min: 30 }), block({ start: '2026-01-05T09:00:00', min: 30 })],
+      tasks: [task({ dueDate: '2027-03-02' }), task({ dueDate: '2027-03-03', status: 'done' })],
+      goals: [goal({ targetDate: '2027-12-31' }), goal({ targetDate: '2027-12-31', status: 'done' })],
+    }, 2027);
+    expect([m[0].blocks, m[2].tasks, m[11].goals.length, m[5].empty]).toEqual([1, 1, 1, true]);
+    expect(wheelYear(new Date(2026, 11, 30))).toBe(2027);
+    expect(wheelYear(new Date(2027, 0, 1))).toBe(2027);
+  });
+});
+
+describe('lettres au futur', () => {
+  const l = (p: Partial<Letter>): Letter => ({ id: 'a', text: 't', createdAt: '2026-12-30T10:00:00Z', openOn: '2027-06-30', ...p });
+  it('reste fermée jusqu’à la date, puis s’ouvre', () => {
+    expect(letterState(l({}), '2027-06-29')).toBe('sealed');
+    expect(letterState(l({}), '2027-06-30')).toBe('ready');
+    expect(letterState(l({ openedAt: '2027-07-01T10:00:00Z' }), '2027-07-02')).toBe('opened');
+    expect(letterDates('2026-12-30').map((x) => x.day)).toEqual(['2027-01-30', '2027-06-30', '2027-12-30', '2027-12-31']);
+    expect(sortLetters([l({ id: 'far', openOn: '2028-01-01' }), l({ id: 'near', openOn: '2027-01-02' }), l({ id: 'ready', openOn: '2026-01-01' })], '2026-12-30').map((x) => x.id)).toEqual(['ready', 'near', 'far']);
+  });
+});
+
+describe('compte à rebours Focus', () => {
+  const t0 = new Date('2026-12-30T10:00:00Z');
+  const at = (min: number) => new Date(t0.getTime() + min * 60000);
+  it('ne note que la durée visée, même si l’app était fermée, et tient compte des pauses', () => {
+    const s = startT({ targetMs: 15 * 60000 }, t0);
+    expect(countdownLeft(s, at(5))).toBe(10 * 60000);
+    expect(stopT(s, at(60))).toEqual({ start: t0.toISOString(), end: at(15).toISOString(), durationSec: 900 });
+    expect(countdownLeft(pauseT(s, at(5)), at(60))).toBe(10 * 60000);
+    expect(countdownLeft(startT({}, t0), at(5))).toBeNull();
   });
 });

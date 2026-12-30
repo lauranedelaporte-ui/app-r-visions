@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLife, useTimer } from '@/db/hooks';
 import { activeDays, BADGES, levelInfo, missionRef, missions, streak, totalXp } from '@/domain/gamification';
-import { awardXp, getKV, materializeRecurring, saveSnapshots, setKV, tickPomodoro, unlockBadges } from '@/db/actions';
+import { awardXp, getKV, materializeRecurring, saveSnapshots, setKV, stopTimer, tickPomodoro, unlockBadges } from '@/db/actions';
+import { countdownLeft } from '@/domain/timer';
 import { emit } from '@/lib/events';
 import { chime, notify, buzz } from '@/lib/feedback';
 import { dayKey } from '@/lib/util';
@@ -89,6 +90,26 @@ export default function BackgroundJobs() {
     }, 1000);
     return () => clearInterval(id);
   }, [timer.mode, timer.status, d.settings.pomodoro]);
+
+  // Focus : fin du compte à rebours, même après une fermeture de l'app
+  useEffect(() => {
+    if (!timer.targetMs || timer.status !== 'running') return;
+    let ended = false;
+    const check = async () => {
+      if (ended || countdownLeft(timer) !== 0) return;
+      ended = true;
+      const s = await stopTimer();
+      if (!s) return;
+      const min = Math.round(s.durationSec / 60);
+      chime('timer');
+      buzz([40, 60, 40]);
+      emit({ type: 'toast', message: `${min} minutes de focus, c’est fait.`, tone: 'good' });
+      if (document.hidden) notify('Focus terminé', `${min} minutes, c’est fait.`);
+    };
+    void check();
+    const id = setInterval(check, 500);
+    return () => clearInterval(id);
+  }, [timer]);
 
   // Rappels doux (quand l'app est ouverte / installée)
   useEffect(() => {

@@ -26,6 +26,8 @@ export interface TimerState {
   /** début de la pause courante (si phase break/long) */
   breakStartedAt?: string;
   completedPomodoros: number;
+  /** compte à rebours (Focus) : durée de travail visée */
+  targetMs?: number;
 }
 
 export interface PomodoroCfg {
@@ -105,7 +107,15 @@ export function startWorkPhase(s: TimerState, now = new Date()): TimerState {
   return { ...s, phase: 'work', phaseWorkStartMs: s.accumulatedMs, breakStartedAt: undefined, status: 'running', segmentStart: now.toISOString(), pausedAt: undefined };
 }
 
+/** Compte à rebours : temps restant, ou null si ce chronomètre n'en est pas un. */
+export function countdownLeft(s: TimerState, now = new Date()): number | null {
+  return s.status === 'idle' || !s.targetMs ? null : Math.max(0, s.targetMs - workMs(s, now));
+}
+
+/** Un compte à rebours fini pendant que l'app était fermée s'arrête à l'heure prévue, sans compter le temps en trop. */
 export function stop(s: TimerState, now = new Date()) {
-  const ms = workMs(s, now);
-  return { start: s.startedAt ?? now.toISOString(), end: now.toISOString(), durationSec: Math.round(ms / 1000) };
+  const over = s.targetMs ? Math.max(0, workMs(s, now) - s.targetMs) : 0;
+  const end = new Date(now.getTime() - over);
+  const ms = workMs(s, now) - over;
+  return { start: s.startedAt ?? end.toISOString(), end: end.toISOString(), durationSec: Math.round(ms / 1000) };
 }

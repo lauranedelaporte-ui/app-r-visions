@@ -159,6 +159,8 @@ export interface TimeSession {
   /** Identifiant Google du créneau : il survit aux resynchronisations, contrairement à blockId. */
   blockExt?: string;
   pomodoros?: number;
+  /** faite avec le compte à rebours « Focus » */
+  countdown?: boolean;
   createdAt: ISO;
 }
 

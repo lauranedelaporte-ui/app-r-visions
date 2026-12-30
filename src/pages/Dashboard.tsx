@@ -5,6 +5,7 @@ import { useLife, useTimer } from '@/db/hooks';
 import { Card, Checkbox, ProgressBar } from '@/ui/kit';
 import { progressText } from '@/domain/progress';
 import TaskRow from '@/components/TaskRow';
+import MonthWheel from '@/components/MonthWheel';
 import DaySummary from '@/components/DaySummary';
 import HabitFlower from '@/components/HabitFlower';
 import Cover from '@/components/Cover';
@@ -222,39 +223,45 @@ export default function Dashboard() {
           <h1 className="home-title display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
             Planner
           </h1>
-          <DaySummary />
-          <div className="flex flex-wrap gap-2">
-            {!ritualDone && (
-              <Link to="/rituel" className="btn-soft btn-sm">
-                {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
-              </Link>
-            )}
-            <AddPhotosButton />
-          </div>
-          {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
-
-          <div className="grid gap-4 md:grid-cols-2 min-[1500px]:grid-cols-1">
-            <HabitDots />
-
-            <div className="card-dark px-6 py-5 max-md:order-first">
-              <div className="card-head flex items-baseline justify-between gap-3">
-                <span className="t-title text-2xl tracking-tight">Priorités</span>
-                <span className="t-soft text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
-              </div>
-              {priorities.length ? (
-                <div className="mt-3 space-y-1">
-                  {priorities.map((t) => (
-                    <div key={t.id} className="flex items-center gap-3 text-sm">
-                      <TaskCheck task={t} />
-                      <button type="button" className="min-w-0 flex-1 truncate py-1.5 text-left opacity-90" onClick={() => ui.editTask(t)}>{t.title}</button>
-                      <button type="button" className="grid h-8 w-8 place-items-center rounded-full opacity-50 hover:bg-veil/10 hover:opacity-100" onClick={() => setWhy(t)} title="J’ai du mal à commencer" aria-label="J’ai du mal à commencer"><Lightbulb size={15} /></button>
-                    </div>
-                  ))}
+          {/* Deux colonnes sur ordinateur ; une seule sur téléphone et grand écran, dans l'ordre des « order-n » */}
+          <div className="grid items-start gap-4 md:grid-cols-2 min-[1500px]:grid-cols-1">
+            <div className="contents md:block md:space-y-4 min-[1500px]:contents">
+              <div className="order-1"><MonthWheel /></div>
+              <div className="card-dark order-4 px-6 py-5">
+                <div className="card-head flex items-baseline justify-between gap-3">
+                  <span className="t-title text-2xl tracking-tight">Priorités</span>
+                  <span className="t-soft text-[12.5px] opacity-50">Série · {st.current} jour{st.current > 1 ? 's' : ''}</span>
                 </div>
-              ) : (
-                <p className="mt-3 text-sm opacity-70">Rien d’urgent aujourd’hui. Profite d’une journée plus légère.</p>
-              )}
-              <button type="button" className="t-soft mt-3 flex items-center gap-1.5 text-[12.5px] opacity-60 hover:opacity-100" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={14} /> Ajouter une priorité</button>
+                {priorities.length ? (
+                  <div className="mt-3 space-y-1">
+                    {priorities.map((t) => (
+                      <div key={t.id} className="flex items-center gap-3 text-sm">
+                        <TaskCheck task={t} />
+                        <button type="button" className="min-w-0 flex-1 truncate py-1.5 text-left opacity-90" onClick={() => ui.editTask(t)}>{t.title}</button>
+                        <button type="button" className="grid h-8 w-8 place-items-center rounded-full opacity-50 hover:bg-veil/10 hover:opacity-100" onClick={() => setWhy(t)} title="J’ai du mal à commencer" aria-label="J’ai du mal à commencer"><Lightbulb size={15} /></button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm opacity-70">Rien d’urgent aujourd’hui. Profite d’une journée plus légère.</p>
+                )}
+                <button type="button" className="t-soft mt-3 flex items-center gap-1.5 text-[12.5px] opacity-60 hover:opacity-100" onClick={() => ui.editTask({ plannedDate: today, importance: 3 })}><Plus size={14} /> Ajouter une priorité</button>
+              </div>
+            </div>
+            <div className="contents md:block md:space-y-4 min-[1500px]:contents">
+              <div className="order-2"><DaySummary /></div>
+              <div className="order-3 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {!ritualDone && (
+                    <Link to="/rituel" className="btn-soft btn-sm">
+                      {hour < 15 ? <Sunrise size={16} /> : <Moon size={16} />} {hour < 15 ? 'Rituel du matin' : 'Bilan du soir'} · 3 min
+                    </Link>
+                  )}
+                  <AddPhotosButton />
+                </div>
+                {st.daysSinceActive !== null && st.daysSinceActive >= 3 && <Comeback days={st.daysSinceActive} />}
+              </div>
+              <div className="order-5"><HabitDots /></div>
             </div>
           </div>
         </div>

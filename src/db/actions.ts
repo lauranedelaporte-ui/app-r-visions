@@ -393,10 +393,11 @@ export async function stopTimer(): Promise<TimeSession | null> {
   }
   const t = s.taskId ? await db.tasks.get(s.taskId) : undefined;
   const session: TimeSession = {
-    id: uid(), start: r.start, end: r.end, durationSec: r.durationSec, taskId: s.taskId, goalId: s.goalId ?? t?.goalId ?? undefined,
+    // même identifiant sur deux appareils : la fin d'un compte à rebours n'est jamais notée deux fois
+    id: s.targetMs ? `focus-${s.startedAt}` : uid(), countdown: s.targetMs ? true : undefined, start: r.start, end: r.end, durationSec: r.durationSec, taskId: s.taskId, goalId: s.goalId ?? t?.goalId ?? undefined,
     habitId: s.habitId, categoryId: s.categoryId, label: s.label, source: 'timer', pomodoros: s.completedPomodoros || undefined, createdAt: nowIso(),
   };
-  await db.sessions.add(session);
+  await db.sessions.put(session);
   await awardSessionXp(session);
   if (t && t.status === 'todo') await db.tasks.update(t.id, { status: 'doing' });
   if (s.habitId) await logHabit(s.habitId, dayKey(), { minutes: Math.round(r.durationSec / 60) });

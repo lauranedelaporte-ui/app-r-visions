@@ -36,6 +36,9 @@ const Assistant = lazy(() => import('@/pages/Assistant'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const Ritual = lazy(() => import('@/pages/Ritual'));
 const More = lazy(() => import('@/pages/More'));
+const Bin = lazy(() => import('@/pages/Bin'));
+const Letters = lazy(() => import('@/pages/Letters'));
+const Focus = lazy(() => import('@/pages/Focus'));
 const Shortcut = lazy(() => import('@/pages/Shortcut'));
 
 /** L'écran d'ouverture couvre le chargement, puis s'efface quand l'app est prête (ou a quelque chose à demander). */
@@ -143,6 +146,9 @@ function LifeOS({ onReady }: { onReady: () => void }) {
           <Suspense fallback={<div className="py-20 text-center text-3xl">🌱</div>}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/corbeille" element={<Bin />} />
+              <Route path="/lettres" element={<Letters />} />
+              <Route path="/focus" element={<Focus />} />
               <Route path="/rituel" element={<Ritual />} />
               <Route path="/objectifs" element={<Goals />} />
               <Route path="/objectifs/:id" element={<GoalDetail />} />

@@ -1315,3 +1315,81 @@ path.art-leaf {
 .habit-day-part { background: color-mix(in oklab, var(--hc) 22%, var(--card)); }
 .habit-day-done { color: #fff; background: var(--hc-strong); }
 .habit-day-today { box-shadow: 0 0 0 1.5px var(--hc-strong); }
+
+/* Roue des mois */
+.wheel-month { cursor: pointer; outline: none; }
+.wheel-month path { fill: var(--tint, var(--soft)); stroke: transparent; stroke-width: 2; transition: fill 0.25s; }
+.wheel-month text { fill: var(--ink); font-size: 12.5px; font-weight: 500; pointer-events: none; transition: fill 0.25s; }
+.wheel-month circle { fill: var(--tone, var(--accent)); }
+.wheel-month:hover path { fill: color-mix(in oklab, var(--tone, var(--accent)) 14%, var(--tint, var(--soft))); }
+.wheel-on path, .wheel-on:hover path { fill: var(--accent); }
+.wheel-on text { fill: var(--accent-ink); }
+.wheel-month:focus-visible path { stroke: var(--ink); }
+.wheel-link {
+  display: flex;
+  min-height: 74px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  background: var(--tint, var(--soft));
+  transition: transform 0.15s ease-out;
+}
+.wheel-link:active { transform: scale(0.96); }
+.wheel-link svg { color: var(--tone, var(--accent)); }
+/* Corbeille à pensées */
+.bin-stage { position: relative; height: 230px; }
+.bin-paper { position: absolute; inset: 0; transition: transform 0.75s cubic-bezier(0.6, 0, 0.4, 1), opacity 0.3s 0.4s, border-radius 0.75s; border-radius: 14px; overflow: hidden; }
+.bin-paper textarea, .letter-paper {
+  display: block;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  padding: 13px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  outline: none;
+  font-size: 16px;
+  line-height: 32px;
+  color: var(--ink);
+  background: repeating-linear-gradient(transparent 0 31px, color-mix(in oklab, var(--accent) 13%, transparent) 31px 32px) 0 12px / 100% 100% local, color-mix(in oklab, var(--accent) 4%, var(--card));
+}
+.letter-paper { height: 266px; }
+.bin-paper textarea:focus, .letter-paper:focus { border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.bin-paper-off { opacity: 0; transform: scale(0.16, 0.24) rotate(24deg); border-radius: 50%; }
+.bin-ball { position: absolute; left: calc(50% - 34px); top: calc(50% - 34px); width: 68px; height: 68px; animation: ball-in 0.75s cubic-bezier(0.5, 0, 0.3, 1.2) backwards; }
+.bin-ball-throw { animation: ball-throw 0.85s cubic-bezier(0.45, 0.05, 0.7, 0.6) forwards; }
+@keyframes ball-in { 0%, 45% { opacity: 0; transform: scale(1.9) rotate(-50deg); } 100% { opacity: 1; transform: none; } }
+@keyframes ball-throw { 35% { transform: translateY(-66px) rotate(150deg) scale(0.95); } 100% { transform: translateY(176px) rotate(420deg) scale(0.5); } }
+.ball { fill: color-mix(in oklab, var(--accent) 10%, #fffdfb); stroke: color-mix(in oklab, var(--accent) 45%, #fff); stroke-width: 1; stroke-linejoin: round; }
+.ball-fold { fill: none; stroke: color-mix(in oklab, var(--accent) 30%, #fff); stroke-width: 0.8; stroke-linejoin: round; }
+.bin-body { fill: color-mix(in oklab, #51785a 20%, transparent); stroke: #51785a; stroke-width: 1.6; }
+.bin-line { fill: none; stroke: color-mix(in oklab, #51785a 55%, transparent); stroke-width: 1.6; stroke-linecap: round; }
+.bin-rim { fill: #51785a; }
+.bin-shake { transform-origin: 50% 100%; animation: bin-shake 0.5s ease-out; }
+@keyframes bin-shake { 20% { transform: rotate(-3deg) scaleY(0.97); } 55% { transform: rotate(2.5deg); } }
+/* Lettres */
+.env-body { fill: #ecdcea; stroke: #7d5079; stroke-width: 1.4; }
+.env-flap { fill: #dfc9dc; stroke: #7d5079; stroke-width: 1.4; stroke-linejoin: round; }
+.env-sheet { fill: #fffdfb; stroke: #7d5079; stroke-width: 1.2; }
+.env-line { fill: none; stroke: #7d5079; stroke-width: 1.4; stroke-linejoin: round; }
+.env-seal { fill: #8a2440; }
+.env-heart { fill: #fbe9e6; }
+.env-ready { animation: env-ready 2.4s ease-in-out infinite; }
+@keyframes env-ready { 50% { transform: translateY(-3px); } }
+/* Focus */
+.focus-glow { position: relative; display: grid; place-items: center; }
+.focus-glow::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #f6e2c8, #f9dcdd 45%, #ecdcea 85%); opacity: 0.75; }
+.dark .focus-glow::before { opacity: 0.12; }
+.focus-glow-on::before { animation: focus-breathe 8s ease-in-out infinite; }
+@keyframes focus-breathe { 50% { transform: scale(0.9); opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .bin-ball, .bin-ball-throw, .bin-shake, .env-ready, .focus-glow-on::before { animation: none; }
+  .bin-paper { transition: none; }
+}
