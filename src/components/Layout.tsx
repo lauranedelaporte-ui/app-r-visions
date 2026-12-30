@@ -54,23 +54,23 @@ function TopStats() {
 function Sidebar() {
   const ui = useUI();
   return (
-    <aside className="side glass fixed bottom-4 left-4 top-4 z-40 hidden w-60 flex-col rounded-[26px] py-4 lg:flex">
-      <Link to="/" className="display px-6 pb-3 text-[30px] leading-none">Life OS</Link>
-      <nav className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3" aria-label="Menu principal">
+    <aside className="side glass fixed bottom-4 left-4 top-4 z-40 hidden w-60 flex-col rounded-[26px] py-4 desk:flex rail:bottom-3 rail:left-3 rail:top-3 rail:w-[84px] rail:rounded-[22px] rail:py-3">
+      <Link to="/" className="display px-6 pb-3 text-[30px] leading-none rail:px-1 rail:pb-2 rail:text-center rail:text-[18px]">Life OS</Link>
+      <nav className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 rail:space-y-1.5 rail:px-1.5" aria-label="Menu principal">
         {NAV_GROUPS.map((g) => (
           <div key={g.title}>
-            <div className="t-soft px-3 pb-1 text-[12px] text-muted">{g.title}</div>
+            <div className="t-soft px-3 pb-1 text-[12px] text-muted rail:hidden">{g.title}</div>
             {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] t-soft transition-colors', isActive ? 'bg-veil/70' : 'hover:bg-veil/30')}>
+              <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx('flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13.5px] t-soft transition-colors rail:flex-col rail:gap-1 rail:px-0.5 rail:text-center rail:text-[10.5px] rail:leading-tight', isActive ? 'bg-veil/70' : 'hover:bg-veil/30')}>
                 <it.icon size={17} strokeWidth={1.7} className={`nav-ico shrink-0 opacity-70 ${toneOf(it.to)}`} />
-                <span className="truncate">{it.label}</span>
+                <span className="truncate rail:line-clamp-2 rail:max-w-full rail:whitespace-normal">{it.label}</span>
               </NavLink>
             ))}
           </div>
         ))}
       </nav>
-      <div className="px-4 pt-3">
-        <button type="button" className="btn-primary w-full" onClick={() => ui.editTask({ plannedDate: dayKey() })}><Plus size={16} /> Ajouter une tâche</button>
+      <div className="px-4 pt-3 rail:px-2.5 rail:pt-2">
+        <button type="button" className="btn-primary w-full rail:px-0" aria-label="Ajouter une tâche" title="Ajouter une tâche" onClick={() => ui.editTask({ plannedDate: dayKey() })}><Plus size={16} /> <span className="rail:hidden">Ajouter une tâche</span></button>
       </div>
     </aside>
   );
@@ -87,23 +87,23 @@ export default function Layout({ children }: { children: ReactNode }) {
   const here = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
   const inMore = !DOCK.some((it) => here(it.to));
   return (
-    <div className="min-h-full lg:pl-64">
+    <div className="min-h-full lg:pl-64 rail:pl-[92px]">
       <Sidebar />
       <header className="top safe-top relative z-30">
         <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-5 lg:px-8">
-          <Link to="/" className="eyebrow min-w-0 truncate"><span className="lg:hidden">Life OS · </span><span className="opacity-70">{fmt(new Date(), 'EEE d MMM')}</span></Link>
+          <Link to="/" className="eyebrow min-w-0 truncate"><span className="desk:hidden">Life OS · </span><span className="opacity-70">{fmt(new Date(), 'EEE d MMM')}</span></Link>
           <div className="flex items-center gap-1">
             <SearchButton />
             <TopStats />
           </div>
         </div>
       </header>
-      <main className="page mx-auto max-w-[1500px] px-4 pb-40 pt-2 lg:px-8 lg:pb-16"><MemoryWarning />{children}</main>
+      <main className="page mx-auto max-w-[1500px] px-4 pb-40 pt-2 desk:pb-16 lg:px-8"><MemoryWarning />{children}</main>
 
       <TimerPill />
 
       {/* Barre du bas : les pages du quotidien, « Plus » pour tout le reste, et l'ajout rapide à côté */}
-      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-1.5 z-40 flex items-center justify-center gap-2 px-3 sm:bottom-4 lg:hidden">
+      <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-1.5 z-40 flex items-center justify-center gap-2 px-3 sm:bottom-4 desk:hidden">
         <div className="dock glass pointer-events-auto flex h-[60px] min-w-0 flex-1 rounded-full p-1 sm:flex-none" style={{ background: 'var(--dock)' }}>
           {DOCK.map((it) => (
             <NavLink key={it.to} to={it.to} end={it.to === '/'} className={({ isActive }) => clsx(DOCK_ITEM, it.wide && 'hidden md:flex', isActive ? 'dock-on' : 'hover:bg-veil/30')}>

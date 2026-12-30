@@ -8,6 +8,13 @@
 @import '@fontsource/newsreader/latin-300-italic.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Ordinateur (souris ou trackpad) : menu à gauche même dans une fenêtre étroite. « rail » : fenêtre étroite, menu fin. */
+@custom-variant desk {
+  @media (min-width: 1024px), (min-width: 500px) and (hover: hover) and (pointer: fine) { @slot; }
+}
+@custom-variant rail {
+  @media (min-width: 500px) and (max-width: 1023.98px) and (hover: hover) and (pointer: fine) { @slot; }
+}
 
 /* Ancien thème « verre pastel », gardé en option dans Réglages : fond dégradé, cartes translucides, encre prune (jamais de noir pur). */
 :root {

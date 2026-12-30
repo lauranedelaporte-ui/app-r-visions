@@ -42,8 +42,9 @@ html.lw-on #root{visibility:hidden}
 #lw .wait{margin:auto;text-align:center;padding:20px}
 #lw-back,#lw-inst{position:fixed;z-index:9998;right:16px;bottom:88px;display:flex;align-items:center;border-radius:999px;background:var(--dark);color:#fff;font:600 14px/1 inherit;font-family:inherit;box-shadow:0 6px 20px #0003}
 #lw-back,#lw-inst button{border:0;cursor:pointer;color:#fff;background-color:transparent;font:inherit;font-weight:600;padding:14px 16px;min-height:44px}
-#lw-back{background-color:var(--dark);font-size:14px}
+#lw-back{background-color:var(--card);color:var(--accent);font-size:13px;padding:10px 14px;min-height:38px;border:1px solid var(--line)}
 #lw-inst #lw-no{padding:14px 16px 14px 4px;opacity:.7}
+@media(min-width:500px) and (hover:hover) and (pointer:fine){#lw-back,#lw-inst{bottom:20px}}
 @media(prefers-reduced-motion:reduce){#lw .bar div{transition:none}}
 </style>
 <div id="lw" aria-label="Ma journée">
@@ -54,11 +55,11 @@ html.lw-on #root{visibility:hidden}
     <form id="lw-f"><input id="lw-new" placeholder="Ajouter une tâche" aria-label="Ajouter une tâche pour aujourd’hui" autocomplete="off"><button aria-label="Ajouter">+</button></form></section>
   <footer><button id="lw-full">Ouvrir Life OS</button><button id="lw-tray" hidden>Barre du haut</button></footer>
 </div>
-<button id="lw-back" hidden>Revenir au widget</button>
-<div id="lw-inst" hidden><button id="lw-go">Installer le widget sur ce Mac</button><button id="lw-no" aria-label="Masquer">✕</button></div>
+<button id="lw-back" title="Passer en petit widget « ma journée »" hidden>Widget</button>
+<div id="lw-inst" hidden><button id="lw-go">Installer l’app sur ce Mac</button><button id="lw-no" aria-label="Masquer">✕</button></div>
 <script type="module">
 {
-const $=i=>document.getElementById(i),root=document.documentElement,SMALL={width:370,height:680};
+const $=i=>document.getElementById(i),root=document.documentElement,SMALL={width:370,height:680},BIG={width:1280,height:820};
 const two=n=>String(n).padStart(2,'0'),hm=d=>two(d.getHours())+':'+two(d.getMinutes());
 const ymd=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
@@ -69,10 +70,13 @@ const start=async()=>{
   if(!window.claude?.use)return;
   desk=await claude.use('desktop').catch(()=>null);
   if(!desk?.window)return offer();
-  root.classList.add('lw-on');
   icon();
-  desk.window.setOptions({...SMALL,minWidth:320,minHeight:460}).catch(console.error);
-  $('lw-full').onclick=()=>{root.classList.remove('lw-on');$('lw-back').hidden=false;desk.window.place({pin:'top_left',width:1180,height:800}).catch(()=>{})};
+  /* L'app s'ouvre en version ordinateur ; le widget reste à un clic. Toujours les mêmes options, sinon la page se recharge en boucle. */
+  $('lw-back').hidden=false;
+  const big=()=>desk.window.place({pin:'top_left',...BIG});
+  const grow=()=>{if(innerWidth<1024&&!root.classList.contains('lw-on'))big().catch(()=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)grow()},{once:true}))};
+  desk.window.setOptions({...BIG,minWidth:320,minHeight:460}).then(r=>{if(!r?.reloading)grow()}).catch(e=>{console.error(e);grow()});
+  $('lw-full').onclick=()=>{root.classList.remove('lw-on');$('lw-back').hidden=false;big().catch(()=>{})};
   $('lw-back').onclick=()=>{root.classList.add('lw-on');$('lw-back').hidden=true;desk.window.place({pin:'top_left',...SMALL}).catch(()=>{});draw()};
   $('lw-f').onsubmit=async e=>{e.preventDefault();const t=$('lw-new').value.trim();if(!t||!L)return;$('lw-new').value='';await L.add({title:t,plannedDate:ymd(new Date())});draw()};
   $('lw-tray').onclick=async()=>{const r=await desk.permissions.request(['menu-bar']).catch(()=>null);if(r?.['menu-bar']==='granted'){trayOn=true;$('lw-tray').hidden=true;trayT='';draw()}else if(r?.['menu-bar']==='denied')$('lw-tray').hidden=true};
