@@ -1,3 +1,4 @@
+import { dayScore } from '@/domain/dayScore';
 import { balance, parseSplit } from '@/domain/split';
 import { boardGoals } from '@/domain/goalBoard';
 import { describe, it, expect } from 'vitest';
@@ -600,5 +601,16 @@ describe('cartes d’objectifs', () => {
     expect(balance(['a', 'b'], { a: 1, b: 3 })).toEqual({ a: 25, b: 75 });
     expect(parseSplit('Voici : [{"n":1,"part":60},{"n":2,"part":60}]', ['a', 'b'])).toEqual({ a: 50, b: 50 });
     expect(parseSplit('[{"n":1,"part":60}]', ['a', 'b'])).toBeNull();
+  });
+});
+
+describe('la journée en un pourcentage', () => {
+  it('compte une seule fois une tâche qui a son créneau, et ignore les retards', () => {
+    const done = task({ id: 'a', status: 'done', completedAt: '2026-03-03T10:00:00', plannedDate: '2026-03-03' });
+    const tasks = [done, task({ id: 'b', plannedDate: '2026-03-03' }), task({ id: 'late', plannedDate: '2026-03-01' })];
+    const d = { tasks, blocks: [block({ taskId: 'a', start: '2026-03-03T09:00:00', min: 60 })], sessions: [], habits: [], habitLogs: [] };
+    const g = buildGraph([], tasks);
+    expect(dayScore(d, g, '2026-03-03')).toMatchObject({ done: 1, total: 2, ratio: 0.5, blocks: { done: 1, total: 1 }, tasks: { done: 0, total: 1 } });
+    expect(dayScore(d, g, '2026-03-04').ratio).toBeNull();
   });
 });

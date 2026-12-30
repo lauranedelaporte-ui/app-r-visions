@@ -14,6 +14,7 @@ import { Checkbox, Field, Modal } from '@/ui/kit';
 import { dayKey, minutesLabel, nowIso, uid } from '@/lib/util';
 import { buzz, chime } from '@/lib/feedback';
 import { toast } from '@/lib/events';
+import { useTween } from '@/lib/useTween';
 import { toneOfArt } from '@/lib/tone';
 import { StoredImage } from './Media';
 import { useUI } from './UIProvider';
@@ -28,27 +29,6 @@ export const useBoardPrefs = () => useLiveQuery(() => getKV<BoardPrefs>(PREFS, {
 export const saveBoardPrefs = async (f: (p: BoardPrefs) => BoardPrefs) => setKV(PREFS, f(await getKV<BoardPrefs>(PREFS, {})));
 
 const nf = (n: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(n);
-
-/** Le chiffre glisse vers sa nouvelle valeur. */
-function useTween(value: number) {
-  const [shown, setShown] = useState(value);
-  const cur = useRef(value);
-  useEffect(() => {
-    const from = cur.current;
-    if (from === value) return;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 700);
-      cur.current = k === 1 ? value : from + (value - from) * (1 - (1 - k) ** 3);
-      setShown(cur.current);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return Number.isInteger(value) ? Math.round(shown) : shown;
-}
 
 /** Dessin, chiffre et boutons rapides : tout ce qui sert à remplir un objectif. */
 export function GoalFill({ goal }: { goal: Goal }) {
