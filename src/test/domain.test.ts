@@ -249,7 +249,7 @@ describe('finances', () => {
   });
 });
 
-import { habitStats } from '@/domain/habits';
+import { habitStats, habitTotal } from '@/domain/habits';
 import { activeDays } from '@/domain/gamification';
 import { projectProgress } from '@/domain/projects';
 import type { Habit, HabitLog, Project } from '@/db/types';
@@ -634,5 +634,13 @@ describe('la journée en un pourcentage', () => {
     const g = buildGraph([], tasks);
     expect(dayScore(d, g, '2026-03-03')).toMatchObject({ done: 1, total: 2, ratio: 0.5, blocks: { done: 1, total: 1 }, tasks: { done: 0, total: 1 } });
     expect(dayScore(d, g, '2026-03-04').ratio).toBeNull();
+  });
+});
+
+describe('total d’une habitude', () => {
+  it('compte les fois, ou les minutes si la cible est en minutes', () => {
+    const logs = [{ id: '1', habitId: 'a', date: '2026-03-01', count: 2, minutes: 10, createdAt: '' }, { id: '2', habitId: 'a', date: '2026-03-02', count: 1, createdAt: '' }, { id: '3', habitId: 'b', date: '2026-03-02', count: 9, createdAt: '' }];
+    expect(habitTotal({ id: 'a' }, logs)).toBe(3);
+    expect(habitTotal({ id: 'a', targetMinutes: 20 }, logs)).toBe(10);
   });
 });

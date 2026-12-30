@@ -159,3 +159,7 @@ export const DEFAULT_CATEGORIES = [
 export const PALETTE = [
   '#7c5cff', '#ff6fae', '#3b82f6', '#22c55e', '#f97316', '#eab308', '#14b8a6', '#ec4899', '#a78bfa', '#64748b', '#ef4444', '#06b6d4',
 ];
+
+/** Couleurs douces proposées pour une habitude, accordées au style « Clair ». */
+export const HABIT_COLORS = ['#8a2440', '#b34c66', '#dd8f9f', '#c98a4e', '#d9b25f', '#7f9f7d', '#6f9aa8', '#7d5079', '#9a8bb8'];
+export const HABIT_EMOJIS = ['💧', '📖', '🏃‍♀️', '🧘‍♀️', '💪', '🧴', '💊', '🥗', '😴', '✍️', '🧹', '💼', '💰', '🎬', '💬', '🌿', '☀️', '💖'];

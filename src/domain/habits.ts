@@ -91,3 +91,8 @@ export function habitStats(h: Habit, logs: HabitLog[], restDays: Set<string> = n
 
 export const FREQ_LABEL: Record<Habit['frequency'], string> = { daily: 'par jour', weekly: 'par semaine', monthly: 'par mois' };
 export const PERIOD_WORD: Record<Habit['frequency'], [string, string]> = { daily: ['jour', 'jours'], weekly: ['semaine', 'semaines'], monthly: ['mois', 'mois'] };
+
+/** Tout ce qui a été fait depuis le début : des fois, ou des minutes si l'habitude a une cible en minutes. */
+export function habitTotal(h: Pick<Habit, 'id' | 'targetMinutes'>, logs: HabitLog[]): number {
+  return logs.filter((l) => l.habitId === h.id).reduce((a, l) => a + (h.targetMinutes ? l.minutes ?? 0 : l.count), 0);
+}

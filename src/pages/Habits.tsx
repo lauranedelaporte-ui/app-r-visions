@@ -1,20 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addDays, startOfWeek } from 'date-fns';
+import { addDays } from 'date-fns';
 import clsx from 'clsx';
-import { Archive, Pencil, Plus, Trash2, Minus } from 'lucide-react';
+import { Archive, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { Habit, Identity } from '@/db/types';
-import { Card, ColorPicker, Empty, Field, Modal, PageHeader, ProgressBar, Section, Segmented, Toggle, Chip } from '@/ui/kit';
+import { Card, ColorPicker, Empty, Field, Modal, PageHeader, Section, Segmented, Toggle, Chip } from '@/ui/kit';
 import HabitGrid from '@/components/HabitGrid';
 import { GoalSelect, MultiPick } from '@/components/pickers';
-import { deleteIdentity, logHabit, saveHabit, saveIdentity, unlogHabit } from '@/db/actions';
-import { FREQ_LABEL, habitStats, PERIOD_WORD } from '@/domain/habits';
-import { Heatmap } from '@/components/charts';
-import { dayKey, fmt, minutesLabel, pct, sum } from '@/lib/util';
-import { PALETTE } from '@/domain/constants';
+import HabitTile, { tickHabit } from '@/components/HabitTile';
+import HabitDetail from '@/components/HabitDetail';
+import { deleteIdentity, saveHabit, saveIdentity } from '@/db/actions';
+import { periodAmount, periodDone } from '@/domain/habits';
+import { dayKey, fmt, minutesLabel, sum } from '@/lib/util';
+import { HABIT_COLORS, HABIT_EMOJIS, PALETTE } from '@/domain/constants';
 import { sessionGoalId } from '@/domain/tree';
-import { WEEK_OPTS } from '@/domain/periods';
 import { ask } from '@/lib/dialog';
 
 function HabitEditor({ habit, onClose }: { habit: Partial<Habit>; onClose: () => void }) {
@@ -30,12 +30,17 @@ function HabitEditor({ habit, onClose }: { habit: Partial<Habit>; onClose: () =>
       </>
     }>
       <div className="space-y-4">
+        <div className="mx-auto max-w-[240px]"><HabitTile h={{ title: h.title ?? '', emoji: h.emoji, color: h.color, frequency: h.frequency ?? 'daily', targetCount: h.targetCount ?? 1, targetMinutes: h.targetMinutes, archived: false }} amount={0} /></div>
         <Field label="Habitude">
           <div className="flex gap-2">
             <input className="input w-16 text-center text-xl" value={h.emoji ?? ''} onChange={(e) => set({ emoji: e.target.value })} placeholder="🔁" />
             <input autoFocus className="input font-bold" value={h.title ?? ''} onChange={(e) => set({ title: e.target.value })} placeholder="Ex. Lire 10 pages" />
           </div>
         </Field>
+        <div className="scrollbar-none -mx-5 flex gap-1 overflow-x-auto px-5" role="group" aria-label="Choisir un emoji">
+          {HABIT_EMOJIS.map((e) => <button key={e} type="button" aria-pressed={h.emoji === e} aria-label={`Emoji ${e}`} onClick={() => set({ emoji: e })} className={clsx('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[20px]', h.emoji === e && 'bg-soft')}>{e}</button>)}
+        </div>
+        <div className="space-y-1.5"><span className="label">Couleur</span><ColorPicker value={h.color} onChange={(color) => set({ color })} palette={HABIT_COLORS} /></div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Fréquence">
             <select className="input" value={h.frequency ?? 'daily'} onChange={(e) => set({ frequency: e.target.value as Habit['frequency'] })}>
@@ -59,7 +64,6 @@ function HabitEditor({ habit, onClose }: { habit: Partial<Habit>; onClose: () =>
         </Field>
         <Field label="Contribue à l’objectif"><GoalSelect value={h.goalId} onChange={(goalId) => set({ goalId })} /></Field>
         <Toggle checked={!!h.essential} onChange={(essential) => set({ essential })} label="Habitude essentielle (conservée en semaine imprévue)" />
-        <Field label="Couleur"><ColorPicker value={h.color} onChange={(color) => set({ color })} palette={PALETTE} /></Field>
       </div>
     </Modal>
   );
@@ -88,83 +92,19 @@ function IdentityEditor({ identity, onClose }: { identity: Partial<Identity>; on
   );
 }
 
-function HabitCard({ h, restDays, onEdit }: { h: Habit; restDays: Set<string>; onEdit: () => void }) {
-  const { d } = useLife();
-  const [open, setOpen] = useState(false);
-  const st = habitStats(h, d.habitLogs, restDays);
-  const today = new Date();
-  const weekStart = startOfWeek(today, WEEK_OPTS);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const logOf = (k: string) => d.habitLogs.find((l) => l.habitId === h.id && l.date === k);
-  const color = h.color ?? 'var(--accent)';
-  const values = useMemo(() => new Map(d.habitLogs.filter((l) => l.habitId === h.id).map((l) => [l.date, h.targetMinutes ? l.minutes ?? 0 : l.count])), [d.habitLogs, h]);
-  const [w1, w2] = PERIOD_WORD[h.frequency];
-  return (
-    <Card className={clsx(h.archived && 'opacity-60')}>
-      <div className="flex items-start gap-3">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: `color-mix(in oklab, ${color} 18%, transparent)` }}>{h.emoji ?? '🔁'}</div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <div className="t-name truncate font-black">{h.title}</div>
-            {h.essential && <Chip color="#f59e0b">essentielle</Chip>}
-          </div>
-          <div className="text-xs font-semibold text-muted">
-            {h.targetMinutes ? `${minutesLabel(h.targetMinutes)}` : `${h.targetCount}×`} {FREQ_LABEL[h.frequency]} · 🔥 {st.current} {st.current > 1 ? w2 : w1} · record {st.best} · {pct(st.rate)} sur 12 {w2}
-          </div>
-          {h.minimalVersion && <div className="text-xs text-muted">Version minimale : {h.minimalVersion}</div>}
-        </div>
-        <button className="btn-ghost btn-sm px-2" onClick={onEdit} aria-label="Modifier"><Pencil size={15} /></button>
-      </div>
-
-      {h.frequency === 'daily' ? (
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
-          {days.map((day) => {
-            const k = dayKey(day);
-            const l = logOf(k);
-            const amount = h.targetMinutes ? l?.minutes ?? 0 : l?.count ?? 0;
-            const done = amount >= (h.targetMinutes ?? h.targetCount);
-            const future = k > dayKey(today);
-            const rest = restDays.has(k);
-            return (
-              <button
-                key={k}
-                disabled={future}
-                onClick={() => (l && done ? unlogHabit(h.id, k) : logHabit(h.id, k, h.targetMinutes ? { minutes: h.targetMinutes - amount } : {}))}
-                className={clsx('flex flex-col items-center rounded-2xl border-2 py-1.5 text-xs font-bold transition active:scale-95', future ? 'border-transparent text-muted/50' : done ? 'border-transparent text-white' : amount ? 'border-dashed' : 'border-line text-muted', k === dayKey(today) && !done && 'border-ink/40')}
-                style={done ? { background: color } : amount ? { borderColor: color } : undefined}
-                title={rest ? 'Jour de repos' : undefined}
-              >
-                <span className="uppercase">{fmt(day, 'EEEEE')}</span>
-                <span className="text-base leading-5">{done ? '✓' : rest ? '🛌' : amount ? amount : fmt(day, 'd')}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="mt-3 flex items-center gap-3">
-          <ProgressBar value={st.amountNow / st.target} color={h.color} />
-          <span className="shrink-0 text-sm font-black">{h.targetMinutes ? `${minutesLabel(st.amountNow)} / ${minutesLabel(st.target)}` : `${st.amountNow}/${st.target}`}</span>
-          <button className="btn-soft btn-sm px-2" aria-label="Retirer" onClick={() => unlogHabit(h.id, [...d.habitLogs].filter((l) => l.habitId === h.id).sort((a, b) => b.date.localeCompare(a.date))[0]?.date ?? dayKey())}><Minus size={15} /></button>
-          <button className="btn-primary btn-sm" onClick={() => logHabit(h.id, dayKey(), h.targetMinutes ? { minutes: 15 } : {})}>{h.targetMinutes ? '+15 min' : '+1'}</button>
-        </div>
-      )}
-      <button className="mt-2 text-xs font-bold text-accent" onClick={() => setOpen(!open)}>{open ? 'Masquer l’historique' : 'Voir l’historique'}</button>
-      {open && <div className="mt-2"><Heatmap values={values} weeks={20} color={color} unit={h.targetMinutes ? 'min' : 'count'} /></div>}
-    </Card>
-  );
-}
-
 export default function Habits() {
   const { d, graph } = useLife();
   const [tab, setTab] = useState<'habits' | 'identities'>('habits');
   const [editH, setEditH] = useState<Partial<Habit> | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [editI, setEditI] = useState<Partial<Identity> | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const restDays = useMemo(() => new Set(d.dayMarks.filter((m) => m.rest).map((m) => m.id)), [d.dayMarks]);
   const habits = d.habits.filter((h) => showArchived || !h.archived).sort((a, b) => a.order - b.order);
   const today = dayKey();
-  const todayDone = d.habits.filter((h) => !h.archived && h.frequency === 'daily').filter((h) => habitStats(h, d.habitLogs, restDays).doneNow).length;
+  const todayDone = d.habits.filter((h) => !h.archived && h.frequency === 'daily').filter((h) => periodDone(h, d.habitLogs, new Date())).length;
   const todayTotal = d.habits.filter((h) => !h.archived && h.frequency === 'daily').length;
+  const opened = d.habits.find((h) => h.id === openId);
   const since30 = dayKey(addDays(new Date(), -30));
 
   return (
@@ -179,18 +119,20 @@ export default function Habits() {
 
       {tab === 'habits' && (
         <>
-          {todayTotal > 0 && (
-            <Card className="mb-4 flex items-center gap-4">
-              <div className="text-3xl">{todayDone === todayTotal ? '🌟' : '🌱'}</div>
-              <div className="flex-1">
-                <div className="t-name font-black">Aujourd’hui : {todayDone}/{todayTotal} habitudes quotidiennes</div>
-                <ProgressBar value={todayDone / todayTotal} className="mt-1" />
-              </div>
-            </Card>
-          )}
-          <HabitGrid habits={habits} />
           {habits.length ? (
-            <div className="grid gap-4 lg:grid-cols-2">{habits.map((h) => <HabitCard key={h.id} h={h} restDays={restDays} onEdit={() => setEditH(h)} />)}</div>
+            <>
+              <section className="card card-pad mb-4" aria-label="Aujourd’hui">
+                <div className="card-head mb-3 flex items-baseline justify-between gap-2">
+                  <h2 className="h-section">Aujourd’hui</h2>
+                  {todayTotal > 0 && <span className="text-[15px] tabular-nums text-muted">{todayDone}/{todayTotal}</span>}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 min-[1500px]:grid-cols-4">
+                  {habits.map((h) => <HabitTile key={h.id} h={h} amount={periodAmount(h, d.habitLogs, new Date())} onOpen={() => setOpenId(h.id)} onTick={() => void tickHabit(h, d.habitLogs)} />)}
+                </div>
+                <p className="mt-3 text-[12.5px] text-muted">Touche le rond pour cocher, la carte pour voir ta série et ton calendrier.</p>
+              </section>
+              <HabitGrid habits={habits} />
+            </>
           ) : (
             <Empty emoji="🔁" title="Aucune habitude" action={<button className="btn-primary" onClick={() => setEditH({ frequency: 'daily', targetCount: 1, identityIds: [] })}>Créer une habitude</button>}>
               Commence petit : une habitude que tu peux tenir même un mauvais jour.
@@ -237,6 +179,7 @@ export default function Habits() {
           </Empty>
         )
       )}
+      {opened && !editH && <HabitDetail h={opened} restDays={restDays} onEdit={() => setEditH(opened)} onClose={() => setOpenId(null)} />}
       {editH && <HabitEditor habit={editH} onClose={() => setEditH(null)} />}
       {editI && <IdentityEditor identity={editI} onClose={() => setEditI(null)} />}
     </div>
