@@ -1,3 +1,4 @@
+import { groupByKind, reorderWithin, taskKind } from '@/domain/taskKind';
 import { balance, parseSplit } from '@/domain/split';
 import { boardGoals } from '@/domain/goalBoard';
 import { describe, it, expect } from 'vitest';
@@ -600,5 +601,26 @@ describe('cartes d’objectifs', () => {
     expect(balance(['a', 'b'], { a: 1, b: 3 })).toEqual({ a: 25, b: 75 });
     expect(parseSplit('Voici : [{"n":1,"part":60},{"n":2,"part":60}]', ['a', 'b'])).toEqual({ a: 50, b: 50 });
     expect(parseSplit('[{"n":1,"part":60}]', ['a', 'b'])).toBeNull();
+  });
+});
+
+describe('catégories de tâches', () => {
+  const today = '2026-12-30';
+  it('suit les boutons de l’éditeur, une seule catégorie par tâche', () => {
+    expect(taskKind(task({ urgency: 3, importance: 3 }), today)).toBe('urgent');
+    expect(taskKind(task({ importance: 3, estimateMin: 10 }), today)).toBe('impact');
+    expect(taskKind(task({ estimateMin: 15 }), today)).toBe('quick');
+    expect(taskKind(task({ flexibility: 'optional', importance: 1, urgency: 1, estimateMin: 10 }), today)).toBe('someday');
+    expect(taskKind(task(), today)).toBe('normal');
+  });
+  it('devient urgente à l’approche d’une vraie date limite, pas d’une date visée', () => {
+    expect(taskKind(task({ dueKind: 'deadline', dueDate: '2027-01-06' }), today)).toBe('urgent');
+    expect(taskKind(task({ dueKind: 'deadline', dueDate: '2027-01-07' }), today)).toBe('normal');
+    expect(taskKind(task({ dueKind: 'target', dueDate: '2026-12-31' }), today)).toBe('normal');
+  });
+  it('ne perd aucune tâche et garde l’ordre', () => {
+    const l = [task({ id: 'a' }), task({ id: 'b', importance: 3 }), task({ id: 'c' })];
+    expect(groupByKind(l, today).map((g) => g.tasks.map((t) => t.id))).toEqual([['b'], ['a', 'c']]);
+    expect(reorderWithin(['a', 'b', 'c'], ['a', 'c'], ['c', 'a'])).toEqual(['c', 'b', 'a']);
   });
 });

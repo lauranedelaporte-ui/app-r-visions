@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Plus, Wand2, GripVertical, Play } from 'lucide-react';
+import { Plus, Wand2, GripVertical, Play, ChevronDown } from 'lucide-react';
 import { differenceInCalendarDays } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { DndContext, PointerSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
@@ -14,12 +14,16 @@ import { Card, Segmented } from '@/ui/kit';
 import { useUI } from '@/components/UIProvider';
 import { TaskCheck } from '@/components/BlockDone';
 import { AutoPlanDialog } from '@/components/agenda/PlannerDialogs';
-import { dayKey, fmt, parseDay } from '@/lib/util';
+import { dayKey, fmt, local, parseDay } from '@/lib/util';
 import { byPriority, taskDate, taskHorizon } from '@/domain/horizon';
 import { missedTasks } from '@/domain/missed';
+import { groupByKind, reorderWithin } from '@/domain/taskKind';
 
 const ORDER_KEY = 'taskPriorityOrder';
 type Tab = 'now' | 'later' | 'done';
+type View = 'kind' | 'order';
+const VIEW_KEY = 'lifeos-tasks-view';
+const CLOSED_KEY = 'lifeos-tasks-closed';
 
 /** Petite indication de date, sans rien d'autre. */
 function when(t: Task, today: string, missed: boolean, slot?: string): string | null {
@@ -80,13 +84,37 @@ function Row({ task, hint, handle }: { task: Task; hint: string | null; handle?:
   );
 }
 
-/** Mes tâches : une seule liste, dans l'ordre que je choisis (je glisse pour réordonner). */
+/** Une catégorie de tâches, avec son titre qu'on touche pour replier. */
+function KindSection({ label, hint, tone, count, closed, onToggle, children }: { label: string; hint: string; tone: number; count: number; closed: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className={`tone-${tone} mb-4`}>
+      <button type="button" onClick={onToggle} aria-expanded={!closed} className="mb-1.5 flex w-full items-center gap-2 px-1 py-1 text-left">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--tone, var(--accent))' }} />
+        <span className="font-bold">{label}</span>
+        <span className="text-sm text-muted">{count}</span>
+        <span className="min-w-0 flex-1 truncate text-right text-xs text-muted">{hint}</span>
+        <ChevronDown size={16} className={clsx('shrink-0 text-muted transition', closed && '-rotate-90')} />
+      </button>
+      {!closed && children}
+    </section>
+  );
+}
+
+/** Mes tâches : rangées par catégorie, ou en une seule liste dans l'ordre que je choisis (je glisse pour réordonner). */
 export default function Tasks() {
   const { d } = useLife();
   const ui = useUI();
   const [title, setTitle] = useState('');
   const [auto, setAuto] = useState(false);
   const [tab, setTab] = useState<Tab>('now');
+  const [view, setView] = useState<View>(() => (local.get(VIEW_KEY) === 'order' ? 'order' : 'kind'));
+  const [closed, setClosed] = useState<string[]>(() => (local.get(CLOSED_KEY) ?? '').split(',').filter(Boolean));
+  const changeView = (v: View) => { setView(v); local.set(VIEW_KEY, v); };
+  const toggle = (key: string) => {
+    const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
+    setClosed(next);
+    local.set(CLOSED_KEY, next.join(','));
+  };
   const today = dayKey();
   const slots = useMemo(() => {
     const nowIso = new Date().toISOString();
@@ -116,10 +144,11 @@ export default function Tasks() {
     useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const onDragEnd = async (e: DragEndEvent) => {
+  const onDragEnd = (group: Task[]) => async (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
-    const ids = now.map((t) => t.id);
-    const next = arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id)));
+    const ids = group.map((t) => t.id);
+    const moved = arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id)));
+    const next = reorderWithin(now.map((t) => t.id), ids, moved);
     const keep = saved.filter((id) => !next.includes(id) && d.tasks.some((t) => t.id === id && t.status !== 'done'));
     await setKV(ORDER_KEY, [...next, ...keep]);
   };
@@ -128,6 +157,30 @@ export default function Tasks() {
     ui.editTask({ title: title.trim() || undefined });
     setTitle('');
   };
+
+  const sortable = (list: Task[]) => (
+    <Card className="!p-1.5">
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd(list)}>
+        <SortableContext items={list.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+          <div className="divide-y divide-line/60">
+            {list.map((t) => <SortRow key={t.id} task={t} hint={when(t, today, missed.has(t.id), slots.get(t.id))} />)}
+          </div>
+        </SortableContext>
+      </DndContext>
+    </Card>
+  );
+  const plain = (list: Task[]) => (
+    <Card className="!p-1.5"><div className="divide-y divide-line/60">{list.map((t) => <Row key={t.id} task={t} hint={taskDate(t) ? fmt(parseDay(taskDate(t)!), 'd MMM yyyy') : 'un jour'} />)}</div></Card>
+  );
+  const sections = (tab: Tab, list: Task[], render: (l: Task[]) => ReactNode) =>
+    groupByKind(list, today).map((g) => {
+      const key = `${tab}-${g.kind}`;
+      return (
+        <KindSection key={key} label={g.label} hint={g.hint} tone={g.tone} count={g.tasks.length} closed={closed.includes(key)} onToggle={() => toggle(key)}>
+          {render(g.tasks)}
+        </KindSection>
+      );
+    });
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -152,29 +205,25 @@ export default function Tasks() {
         ]}
       />
 
+      {tab !== 'done' && (
+        <div className="mb-3 flex items-center gap-3 px-1 text-xs">
+          {([['kind', 'Par catégorie'], ['order', tab === 'now' ? 'Mon ordre' : 'Par date']] as const).map(([v, label]) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => changeView(v)} className={clsx('py-1', view === v ? 'font-bold text-accent' : 'text-muted')}>{label}</button>
+          ))}
+        </div>
+      )}
+
       {tab === 'now' && (
         <>
-          <p className="mb-2 text-xs text-muted">La plus importante en haut. Glisse avec ⠿ pour changer l’ordre.</p>
-          {now.length ? (
-            <Card className="!p-1.5">
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext items={now.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                  <div className="divide-y divide-line/60">
-                    {now.map((t) => <SortRow key={t.id} task={t} hint={when(t, today, missed.has(t.id), slots.get(t.id))} />)}
-                  </div>
-                </SortableContext>
-              </DndContext>
-            </Card>
-          ) : <p className="text-sm text-muted">Rien à faire pour l’instant 🙂</p>}
+          <p className="mb-2 text-xs text-muted">{view === 'kind' ? 'Touche une tâche pour changer sa catégorie. Glisse avec ⠿ pour changer l’ordre.' : 'La plus importante en haut. Glisse avec ⠿ pour changer l’ordre.'}</p>
+          {!now.length ? <p className="text-sm text-muted">Rien à faire pour l’instant 🙂</p> : view === 'kind' ? sections('now', now, sortable) : sortable(now)}
         </>
       )}
 
       {tab === 'later' && (
         <>
           <p className="mb-2 text-xs text-muted">Les dates lointaines et les idées « un jour ». Pas besoin d’y penser maintenant.</p>
-          {later.length ? (
-            <Card className="!p-1.5"><div className="divide-y divide-line/60">{later.map((t) => <Row key={t.id} task={t} hint={taskDate(t) ? fmt(parseDay(taskDate(t)!), 'd MMM yyyy') : 'un jour'} />)}</div></Card>
-          ) : <p className="text-sm text-muted">Rien pour plus tard.</p>}
+          {!later.length ? <p className="text-sm text-muted">Rien pour plus tard.</p> : view === 'kind' ? sections('later', later, plain) : plain(later)}
         </>
       )}
 
