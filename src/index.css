@@ -1192,3 +1192,79 @@ path.art-leaf {
 .app .year-num .display {
   color: var(--tone);
 }
+
+/* Ma journée en un coup d'œil */
+.day-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--tint, var(--soft));
+}
+.day-bar > div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--tone, var(--accent));
+  transition: width 0.9s cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+.day-dot {
+  color: var(--ink);
+  transition: background 0.2s, color 0.2s;
+}
+.day-dot-on {
+  color: var(--accent-ink);
+  background: var(--accent);
+  background-clip: content-box;
+  padding: 4px;
+}
+.day-ring-bg,
+.day-ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--accent) 16%, transparent);
+  stroke-width: 2.4;
+}
+.day-ring {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.9s cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+/* Fleur des habitudes */
+.petal-empty {
+  fill: color-mix(in oklab, var(--card) 72%, transparent);
+  stroke: color-mix(in oklab, var(--accent) 38%, transparent);
+  stroke-width: 0.9;
+}
+.petal {
+  fill: color-mix(in oklab, var(--accent) 34%, var(--card));
+  transform-origin: 80px 58px;
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1), fill 0.5s;
+}
+.petal-on {
+  fill: color-mix(in oklab, var(--accent) 78%, #fff);
+}
+.flower-heart {
+  fill: var(--card);
+  stroke: color-mix(in oklab, var(--accent) 30%, transparent);
+  stroke-width: 0.9;
+}
+.flower-text {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.flower-sway {
+  transform-origin: 80px 80px;
+  animation: flower-sway 1.1s ease-in-out;
+}
+@keyframes flower-sway { 35% { transform: rotate(7deg) scale(1.04); } 70% { transform: rotate(-3deg); } }
+/* L'accueil arrive en douceur */
+.home-rise .card,
+.home-rise .card-dark,
+.home-rise .stack {
+  animation: home-rise 0.5s cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+@keyframes home-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-rise .card, .home-rise .card-dark, .home-rise .stack, .flower-sway { animation: none; }
+  .petal, .day-bar > div, .day-ring { transition: none; }
+}

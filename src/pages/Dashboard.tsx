@@ -5,6 +5,8 @@ import { useLife, useTimer } from '@/db/hooks';
 import { Card, Checkbox, ProgressBar } from '@/ui/kit';
 import { progressText } from '@/domain/progress';
 import TaskRow from '@/components/TaskRow';
+import DaySummary from '@/components/DaySummary';
+import HabitFlower from '@/components/HabitFlower';
 import Cover from '@/components/Cover';
 import VisionBoard, { AddPhotosButton } from '@/components/VisionBoard';
 import YearCard from '@/components/YearCard';
@@ -93,6 +95,7 @@ function HabitDots() {
         <Link to="/habitudes" className="head-title">Mes habitudes</Link>
         <span>{nDone} sur {list.length}</span>
       </div>
+      <HabitFlower className="mx-auto mt-3 block w-[168px]" petals={state.map((x) => ({ id: x.h.id, ratio: x.amount / x.target }))} />
       <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
         {shown.map(({ h, amount, target }) => {
           const done = amount >= target;
@@ -102,7 +105,7 @@ function HabitDots() {
                 className={clsx('habit-dot grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
                 style={done ? { background: 'var(--dot)' } : undefined}
               >
-                {done ? <Check size={18} strokeWidth={2} className="text-white" /> : target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : <span className="text-[19px] leading-none">{h.emoji}</span>}
+                {done ? <Check size={18} strokeWidth={2} className="check-pop text-white" /> : target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : <span className="text-[19px] leading-none">{h.emoji}</span>}
               </span>
               <span className={clsx('line-clamp-2 text-[11.5px] leading-tight', !done && 'opacity-60')}>{h.title}</span>
             </button>
@@ -199,7 +202,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div>
+    <div className="home-rise">
       <Cover id="home" fallback="soir" className="mb-5" />
       <VisionBoard />
       <div className="grid gap-x-8 gap-y-8 xl:grid-cols-2 min-[1500px]:gap-x-10 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,.95fr)]">
@@ -208,6 +211,7 @@ export default function Dashboard() {
           <h1 className="home-title display break-words text-[84px] leading-[.98] sm:text-[96px] min-[1500px]:text-[clamp(64px,5.2vw,96px)]">
             Planner
           </h1>
+          <DaySummary />
           <div className="flex flex-wrap gap-2">
             {!ritualDone && (
               <Link to="/rituel" className="btn-soft btn-sm">
