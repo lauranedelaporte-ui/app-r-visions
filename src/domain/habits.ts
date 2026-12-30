@@ -89,6 +89,22 @@ export function habitStats(h: Habit, logs: HabitLog[], restDays: Set<string> = n
   return { current, best, rate: counted ? ok / counted : doneNow ? 1 : 0, amountNow, target, doneNow };
 }
 
+/** Les trois rythmes, dans l'ordre d'affichage. */
+export const RHYTHMS: { value: Habit['frequency']; label: string; now: string }[] = [
+  { value: 'daily', label: 'Par jour', now: 'aujourd’hui' },
+  { value: 'weekly', label: 'Par semaine', now: 'cette semaine' },
+  { value: 'monthly', label: 'Par mois', now: 'ce mois-ci' },
+];
+
+/** Le rythme d'une habitude ; sans rythme connu, elle compte par jour (comme dans les calculs). */
+export const rhythmOf = (h: Pick<Habit, 'frequency'>): Habit['frequency'] => (h.frequency === 'weekly' || h.frequency === 'monthly' ? h.frequency : 'daily');
+
+/** Dernier jour où l'habitude a été faite dans la période en cours. */
+export function lastDoneInPeriod(h: Habit, logs: HabitLog[], now: Date): string | undefined {
+  const from = dayKey(periodStart(h, now));
+  return logs.filter((l) => l.habitId === h.id && l.date >= from && l.date <= dayKey(now)).map((l) => l.date).sort().pop();
+}
+
 export const FREQ_LABEL: Record<Habit['frequency'], string> = { daily: 'par jour', weekly: 'par semaine', monthly: 'par mois' };
 export const PERIOD_WORD: Record<Habit['frequency'], [string, string]> = { daily: ['jour', 'jours'], weekly: ['semaine', 'semaines'], monthly: ['mois', 'mois'] };
 

@@ -11,7 +11,7 @@ import { GoalSelect, MultiPick } from '@/components/pickers';
 import HabitTile, { tickHabit } from '@/components/HabitTile';
 import HabitDetail from '@/components/HabitDetail';
 import { deleteIdentity, saveHabit, saveIdentity } from '@/db/actions';
-import { periodAmount, periodDone } from '@/domain/habits';
+import { lastDoneInPeriod, periodAmount, periodDone, RHYTHMS, rhythmOf } from '@/domain/habits';
 import { dayKey, fmt, minutesLabel, sum } from '@/lib/util';
 import { HABIT_COLORS, HABIT_EMOJIS, PALETTE } from '@/domain/constants';
 import { sessionGoalId } from '@/domain/tree';
@@ -41,14 +41,8 @@ function HabitEditor({ habit, onClose }: { habit: Partial<Habit>; onClose: () =>
           {HABIT_EMOJIS.map((e) => <button key={e} type="button" aria-pressed={h.emoji === e} aria-label={`Emoji ${e}`} onClick={() => set({ emoji: e })} className={clsx('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[20px]', h.emoji === e && 'bg-soft')}>{e}</button>)}
         </div>
         <div className="space-y-1.5"><span className="label">Couleur</span><ColorPicker value={h.color} onChange={(color) => set({ color })} palette={HABIT_COLORS} /></div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Fréquence">
-            <select className="input" value={h.frequency ?? 'daily'} onChange={(e) => set({ frequency: e.target.value as Habit['frequency'] })}>
-              <option value="daily">Quotidienne</option>
-              <option value="weekly">Hebdomadaire</option>
-              <option value="monthly">Mensuelle</option>
-            </select>
-          </Field>
+        <div className="space-y-1.5"><span className="label block">Rythme</span><Segmented value={h.frequency ?? 'daily'} onChange={(frequency) => set({ frequency })} options={RHYTHMS} /></div>
+        <div>
           <Field label="Nombre de fois">
             <input type="number" min={1} className="input" value={h.targetCount ?? 1} onChange={(e) => set({ targetCount: Math.max(1, +e.target.value || 1) })} />
           </Field>
@@ -102,8 +96,7 @@ export default function Habits() {
   const restDays = useMemo(() => new Set(d.dayMarks.filter((m) => m.rest).map((m) => m.id)), [d.dayMarks]);
   const habits = d.habits.filter((h) => showArchived || !h.archived).sort((a, b) => a.order - b.order);
   const today = dayKey();
-  const todayDone = d.habits.filter((h) => !h.archived && h.frequency === 'daily').filter((h) => periodDone(h, d.habitLogs, new Date())).length;
-  const todayTotal = d.habits.filter((h) => !h.archived && h.frequency === 'daily').length;
+  const now = new Date();
   const opened = d.habits.find((h) => h.id === openId);
   const since30 = dayKey(addDays(new Date(), -30));
 
@@ -121,16 +114,27 @@ export default function Habits() {
         <>
           {habits.length ? (
             <>
-              <section className="card card-pad mb-4" aria-label="Aujourd’hui">
-                <div className="card-head mb-3 flex items-baseline justify-between gap-2">
-                  <h2 className="h-section">Aujourd’hui</h2>
-                  {todayTotal > 0 && <span className="text-[15px] tabular-nums text-muted">{todayDone}/{todayTotal}</span>}
-                </div>
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 min-[1500px]:grid-cols-4">
-                  {habits.map((h) => <HabitTile key={h.id} h={h} amount={periodAmount(h, d.habitLogs, new Date())} onOpen={() => setOpenId(h.id)} onTick={() => void tickHabit(h, d.habitLogs)} />)}
-                </div>
-                <p className="mt-3 text-[12.5px] text-muted">Touche le rond pour cocher, la carte pour voir ta série et ton calendrier.</p>
-              </section>
+              {RHYTHMS.map((r) => {
+                const list = habits.filter((h) => rhythmOf(h) === r.value);
+                const active = list.filter((h) => !h.archived);
+                return (
+                  <section key={r.value} className="card card-pad mb-4" aria-label={r.label}>
+                    <div className="card-head mb-3 flex items-center justify-between gap-2">
+                      <h2 className="h-section">{r.label}</h2>
+                      <span className="flex items-center gap-2 text-[13px] text-muted">
+                        {active.length > 0 && <span className="tabular-nums">{active.filter((h) => periodDone(h, d.habitLogs, now)).length} sur {active.length} {r.now}</span>}
+                        <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-soft text-accent" aria-label={`Ajouter une habitude ${r.label.toLowerCase()}`} onClick={() => setEditH({ frequency: r.value, targetCount: 1, identityIds: [] })}><Plus size={16} /></button>
+                      </span>
+                    </div>
+                    {list.length ? (
+                      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 min-[1500px]:grid-cols-4">
+                        {list.map((h) => <HabitTile key={h.id} h={h} amount={periodAmount(h, d.habitLogs, now)} doneOn={lastDoneInPeriod(h, d.habitLogs, now)} onOpen={() => setOpenId(h.id)} onTick={() => void tickHabit(h, d.habitLogs)} />)}
+                      </div>
+                    ) : <p className="text-[13.5px] text-muted">Aucune habitude ici pour l’instant.</p>}
+                  </section>
+                );
+              })}
+              <p className="-mt-1 mb-4 px-1 text-[12.5px] text-muted">Touche le rond pour cocher. Touche la carte pour voir ton calendrier ou changer le rythme.</p>
               <HabitGrid habits={habits} />
             </>
           ) : (

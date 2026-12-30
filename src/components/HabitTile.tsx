@@ -2,8 +2,8 @@ import clsx from 'clsx';
 import { Check } from 'lucide-react';
 import type { Habit, HabitLog } from '@/db/types';
 import { logHabit, unlogHabit } from '@/db/actions';
-import { periodAmount, periodTarget, PERIOD_WORD } from '@/domain/habits';
-import { dayKey, minutesLabel } from '@/lib/util';
+import { periodAmount, periodTarget, RHYTHMS } from '@/domain/habits';
+import { dayKey, fmt, minutesLabel } from '@/lib/util';
 
 export const habitColor = (h: Pick<Habit, 'color'>) => h.color ?? 'var(--accent)';
 
@@ -21,11 +21,12 @@ export function tickHabit(h: Habit, logs: HabitLog[]) {
 }
 
 /** Une habitude en carte de couleur douce : la carte ouvre le détail, le rond coche. */
-export default function HabitTile({ h, amount, onOpen, onTick }: { h: Pick<Habit, 'title' | 'emoji' | 'color' | 'frequency' | 'targetCount' | 'targetMinutes' | 'archived'>; amount: number; onOpen?: () => void; onTick?: () => void }) {
+export default function HabitTile({ h, amount, doneOn, onOpen, onTick }: { /** jour où elle a été faite, pour une habitude à la semaine ou au mois */ doneOn?: string; h: Pick<Habit, 'title' | 'emoji' | 'color' | 'frequency' | 'targetCount' | 'targetMinutes' | 'archived'>; amount: number; onOpen?: () => void; onTick?: () => void }) {
   const target = periodTarget(h as Habit);
   const done = amount >= target;
-  const when = h.frequency === 'daily' ? '' : ` ${h.frequency === 'weekly' ? 'cette' : 'ce'} ${PERIOD_WORD[h.frequency][0]}`;
-  const sub = target > 1 || when ? `${habitCount(h, amount, target)}${when}` : null;
+  const daily = h.frequency === 'daily';
+  const sub = !daily && done ? (doneOn ? `Fait ${fmt(doneOn, h.frequency === 'weekly' ? 'EEEE' : "'le' d MMMM")}` : `Fait ${RHYTHMS.find((r) => r.value === h.frequency)!.now}`)
+    : target > 1 ? habitCount(h, amount, target) : null;
   return (
     <div className={clsx('habit-tile', done && 'habit-tile-done', h.archived && 'opacity-60')} style={{ '--hc': habitColor(h) } as React.CSSProperties}>
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left" onClick={onOpen} disabled={!onOpen} aria-label={`${h.title || 'Habitude'} : voir le détail`}>

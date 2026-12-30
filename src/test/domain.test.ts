@@ -249,7 +249,7 @@ describe('finances', () => {
   });
 });
 
-import { habitStats, habitTotal } from '@/domain/habits';
+import { habitStats, habitTotal, lastDoneInPeriod, periodDone } from '@/domain/habits';
 import { activeDays } from '@/domain/gamification';
 import { projectProgress } from '@/domain/projects';
 import type { Habit, HabitLog, Project } from '@/db/types';
@@ -642,5 +642,18 @@ describe('total d’une habitude', () => {
     const logs = [{ id: '1', habitId: 'a', date: '2026-03-01', count: 2, minutes: 10, createdAt: '' }, { id: '2', habitId: 'a', date: '2026-03-02', count: 1, createdAt: '' }, { id: '3', habitId: 'b', date: '2026-03-02', count: 9, createdAt: '' }];
     expect(habitTotal({ id: 'a' }, logs)).toBe(3);
     expect(habitTotal({ id: 'a', targetMinutes: 20 }, logs)).toBe(10);
+  });
+});
+
+describe('habitude du mois ou de la semaine', () => {
+  const log = (date: string) => [{ id: '1', habitId: 'a', date, count: 1, createdAt: '' }];
+  const h = (frequency: 'weekly' | 'monthly') => ({ id: 'a', title: 'A', frequency, targetCount: 1, identityIds: [], essential: false, archived: false, order: 0, createdAt: '2026-01-01T00:00:00' });
+  it('reste faite jusqu’à la fin de la période, puis repart à zéro', () => {
+    const l = log('2026-03-03');
+    expect(periodDone(h('monthly'), l, new Date(2026, 2, 31))).toBe(true);
+    expect(lastDoneInPeriod(h('monthly'), l, new Date(2026, 2, 31))).toBe('2026-03-03');
+    expect(periodDone(h('monthly'), l, new Date(2026, 3, 1))).toBe(false);
+    expect(periodDone(h('weekly'), l, new Date(2026, 2, 8))).toBe(true);
+    expect(periodDone(h('weekly'), l, new Date(2026, 2, 9))).toBe(false);
   });
 });

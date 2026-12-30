@@ -4,9 +4,9 @@ import { addMonths, getDay, startOfMonth } from 'date-fns';
 import { Check, ChevronLeft, ChevronRight, Minus, Pencil, Plus } from 'lucide-react';
 import { useLife } from '@/db/hooks';
 import type { Habit } from '@/db/types';
-import { logHabit, unlogHabit } from '@/db/actions';
-import { FREQ_LABEL, habitStats, habitTotal, PERIOD_WORD } from '@/domain/habits';
-import { Modal } from '@/ui/kit';
+import { logHabit, saveHabit, unlogHabit } from '@/db/actions';
+import { FREQ_LABEL, habitStats, habitTotal, PERIOD_WORD, RHYTHMS } from '@/domain/habits';
+import { Modal, Segmented } from '@/ui/kit';
 import { Heatmap } from '@/components/charts';
 import { habitColor, habitCount } from '@/components/HabitTile';
 import { dayKey, fmt, minutesLabel, pct } from '@/lib/util';
@@ -41,6 +41,8 @@ export default function HabitDetail({ h, restDays, onEdit, onClose }: { h: Habit
           <p className="mt-1 text-[13px] text-muted">{h.targetMinutes ? minutesLabel(h.targetMinutes) : `${h.targetCount} fois`} {FREQ_LABEL[h.frequency]}{h.essential ? ' · essentielle' : ''}</p>
           {h.minimalVersion && <p className="mt-0.5 text-[13px] text-muted">Version minimale : {h.minimalVersion}</p>}
         </div>
+
+        <div className="mt-3 text-center"><Segmented value={h.frequency} onChange={(frequency) => void saveHabit({ id: h.id, title: h.title, frequency })} options={RHYTHMS} /></div>
 
         <div className="mt-4 flex items-center justify-center gap-4">
           <button type="button" className="habit-step" aria-label="Retirer" disabled={!st.amountNow} onClick={() => lastLog && unlogHabit(h.id, lastLog)}><Minus size={16} /></button>

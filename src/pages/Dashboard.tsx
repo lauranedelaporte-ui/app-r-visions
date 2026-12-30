@@ -18,7 +18,7 @@ import { createTask, getKV, logHabit, setKV, toggleRest, unlogHabit } from '@/db
 import { dayKey, fmt, local, minutesLabel, pick, seeded, sum } from '@/lib/util';
 import { AFFIRMATIONS } from '@/domain/constants';
 import { blocksOfDay, sessionsOfDay, sessionLabel, sessionsForBlock } from '@/domain/time';
-import { periodAmount, periodTarget } from '@/domain/habits';
+import { lastDoneInPeriod, periodAmount, periodTarget, RHYTHMS, rhythmOf } from '@/domain/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import type { Habit, PlanBlock, Task } from '@/db/types';
@@ -78,10 +78,10 @@ function HabitDots() {
   if (!list.length) return null;
   const state = list.map((h) => ({ h, amount: periodAmount(h, d.habitLogs, now), target: periodTarget(h) }));
   const nDone = state.filter((x) => x.amount >= x.target).length;
-  // Beaucoup d'habitudes : deux lignes par défaut, le reste sur demande (choix retenu sur cet appareil).
-  const SHORT = 8;
+  // Beaucoup d'habitudes : deux lignes par jour, une par semaine et par mois ; le reste sur demande (choix retenu sur cet appareil).
+  const short = RHYTHMS.flatMap((r) => state.filter((x) => rhythmOf(x.h) === r.value).slice(0, r.value === 'daily' ? 8 : 4));
   const [all, setAll] = useState(() => local.get('lifeos-habits-all') === '1');
-  const shown = all ? state : state.slice(0, SHORT);
+  const shown = all ? state : short;
   const toggle = (h: Habit, done: boolean, amount: number, target: number) => {
     if (done) {
       const last = d.habitLogs.filter((l) => l.habitId === h.id).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -96,23 +96,34 @@ function HabitDots() {
         <span>{nDone} sur {list.length}</span>
       </div>
       <HabitFlower className="mx-auto mt-3 block w-[168px]" petals={state.map((x) => ({ id: x.h.id, ratio: x.amount / x.target }))} />
-      <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
-        {shown.map(({ h, amount, target }) => {
-          const done = amount >= target;
-          return (
-            <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
-              <span
-                className={clsx('habit-dot grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
-                style={done ? { background: 'var(--dot)' } : undefined}
-              >
-                {done ? <Check size={18} strokeWidth={2} className="check-pop text-white" /> : target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : <span className="text-[19px] leading-none">{h.emoji}</span>}
-              </span>
-              <span className={clsx('line-clamp-2 text-[11.5px] leading-tight', !done && 'opacity-60')}>{h.title}</span>
-            </button>
-          );
-        })}
-      </div>
-      {state.length > SHORT && (
+      {RHYTHMS.map((r) => {
+        const list = shown.filter((x) => rhythmOf(x.h) === r.value);
+        if (!list.length) return null;
+        const every = state.filter((x) => rhythmOf(x.h) === r.value);
+        return (
+          <section key={r.value} className="mt-4" aria-label={r.label}>
+            <div className="flex items-baseline justify-between text-[12.5px]"><h3 className="font-medium">{r.label}</h3><span className="tabular-nums text-muted">{every.filter((x) => x.amount >= x.target).length} sur {every.length}</span></div>
+            <div className="mt-2.5 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
+              {list.map(({ h, amount, target }) => {
+                const done = amount >= target;
+                return (
+                  <button key={h.id} type="button" className="group flex flex-col items-center gap-1.5 text-center" onClick={() => toggle(h, done, amount, target)} aria-pressed={done} title={done ? 'Fait : appuyer pour décocher' : 'Appuyer pour cocher'}>
+                    <span
+                      className={clsx('habit-dot grid h-12 w-12 place-items-center rounded-full text-[11px] transition-transform duration-150 ease-out group-active:scale-95', !done && 'border-[1.5px] border-ink/50')}
+                      style={done ? { background: 'var(--dot)' } : undefined}
+                    >
+                      {done ? <Check size={18} strokeWidth={2} className="check-pop text-white" /> : target > 1 && amount > 0 ? `${h.targetMinutes ? minutesLabel(amount) : amount}/${h.targetMinutes ? minutesLabel(target) : target}` : <span className="text-[19px] leading-none">{h.emoji}</span>}
+                    </span>
+                    <span className={clsx('line-clamp-2 text-[11.5px] leading-tight', !done && 'opacity-60')}>{h.title}</span>
+                    {done && h.frequency !== 'daily' && <span className="-mt-1 text-[10.5px] leading-tight text-muted">{fmt(lastDoneInPeriod(h, d.habitLogs, now) ?? today, h.frequency === 'weekly' ? 'EEEE' : 'd MMM')}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      {state.length > short.length && (
         <button type="button" className="t-soft mt-4 w-full rounded-full bg-veil/30 py-2 text-[12.5px] text-muted transition-colors hover:bg-veil/50" onClick={() => { local.set('lifeos-habits-all', all ? '0' : '1'); setAll(!all); }} aria-expanded={all}>
           {all ? 'Réduire' : `Voir les ${state.length} habitudes`}
         </button>
