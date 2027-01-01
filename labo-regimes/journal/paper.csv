@@ -62,3 +62,4 @@ date,prix,regime,probabilite,decision,position,frais_glissement,valeur
 2027-01-01T14:49:20+00:00,48852.58,explose,0.9869,rien,0.0,0.0,1000.0
 2027-01-01T15:49:50+00:00,48943.31,explose,0.9763,rien,0.0,0.0,1000.0
 2027-01-01T16:50:00+00:00,49048.62,explose,0.5381,occasion sautée (pas assez sûr),0.0,0.0,1000.0
+2027-01-01T17:50:10+00:00,49216.93,stagne,0.9273,rien,0.0,0.0,1000.0
