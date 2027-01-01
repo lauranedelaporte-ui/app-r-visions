@@ -55,3 +55,4 @@ date,prix,regime,probabilite,decision,position,frais_glissement,valeur
 2026-12-31T20:49:30+00:00,49180.87,baisse,1.0,rien,0.0,0.0,1000.0
 2027-01-01T08:49:50+00:00,49363.45,explose,0.9997,rien,0.0,0.0,1000.0
 2027-01-01T09:49:50+00:00,49545.62,explose,0.9997,rien,0.0,0.0,1000.0
+2027-01-01T10:50:40+00:00,49477.19,explose,0.9997,rien,0.0,0.0,1000.0
